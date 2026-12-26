@@ -8,7 +8,7 @@ import { Deck } from './Deck'
 import { DeckCard } from './DeckCard'
 import { FindRow } from './FindRow'
 import type { Away } from './PlaceCard'
-import { Button, Sheet } from './ui'
+import { Band, Button, Sheet } from './ui'
 
 const WORDS: Record<Topic, string> = { food: 'makan viral', cafe: 'cafe viral', activity: 'things to do', date: 'date ideas' }
 
@@ -26,6 +26,8 @@ export function Discover({ topic, trend, finds, area, connected, awayOf, savedAs
   onConnect: () => void
 }) {
   const { look, mine } = trend.shelf[topic]
+  const fresh = finds.filter((f) => !f.before)
+  const before = finds.filter((f) => f.before)
   const busy = trend.busy.includes(topic)
   const problem = trend.problem[topic]
   const gone = trend.shelf[topic].finds.filter((f) => trend.passed.includes(f.ids[0]))
@@ -36,7 +38,7 @@ export function Discover({ topic, trend, finds, area, connected, awayOf, savedAs
       {busy ? (
         <div role="status" className="border-b border-rule px-5 py-4">
           <p className="text-[1.25rem] leading-tight font-extrabold">Claude Haiku is searching the web</p>
-          <p className="mt-1 text-muted">It reads food guides, news and posts about {area}. This takes a minute or two, and you can look around meanwhile.</p>
+          <p className="mt-1 text-muted">It reads food guides, news and posts about {area}. This takes a minute or two. You can close the app and come back.</p>
           <div className="waiting mt-3 h-1.5 rounded-full" />
         </div>
       ) : trend.search === 'on' ? (
@@ -48,11 +50,16 @@ export function Discover({ topic, trend, finds, area, connected, awayOf, savedAs
         </div>
       ) : null}
 
-      <ul>
-        {finds.map((f) => (
-          <FindRow key={f.ids[0]} find={f} away={awayOf(f)} saved={Boolean(savedAs(f))} onOpen={() => onOpen(f)} onSave={() => onSave(f)} />
-        ))}
-      </ul>
+      {[fresh, before].map((list, i) => list.length > 0 && (
+        <section key={i}>
+          {before.length > 0 && <Band label={i ? 'Found before' : 'New'} count={list.length} />}
+          <ul>
+            {list.map((f) => (
+              <FindRow key={f.ids[0]} find={f} away={awayOf(f)} saved={Boolean(savedAs(f))} onOpen={() => onOpen(f)} onSave={() => onSave(f)} />
+            ))}
+          </ul>
+        </section>
+      ))}
       {!finds.length && !busy && look && <p className="px-5 py-6 text-muted">{gone.length ? 'You have been through all of these.' : 'Nothing here yet.'}</p>}
       {busy && !finds.length && [0, 1, 2].map((i) => <div key={i} className="flex gap-3 px-5 py-4" aria-hidden="true"><div className="waiting h-12 w-12 rounded-thumb" /><div className="flex-1 space-y-2"><div className="waiting h-5 rounded-ui" /><div className="waiting h-4 w-2/3 rounded-ui" /></div></div>)}
 

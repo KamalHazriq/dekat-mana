@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromCandidate, isFind, locateFinds, lookFor, rowOf, toFind, type RawFind } from '../src/data/finds'
+import { earlierFinds, fromCandidate, isFind, locateFinds, lookFor, rowOf, toFind, type RawFind } from '../src/data/finds'
 import { STARTER } from '../src/data/starter'
 import { BackendError, type Backend, type Candidate } from '../src/data/backend'
 import { appeal, because, hourly, liking, shuffled } from '../src/lib/pick'
@@ -187,6 +187,22 @@ describe('finds', () => {
     const backend = { trending: async (_t: string, _a: string, ask: unknown) => { asked.push(ask); const a = answers.shift(); if (a instanceof Error) throw a; return a } } as unknown as Backend
     expect(await lookFor(backend, 'food', 'X', true, 0)).toMatchObject({ at: 1 })
     expect(asked).toEqual([{ again: true }, { peek: true }, { peek: true }])
+  })
+  it('of a new look stand above the earlier ones, which go after three months', () => {
+    const day = 86_400_000
+    const look = (at: number, names: string[], before?: RawFind[]) => ({ topic: 'food' as const, area: 'X', at: at * day, places: names.map((n) => raw(n)), before })
+    const old = look(100, ['A', 'B'], [{ ...raw('C'), at: 60 * day }, { ...raw('Gone'), at: 5 * day }, { ...raw('B'), at: 50 * day }])
+    expect(earlierFinds(look(110, ['a', 'D']), [old, undefined]).map((p) => p.name)).toEqual(['B', 'C'])
+    expect(earlierFinds(look(300, ['D']), [old])).toEqual([])
+    expect(toFind(raw('B'), 'food', true).before).toBe(true)
+  })
+  it('are only asked after, never paid for again, when the app was closed in the middle', async () => {
+    const asked: unknown[] = []
+    const answers = [{ state: 'busy' }, { state: 'done', topic: 'food', area: 'X', at: 1, places: [] }, { state: 'none' }]
+    const backend = { trending: async (_t: string, _a: string, ask: unknown) => { asked.push(ask); return answers.shift() } } as unknown as Backend
+    expect(await lookFor(backend, 'food', 'X', 'resume', 0)).toMatchObject({ at: 1 })
+    expect(await lookFor(backend, 'food', 'X', 'resume', 0)).toBe('none')
+    expect(asked).toEqual([{ peek: true }, { peek: true }, { peek: true }])
   })
   it('treat a script from before this existed as switched off', async () => {
     const backend = { trending: async () => { throw new BackendError('bad_request', '', false) } } as unknown as Backend

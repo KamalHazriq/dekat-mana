@@ -15,6 +15,8 @@ export interface Find extends Place {
   until: string
   source: string
   sourceTitle: string
+  /** From an earlier look, so it stands below the new ones. */
+  before: boolean
 }
 
 export type Topic = 'food' | 'cafe' | 'activity' | 'date'
@@ -38,6 +40,8 @@ export interface RawFind {
   placeId?: string
   /** A shop found by its name, not only its area. */
   exact?: boolean
+  /** When it was found, once a newer look has come. */
+  at?: number
 }
 
 export interface Look {
@@ -45,6 +49,8 @@ export interface Look {
   area: string
   at: number
   places: RawFind[]
+  /** What earlier looks found, newest first. */
+  before?: RawFind[]
 }
 
 export type Reply = { state: 'off' } | { state: 'busy' } | { state: 'none' } | ({ state: 'done' } & Look)
@@ -59,14 +65,14 @@ const slug = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-
 /** The id says what it is, so the same find keeps its picture and its place in the pile. */
 export const isFind = (p: Place): p is Find => p.ids[0].startsWith('find:')
 
-export function toFind(raw: RawFind, topic: Topic): Find {
+export function toFind(raw: RawFind, topic: Topic, before = false): Find {
   const located = typeof raw.lat === 'number' && typeof raw.lng === 'number'
   return {
     ...blank, ids: [`find:${slug(`${raw.name} ${raw.area || raw.city}`)}`], name: raw.name, category: topic, area: raw.area, city: raw.city,
     ...(isFood(topic) ? { cuisine: raw.what } : { type: raw.what }),
     price: raw.price, lat: located ? raw.lat! : null, lng: located ? raw.lng! : null, address: raw.address ?? '', placeId: raw.placeId ?? '',
     confidence: !located ? 'none' : raw.exact ? 'high' : 'low',
-    why: raw.why, get: raw.get, until: raw.until, source: raw.source, sourceTitle: raw.title,
+    why: raw.why, get: raw.get, until: raw.until, source: raw.source, sourceTitle: raw.title, before,
   }
 }
 
@@ -74,7 +80,7 @@ export function fromCandidate(c: Candidate, fallback: string): Find {
   const category = c.category ?? 'food'
   return {
     ...blank, ids: [`find:${slug(`${c.name || fallback} ${c.lat.toFixed(4)} ${c.lng.toFixed(4)}`)}`], name: c.name || fallback, category, area: c.area, city: c.city, lat: c.lat, lng: c.lng,
-    address: c.address, placeId: c.placeId, matchedName: c.name, confidence: c.exact ? 'high' : 'medium', why: '', get: '', until: '', source: '', sourceTitle: '',
+    address: c.address, placeId: c.placeId, matchedName: c.name, confidence: c.exact ? 'high' : 'medium', why: '', get: '', until: '', source: '', sourceTitle: '', before: false,
   }
 }
 
@@ -100,7 +106,20 @@ export function rowOf(f: Find): NewRow {
 
 type Shelf = Partial<Record<Topic, Look>>
 export const keptLooks = (): Shelf => load<Shelf>('looks', {})
-export const keepLook = (l: Look) => save('looks', { ...keptLooks(), [l.topic]: l })
+export const keepLook = (l: Look) => save('looks', { ...keptLooks(), [l.topic]: { ...l, before: earlierFinds(l, [keptLooks()[l.topic]]) } })
+
+/** Nothing trends for longer than this. */
+const STALE = 90 * 86_400_000
+
+/** What the looks before this one found and it did not, so a new look adds to the page and takes nothing away. */
+export function earlierFinds(now: Look, looks: (Look | undefined)[]): RawFind[] {
+  const key = (p: RawFind) => slug(p.name)
+  const seen = new Set(now.places.map(key))
+  return looks
+    .flatMap((l) => (l ? [...l.places.map((p) => ({ ...p, at: l.at })), ...(l.before ?? [])] : []))
+    .filter((p) => now.at - (p.at ?? 0) < STALE && !seen.has(key(p)) && seen.add(key(p)))
+    .slice(0, 40)
+}
 
 const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
 
@@ -108,9 +127,10 @@ const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms))
  * Asks for a new look. It can take a minute or two, and a phone that sleeps loses the
  * connection, so after a lost one the sheet is asked whether the answer is ready.
  */
-export async function lookFor(backend: Backend, topic: Topic, area: string, again: boolean, pause = 5_000): Promise<Look | 'off'> {
+export async function lookFor(backend: Backend, topic: Topic, area: string, again: boolean | 'resume', pause = 5_000): Promise<Look | 'off' | 'none'> {
   if (!backend.trending) return 'off'
-  let ask: { again?: boolean; peek?: boolean } = { again }
+  // Coming back to a look that was already paid for only asks how it went.
+  let ask: { again?: boolean; peek?: boolean } = again === 'resume' ? { peek: true } : { again }
   let lost = 0
   for (const start = Date.now(); Date.now() - start < 330_000; ) {
     try {
@@ -119,6 +139,7 @@ export async function lookFor(backend: Backend, topic: Topic, area: string, agai
       if (got.state === 'done') return { topic: got.topic, area: got.area, at: got.at, places: got.places }
       // The first request never arrived, so nothing was started.
       if (got.state === 'none') {
+        if (again === 'resume') return 'none'
         if (lost > 2) break
         ask = { again }
         lost++

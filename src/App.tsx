@@ -17,7 +17,7 @@ import { AddSheet, hasDraft } from './components/PlaceForm'
 import { PlacePanel } from './components/PlacePanel'
 import { ShareSheet } from './components/ShareSheet'
 import { ImportButton, SettingsSheet } from './components/SettingsSheet'
-import { Button, RoundButton, Sheet } from './components/ui'
+import { Band, Button, RoundButton, Sheet } from './components/ui'
 import type { Backend, NewRow, Op, Patch } from './data/backend'
 import type { Connection } from './data/bridge'
 import { isFind, rowOf, TOPICS, type Find, type Topic } from './data/finds'
@@ -666,6 +666,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (tab === 'new') {
       const { look, mine } = trend.shelf[topic]
       const n = `${newFinds.length} ${NOUN[topic][newFinds.length === 1 ? 0 : 1]}`
+      const fresh = newFinds.filter((f) => !f.before).length
+      if (fresh < newFinds.length) return `${fresh} new, ${newFinds.length - fresh} from before`
       return look && newFinds.length ? (mine ? n : `${n}, found ${sayDay(dayKey(new Date(look.at)))}`) : ''
     }
     if (area) return gps ? 'Tap to go back to your location' : 'Tap to change'
@@ -745,7 +747,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }
 
   function shownFinds(): Find[] {
-    return [...near.map((n) => n.place), ...loose].filter(isFind)
+    const all = [...near.map((n) => n.place), ...loose].filter(isFind)
+    return [...all.filter((f) => !f.before), ...all.filter((f) => f.before)]
   }
 
   function discover() {
@@ -947,14 +950,6 @@ function Visit({ place, again, onDone, onPatch, onSay }: { place: Place; again: 
       onNever={() => onPatch(place, { visited: false, visited_at: '', rating: '', ...(place.earlier.length ? { earlier_visits: '' } : {}) }, 'Back on your wishlist', { visited: true, visited_at: place.visitedAt, rating: place.stars || '', ...(place.earlier.length ? { earlier_visits: place.earlier.join(', ') } : {}) })}
       onClose={onDone}
     />
-  )
-}
-
-function Band({ label, count }: { label: string; count: number }) {
-  return (
-    <h2 className="flex items-baseline justify-between px-5 pt-3 pb-0 text-[1.0625rem] leading-tight font-extrabold">
-      {label} <span className="tnum text-[0.9375rem] font-normal text-muted">{count}</span>
-    </h2>
   )
 }
 
