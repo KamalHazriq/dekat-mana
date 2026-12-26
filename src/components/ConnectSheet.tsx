@@ -6,15 +6,15 @@ export function ConnectForm({ onConnect }: { onConnect: (c: Connection) => void 
   const id = useId()
   const [text, setText] = useState('')
   const [wrong, setWrong] = useState(false)
+
+  function connect() {
+    const c = readConnectCode(text)
+    if (c) onConnect(c)
+    else setWrong(true)
+  }
+
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        const c = readConnectCode(text)
-        if (c) onConnect(c)
-        else setWrong(true)
-      }}
-    >
+    <div>
       <label htmlFor={id} className="mb-1.5 block">Connect code</label>
       <textarea
         id={id}
@@ -36,8 +36,8 @@ export function ConnectForm({ onConnect }: { onConnect: (c: Connection) => void 
       <p className="mt-1.5 text-[0.9375rem] text-muted">
         In your Google Sheet, open the Dekat menu and choose “Show connect code”. The code stays on this phone.
       </p>
-      <Button type="submit" look="go" className="mt-4 min-h-13 w-full" disabled={!text.trim()}>Connect my sheet</Button>
-    </form>
+      <Button look="go" className="mt-4 min-h-13 w-full" disabled={!text.trim()} onClick={connect}>Connect my sheet</Button>
+    </div>
   )
 }
 

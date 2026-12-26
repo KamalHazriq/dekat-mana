@@ -169,13 +169,7 @@ export function AddSheet({
 
   return (
     <Sheet title="Add a place" onClose={() => finish(onClose)}>
-      <form
-        className="space-y-5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (name.trim()) save()
-        }}
-      >
+      <div className="space-y-5">
         <div>
           <label htmlFor={`${id}-name`} className="mb-1.5 block">Name, or a TikTok or Maps link</label>
           <div className="flex gap-2">
@@ -185,6 +179,7 @@ export function AddSheet({
               className={field}
               value={name}
               onChange={(e) => void onText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
               disabled={reading}
               autoComplete="off"
               autoCapitalize="words"
@@ -212,14 +207,14 @@ export function AddSheet({
           <textarea id={`${id}-notes`} rows={2} maxLength={900} className={`${field} block resize-none py-2.5`} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
         <div>
-          <Button type="submit" look="go" disabled={!name.trim() || reading} className="min-h-13 w-full text-[1.125rem]">
+          <Button look="go" onClick={save} disabled={!name.trim() || reading} className="min-h-13 w-full text-[1.125rem]">
             {spot ? 'Save to my list' : 'Save without a location'}
           </Button>
           {!spot && name.trim() && (
             <p className="mt-2 text-center text-[0.9375rem] text-muted">It will not show by distance until you set where it is.</p>
           )}
         </div>
-      </form>
+      </div>
     </Sheet>
   )
 }
