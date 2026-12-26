@@ -64,9 +64,10 @@ describe('what is trending', () => {
     b.call('trending', { topic: 'food', area: 'Shah Alam' })
     b.call('trending', { topic: 'food', area: 'shah alam' })
     expect(b.call('trending', { topic: 'food', area: 'Shah Alam', peek: true }).data.state).toBe('done')
-    expect(asked).toBe(1)
-    b.call('trending', { topic: 'food', area: 'Shah Alam', again: true })
+    // Two shorter searches make one look.
     expect(asked).toBe(2)
+    b.call('trending', { topic: 'food', area: 'Shah Alam', again: true })
+    expect(asked).toBe(4)
   })
   it('never starts a look for a phone that only checks back', () => {
     const b = sheet(() => answer([found('Ramen Baru', 1)]))
@@ -76,16 +77,46 @@ describe('what is trending', () => {
     expect(b.fetched).toEqual([])
   })
   it('goes on when Claude pauses, sending its words back unchanged', () => {
-    const bodies: any[] = []
+    const more: any[] = []
     const b = sheet((body) => {
-      bodies.push(structuredClone(body))
+      if (body.messages.length > 1) {
+        more.push(structuredClone(body))
+        return { code: 200, body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ places: [found('Ramen Baru', 2)] }) }], stop_reason: 'end_turn' }) }
+      }
       const paused = JSON.parse(answer([]).body!)
       paused.content.pop()
-      return bodies.length === 1 ? { code: 200, body: JSON.stringify({ ...paused, stop_reason: 'pause_turn' }) } : { code: 200, body: JSON.stringify({ content: [{ type: 'text', text: JSON.stringify({ places: [found('Ramen Baru', 2)] }) }], stop_reason: 'end_turn' }) }
+      return { code: 200, body: JSON.stringify({ ...paused, stop_reason: 'pause_turn' }) }
     })
     expect(b.call('trending', { topic: 'food', area: 'Shah Alam' }).data.places).toHaveLength(1)
-    expect(bodies[1].messages[1].role).toBe('assistant')
-    expect(bodies[1].messages[1].content[0]).toEqual({ type: 'thinking', thinking: '', signature: 's' })
+    expect(more).toHaveLength(2)
+    expect(more[0].messages[1].role).toBe('assistant')
+    expect(more[0].messages[1].content[0]).toEqual({ type: 'thinking', thinking: '', signature: 's' })
+  })
+  it('puts the two searches together, one from each in turn, and names nobody twice', () => {
+    const b = sheet((body) => (/viral on TikTok/.test(body.messages[0].content) ? answer([found('RAMEN baru', 2), found('Viral Satu', 2), found('Viral Dua', 1)]) : answer([found('Ramen Baru', 1), found('New One', 1)])))
+    expect(b.call('trending', { topic: 'food', area: 'Shah Alam' }).data.places.map((p: { name: string }) => p.name)).toEqual(['Ramen Baru', 'New One', 'Viral Satu', 'Viral Dua'])
+  })
+  it('gives what it has when one of the two fails', () => {
+    let asked = 0
+    const b = sheet((body) => {
+      asked++
+      return /viral on TikTok/.test(body.messages[0].content) ? no(529, 'Overloaded') : answer([found('Ramen Baru', 1)])
+    })
+    expect(b.call('trending', { topic: 'food', area: 'Shah Alam' }).data.places).toHaveLength(1)
+    // The good half is not asked for again while the other is tried three times.
+    expect(asked).toBe(4)
+  })
+  it('says so when a request never comes back', () => {
+    const b = sheet(() => {
+      throw new Error('Timeout: https://api.anthropic.com/v1/messages')
+    })
+    expect(b.call('trending', { topic: 'food', area: 'Shah Alam' }).message).toMatch(/took too long/)
+  })
+  it('never searches more than five times for one look', () => {
+    let most = 0
+    const b = sheet((body) => ((most += body.tools[0].max_uses), answer([found('Ramen Baru', 1)])))
+    b.call('trending', { topic: 'date', area: 'Shah Alam' })
+    expect(most).toBe(5)
   })
   it('asks again without the country when search does not know it', () => {
     const seen: unknown[] = []
@@ -94,7 +125,7 @@ describe('what is trending', () => {
       return body.tools[0].user_location.country ? no(400, 'tools.0.user_location.country: unsupported country code') : answer([found('Ramen Baru', 1)])
     })
     expect(b.call('trending', { topic: 'cafe', area: 'Shah Alam' }).ok).toBe(true)
-    expect(seen).toEqual(['MY', undefined])
+    expect(seen).toEqual(['MY', 'MY', undefined, undefined])
   })
   it('says what is wrong in words a person can act on', () => {
     const why = (page: FakePage) => {
@@ -113,7 +144,7 @@ describe('what is trending', () => {
     let asked = 0
     const b = sheet(() => (asked++, answer([found('Ramen Baru', 1)])))
     for (let i = 0; i < 25; i++) b.call('trending', { topic: 'food', area: 'Shah Alam', again: true })
-    expect(asked).toBe(20)
+    expect(asked).toBe(40)
     expect(b.call('trending', { topic: 'food', area: 'Shah Alam', again: true }).message).toMatch(/tomorrow/)
   })
   it('refuses a topic it does not know', () => {

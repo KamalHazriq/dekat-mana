@@ -741,8 +741,7 @@ function expandMaps_(url) {
  */
 var CLAUDE = 'https://api.anthropic.com/v1/';
 var MODEL = 'claude-haiku-5-5';
-/** Searches cost a cent each, so both of these limit what a day can cost. */
-var SEARCHES = 5;
+/** Each look is five searches at a cent each, so this limits what a day can cost. */
 var LOOKS_A_DAY = 20;
 
 var TOPICS = {
@@ -772,7 +771,7 @@ function turnOnTrending() {
     return;
   }
   mine.setProperty('CLAUDE_KEY', key);
-  ui.alert('It is on', 'In the app, open Discover and tap “See what’s trending”.', ui.ButtonSet.OK);
+  ui.alert('It is on', 'In the app, open Discover and tap Look near you.', ui.ButtonSet.OK);
 }
 
 function claudeHeaders_(key) {
@@ -825,11 +824,65 @@ function countLook_() {
   props.setProperty('LOOKS', today + ' ' + (n + 1));
 }
 
+/** Two shorter searches at the same time: quicker than one long one, and if one fails the other still counts. */
+var ANGLES = [
+  { searches: 3, words: 'Look for new openings, guides, news and event listings from the last few months.' },
+  { searches: 2, words: 'Look for what is going viral on TikTok and Instagram and in local news now, in Malay as well as English ("viral", "terbaru", "wajib cuba").' },
+];
+
 function look_(topic, area, key) {
+  var seen = {};
+  var jobs = ANGLES.map(function (angle) {
+    return { body: question_(topic, area, angle), searches: 0, said: '', tries: 0, open: true, why: '' };
+  });
+  for (var turn = 0; turn < 8; turn++) {
+    var open = jobs.filter(function (j) { return j.open; });
+    if (!open.length) break;
+    if (open.some(function (j) { return j.tries; })) Utilities.sleep(4000 * turn);
+    claude_(open, key).forEach(function (res, i) { hear_(open[i], res, seen); });
+  }
+
+  var word = function (v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; };
+  var lists = jobs.map(function (j) {
+    if (j.why) return [];
+    if (!j.searches) j.why = 'The web search did not work this time. Try again in a moment.';
+    try {
+      return j.searches ? JSON.parse(j.said).places : [];
+    } catch (err) {
+      j.why = 'Claude’s answer was cut short. Try again.';
+      return [];
+    }
+  });
+  // One from each list in turn, so the most talked about of both come first.
+  var places = [];
+  var names = {};
+  for (var n = 0; n < 20; n++) {
+    lists.forEach(function (list) {
+      var p = list[n];
+      if (!p) return;
+      // Only pages the search really returned are linked to.
+      var from = seen[bareUrl_(String(p.source || ''))];
+      var name = word(p.name, 120);
+      if (!name || !from || names[plain_(name)]) return;
+      names[plain_(name)] = true;
+      places.push({
+        name: name, area: word(p.area, 80), city: word(p.city, 60), what: word(p.what, 40), why: word(p.why, 400), get: word(p.get, 200),
+        price: word(p.price, 40), until: word(p.until, 40), source: from.url, title: word(from.title, 140),
+      });
+    });
+  }
+  if (!places.length) {
+    var failed = jobs.filter(function (j) { return j.why; });
+    fail_('no_trends', failed.length ? failed[0].why : 'Nothing trending turned up for ' + area + '. Try a bigger area.');
+  }
+  return { state: 'done', topic: topic, area: area, at: Date.now(), places: places.slice(0, 14) };
+}
+
+function question_(topic, area, angle) {
   var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
   var text = { type: 'string' };
   var fields = { name: text, area: text, city: text, what: text, why: text, get: text, price: text, until: text, source: text };
-  var body = {
+  return {
     model: MODEL,
     max_tokens: 16000,
     output_config: {
@@ -843,16 +896,16 @@ function look_(topic, area, key) {
       },
     },
     tools: [{
-      type: 'web_search_20260318', name: 'web_search', max_uses: SEARCHES, allowed_callers: ['direct'],
+      type: 'web_search_20260318', name: 'web_search', max_uses: angle.searches, allowed_callers: ['direct'],
       user_location: { type: 'approximate', country: 'MY', timezone: 'Asia/Kuala_Lumpur' },
     }],
     system: 'You research places to go in Malaysia for a personal wishlist app. The person reads your answer on a phone and decides where to go this week, so every place must be real, open to the public now, and one you read about in your search results.',
     messages: [{
       role: 'user',
       content: 'Today is ' + today + '. Find what is trending near ' + area + ', Malaysia, for this topic: ' + TOPICS[topic] + '.\n\n' +
-        'Search the web before you answer, with ' + SEARCHES + ' searches at most. Search in English and in Malay ("viral", "terbaru", "wajib cuba"), and look for new openings, viral posts, food guides and event listings from the last few months. ' +
+        'Search the web before you answer, with ' + angle.searches + ' searches at most. ' + angle.words + ' ' +
         'Prefer places within about 20 km of ' + area + '. Leave out places that have closed and events that are over.\n\n' +
-        'Give 8 to 12 places, the most talked about first. For each one:\n' +
+        'Give 6 to 9 places, the most talked about first. For each one:\n' +
         '- name: exactly as it is written on its sign or on Google Maps, without the area\n' +
         '- area: the neighbourhood or mall, and city: the town\n' +
         '- what: the kind of food or activity in one to three words\n' +
@@ -864,73 +917,63 @@ function look_(topic, area, key) {
         'Leave a field as an empty string when the pages do not say. Do not guess.',
     }],
   };
-  var seen = {};
-  var searches = 0;
-  var said = '';
-  for (var turn = 0; turn < 5; turn++) {
-    var res = claude_(body, key);
-    (res.content || []).forEach(function (b) {
-      if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) {
-        searches++;
-        b.content.forEach(function (r) { if (/^https:\/\//i.test(r.url)) seen[bareUrl_(r.url)] = { url: r.url, title: String(r.title || '') }; });
-      }
-      // With a search in the answer, the last text is the one that holds the places.
-      if (b.type === 'text' && b.text) said = b.text;
-    });
-    if (res.stop_reason !== 'pause_turn') break;
-    body.messages.push({ role: 'assistant', content: res.content });
-  }
-  if (!searches) fail_('no_trends', 'The web search did not work this time. Try again in a moment.');
-  var found = [];
-  try {
-    found = JSON.parse(said).places;
-  } catch (err) {
-    fail_('no_trends', 'Claude’s answer was cut short. Try again.');
-  }
-  var word = function (v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; };
-  var places = found.map(function (p) {
-    // Only pages the search really returned are linked to.
-    var from = seen[bareUrl_(String(p.source || ''))];
-    return {
-      name: word(p.name, 120), area: word(p.area, 80), city: word(p.city, 60), what: word(p.what, 40), why: word(p.why, 400), get: word(p.get, 200),
-      price: word(p.price, 40), until: word(p.until, 40), source: from ? from.url : '', title: from ? word(from.title, 140) : '',
-    };
-  }).filter(function (p) { return p.name && p.source; }).slice(0, 12);
-  if (!places.length) fail_('no_trends', 'Nothing trending turned up for ' + area + '. Try a bigger area.');
-  return { state: 'done', topic: topic, area: area, at: Date.now(), places: places };
 }
 
 function bareUrl_(url) {
   return url.trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#?].*$/, '').replace(/\/+$/, '');
 }
 
-function claude_(body, key) {
-  for (var tries = 0; ; tries++) {
-    var res = UrlFetchApp.fetch(CLAUDE + 'messages', {
-      method: 'post', contentType: 'application/json', headers: claudeHeaders_(key), payload: JSON.stringify(body), muteHttpExceptions: true,
-    });
-    var code = res.getResponseCode();
-    var said = {};
-    try { said = JSON.parse(res.getContentText()); } catch (err) { /* not JSON */ }
-    if (code === 200) {
-      if (said.stop_reason === 'refusal') fail_('no_trends', 'Claude would not answer that. Try another topic.');
-      return said;
-    }
-    var why = String((said.error && said.error.message) || '');
-    // Search does not know every country. It still works without one.
-    if (code === 400 && body.tools[0].user_location.country && /user_location|country/i.test(why)) {
-      delete body.tools[0].user_location.country;
-      continue;
-    }
-    if ((code === 429 || code >= 500) && tries < 2) {
-      Utilities.sleep(4000 * (tries + 1));
-      continue;
-    }
-    console.log('Claude answered ' + code + ': ' + why);
-    fail_('no_trends', code === 401 || code === 403 ? 'Claude did not accept your key. In your sheet, choose Dekat, then Find trending places, and paste a new one.'
-      : /credit|billing/i.test(why) ? 'Your Claude Console account is out of credit. Add some at platform.claude.com.'
-      : /web search/i.test(why) ? 'Web search is turned off in your Claude Console. Turn it on under Settings, Capabilities.'
-      : code === 429 || code >= 500 ? 'Claude is busy. Try again in a few minutes.'
-      : 'Claude could not do that search.');
+/** Sends every open question at once. A request that never comes back closes them all, and what is already in still counts. */
+function claude_(jobs, key) {
+  try {
+    return UrlFetchApp.fetchAll(jobs.map(function (j) {
+      return {
+        url: CLAUDE + 'messages', method: 'post', contentType: 'application/json', headers: claudeHeaders_(key), payload: JSON.stringify(j.body),
+        muteHttpExceptions: true, timeoutSeconds: 240,
+      };
+    }));
+  } catch (err) {
+    console.log('Claude did not come back: ' + err);
+    jobs.forEach(function (j) { j.open = false; j.why = 'Claude took too long this time. Try again in a moment.'; });
+    return [];
   }
+}
+
+/** Takes in one answer. The question stays open when Claude has paused, or when it is worth asking again. */
+function hear_(job, res, seen) {
+  var code = res.getResponseCode();
+  var said = {};
+  try { said = JSON.parse(res.getContentText()); } catch (err) { /* not JSON */ }
+  if (code === 200) {
+    job.tries = 0;
+    job.open = said.stop_reason === 'pause_turn';
+    if (said.stop_reason === 'refusal') job.why = 'Claude would not answer that. Try another topic.';
+    (said.content || []).forEach(function (b) {
+      if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) {
+        job.searches++;
+        b.content.forEach(function (r) { if (/^https:\/\//i.test(r.url)) seen[bareUrl_(r.url)] = { url: r.url, title: String(r.title || '') }; });
+      }
+      // With a search in the answer, the last text is the one that holds the places.
+      if (b.type === 'text' && b.text) job.said = b.text;
+    });
+    if (job.open) job.body.messages.push({ role: 'assistant', content: said.content });
+    return;
+  }
+  var why = String((said.error && said.error.message) || '');
+  // Search does not know every country. It still works without one.
+  if (code === 400 && job.body.tools[0].user_location.country && /user_location|country/i.test(why)) {
+    delete job.body.tools[0].user_location.country;
+    return;
+  }
+  if ((code === 429 || code >= 500) && job.tries < 2) {
+    job.tries++;
+    return;
+  }
+  console.log('Claude answered ' + code + ': ' + why);
+  job.open = false;
+  job.why = code === 401 || code === 403 ? 'Claude did not accept your key. In your sheet, choose Dekat, then Find trending places, and paste a new one.'
+    : /credit|billing/i.test(why) ? 'Your Claude Console account is out of credit. Add some at platform.claude.com.'
+    : /web search/i.test(why) ? 'Web search is turned off in your Claude Console. Turn it on under Settings, Capabilities.'
+    : code === 429 || code >= 500 ? 'Claude is busy. Try again in a few minutes.'
+    : 'Claude could not do that search.';
 }
