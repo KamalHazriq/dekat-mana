@@ -1,10 +1,11 @@
-import { StrictMode, useMemo, useState } from 'react'
+import { StrictMode, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App, type Mode } from './App'
+import { PhoneSheet } from './components/PhoneSheet'
 import { UpdateNotice } from './components/UpdateNotice'
 import { artifactSheet } from './data/artifact'
 import type { Backend } from './data/backend'
-import { bridge, type Connection } from './data/bridge'
+import { bridge, takeConnectLink, type Connection } from './data/bridge'
 import { loadPictures } from './data/pictures'
 import { fileBackend, SAMPLE, sampleBackend } from './data/sample'
 import { clearSaved, ListStore, replaceSaved } from './data/store'
@@ -30,13 +31,31 @@ function setup(connection: Connection | null, fromFile: boolean, starter: Cell[]
   return { mode: 'sample', backend, store: new ListStore(backend, null, SAMPLE) }
 }
 
+/** From the link in the sheet's Dekat menu. Read once, before anything is drawn. */
+const linked = import.meta.env.MODE === 'artifact' ? null : takeConnectLink()
+if (linked) save('connection', linked)
+
 function Root({ starter }: { starter: Cell[][] | null }) {
   const [connection, setConnection] = useState<Connection | null>(() => (starter ? null : load('connection', null)))
+  const [phone, setPhone] = useState(linked !== null)
   const [fromFile, setFromFile] = useState<number>(() => load('fromFile', 0))
-  const [hello, setHello] = useState('')
+  const [hello, setHello] = useState(linked ? 'Connected to your sheet' : '')
   const parts = useMemo(() => setup(connection, fromFile > 0, starter), [connection, fromFile, starter])
 
+  // A connect link opened while the app is already open in this tab.
+  useEffect(() => {
+    const onHash = () => {
+      const c = takeConnectLink()
+      if (!c) return
+      change(c)
+      setPhone(true)
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
   function change(next: Connection | null) {
+    setHello(next ? 'Connected to your sheet' : '')
     // A new code keeps the list and any unsent changes: the script's address changes when it is deployed again.
     if (storage && !next) clearSaved(storage)
     if (!next) {
@@ -58,7 +77,8 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   return (
     <>
       {!starter && <UpdateNotice />}
-      <App key={connection ? connection.url + connection.key.slice(0, 6) : `${parts.mode}${fromFile}`} {...parts} onConnect={change} onDisconnect={() => change(null)} onImport={open} hello={hello} />
+      <App key={connection ? connection.url + connection.key.slice(0, 6) : `${parts.mode}${fromFile}`} {...parts} onConnect={change} onDisconnect={() => change(null)} onImport={open} onPhone={() => setPhone(true)} hello={hello} />
+      {phone && connection && <PhoneSheet connection={connection} onClose={() => setPhone(false)} />}
     </>
   )
 }

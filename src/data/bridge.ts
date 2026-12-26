@@ -23,6 +23,21 @@ export function readConnectCode(text: string): Connection | null {
   }
 }
 
+export function writeConnectCode({ url, key }: Connection): string {
+  return `dekat:${btoa(JSON.stringify({ u: url, k: key })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+}
+
+/** What follows # never leaves the browser, so the code reaches no server on its way to another phone. */
+export const connectLink = (c: Connection) => `${location.origin}${location.pathname}#connect=${writeConnectCode(c)}`
+
+/** Takes the code out of a connect link, and out of the address bar and history with it. */
+export function takeConnectLink(): Connection | null {
+  if (!location.hash.startsWith('#connect=')) return null
+  const c = readConnectCode(decodeURIComponent(location.hash.slice(9)))
+  history.replaceState(null, '', location.pathname + location.search)
+  return c
+}
+
 export function bridge({ url, key }: Connection): Backend {
   async function call<T>(action: string, args: object = {}): Promise<T> {
     let res: Response

@@ -1,11 +1,9 @@
 import { Moon, Smartphone, Sun } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
-import type { Connection } from '../data/bridge'
 import { googleKey, looksLikeKey, saveGoogleKey } from '../data/google'
 import { readListFile } from '../data/listFile'
 import type { Theme } from '../lib/theme'
 import type { Cell } from '../lib/places'
-import { ConnectForm } from './ConnectForm'
 import { Button, Choice, field, Sheet } from './ui'
 
 const THEMES = [
@@ -15,7 +13,7 @@ const THEMES = [
 ]
 
 export function SettingsSheet({
-  mode, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onDisconnect, onClose,
+  mode, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onPhone, onDisconnect, onClose,
 }: {
   mode: 'sheet' | 'file' | 'sample' | 'preview'
   theme: Theme
@@ -25,11 +23,11 @@ export function SettingsSheet({
   loading: boolean
   onRead: () => void
   onImport: (values: Cell[][], count: number) => void
-  onConnect: (c: Connection) => void
+  onConnect: () => void
+  onPhone: () => void
   onDisconnect: () => void
   onClose: () => void
 }) {
-  const [connecting, setConnecting] = useState(false)
   const [sure, setSure] = useState(false)
   return (
     <Sheet title="Settings" onClose={onClose}>
@@ -47,12 +45,11 @@ export function SettingsSheet({
             {mode === 'sheet' && (
               <Button className="w-full" disabled={loading} onClick={onRead}>{loading ? 'Reading your sheet…' : 'Read the sheet again'}</Button>
             )}
-            {mode !== 'sheet' && <ImportButton main={mode === 'sample'} onImport={onImport} />}
-            <Button className="w-full" onClick={() => setConnecting((c) => !c)} aria-expanded={connecting}>
-              {mode === 'sheet' ? 'Enter a new connect code' : 'Connect my Google Sheet'}
-            </Button>
+            {mode === 'sheet' && <Button className="w-full" onClick={onPhone}>Connect another phone</Button>}
+            {mode === 'sheet' && <Button look="quiet" className="-ml-4" onClick={onConnect}>Enter a new connect code</Button>}
+            {mode !== 'sheet' && <Button look="main" className="w-full" onClick={onConnect}>Connect my Google Sheet</Button>}
+            {mode !== 'sheet' && <ImportButton main={false} onImport={onImport} />}
           </div>
-          {connecting && <div className="mt-4"><ConnectForm onConnect={onConnect} /></div>}
           {(mode === 'sheet' || mode === 'file') && (
             <div className="mt-4">
               <Button look="quiet" className="-ml-4" onClick={() => (sure ? onDisconnect() : setSure(true))}>

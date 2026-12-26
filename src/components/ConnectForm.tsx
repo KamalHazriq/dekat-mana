@@ -1,3 +1,4 @@
+import { ClipboardPaste } from 'lucide-react'
 import { useId, useState } from 'react'
 import { readConnectCode, type Connection } from '../data/bridge'
 import { Button, field } from './ui'
@@ -5,38 +6,53 @@ import { Button, field } from './ui'
 export function ConnectForm({ onConnect }: { onConnect: (c: Connection) => void }) {
   const id = useId()
   const [text, setText] = useState('')
-  const [wrong, setWrong] = useState(false)
+  const [wrong, setWrong] = useState('')
 
-  function connect() {
-    const c = readConnectCode(text)
+  function connect(code: string) {
+    const c = readConnectCode(code)
     if (c) onConnect(c)
-    else setWrong(true)
+    else setWrong('That is not a connect code. Copy all of it: it starts with “dekat:”.')
+  }
+
+  async function paste() {
+    setWrong('')
+    try {
+      const got = await navigator.clipboard.readText()
+      setText(got.slice(0, 2000))
+      connect(got)
+    } catch {
+      setWrong('Your phone did not allow pasting. Press and hold in the box below, then choose Paste.')
+    }
   }
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block">Connect code</label>
+      <p className="text-muted">
+        On a computer, open your Google Sheet and choose Dekat, then Connect a phone, in the top menu. It gives you a code to scan or copy.
+      </p>
+      {'clipboard' in navigator && (
+        <Button look="main" className="mt-4 w-full" onClick={paste}>
+          <ClipboardPaste className="size-5" aria-hidden="true" /> Paste the code
+        </Button>
+      )}
+      <label htmlFor={id} className="mt-5 mb-1.5 block font-semibold">Connect code</label>
       <textarea
         id={id}
         rows={3}
         className={`${field} block py-2.5 break-all`}
         value={text}
+        placeholder="dekat:…"
         onChange={(e) => {
           setText(e.target.value)
-          setWrong(false)
+          setWrong('')
         }}
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
-        aria-invalid={wrong}
+        aria-invalid={wrong !== ''}
       />
-      <p aria-live="polite" className="mt-1.5 text-[0.9375rem] text-warn empty:hidden">
-        {wrong && 'That is not a connect code. Copy all of it: it starts with “dekat:”.'}
-      </p>
-      <p className="mt-1.5 text-[0.9375rem] text-muted">
-        In your Google Sheet, open the Dekat menu and choose “Show connect code”. The code stays on this phone.
-      </p>
-      <Button look="main" className="mt-4 w-full" disabled={!text.trim()} onClick={connect}>Connect my sheet</Button>
+      <p role="alert" className="mt-1.5 text-[0.9375rem] text-warn empty:hidden">{wrong}</p>
+      <Button className="mt-3 w-full" disabled={!text.trim()} onClick={() => connect(text)}>Connect my sheet</Button>
     </div>
   )
 }
