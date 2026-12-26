@@ -33,7 +33,7 @@ import { BANDS, bandOf, distance, formatDistance, type Point } from './lib/geo'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
-import { byMonth, dayKey, sayDay, taste } from './lib/visits'
+import { byMonth, byStars, dayKey, sayDay, taste } from './lib/visits'
 
 const MapView = lazy(() => import('./map/MapView'))
 
@@ -762,14 +762,20 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         </div>
       )
     }
-    const line = (p: Place) => <BeenRow key={p.ids[0]} place={p} best={order === 'best'} onOpen={() => openPlace(p)} onRate={() => setVisiting(p.ids[0])} />
-    if (order === 'best') return <ul>{[...shown].sort((a, b) => b.stars - a.stars || b.visitedAt.localeCompare(a.visitedAt)).map(line)}</ul>
-    return byMonth(shown).map((m) => (
+    const line = (p: Place) => <BeenRow key={p.ids[0]} place={p} onOpen={() => openPlace(p)} onRate={() => setVisiting(p.ids[0])} />
+    const groups = (order === 'best' ? byStars : byMonth)(shown).map((m) => (
       <section key={m.label}>
         <Band label={m.label} count={m.places.length} />
         <ul>{m.places.map(line)}</ul>
       </section>
     ))
+    if (order === 'latest' || shown.some((p) => p.stars)) return groups
+    return (
+      <>
+        <p className="border-b border-rule bg-panel px-5 py-4 text-[1.0625rem] leading-snug">Your favourites line up here, best first. Tap <b>Rate {shown.length}</b> above to begin.</p>
+        {groups}
+      </>
+    )
   }
 
   /** What is planned, and once the day has passed, how it was. */

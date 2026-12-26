@@ -97,7 +97,13 @@ export function taste(places: Place[]): string {
     kinds.set(k, [...(kinds.get(k) ?? []), p])
   }
   const [first, second] = [...kinds].filter(([, l]) => l.length >= 3).map(([k, l]) => ({ k, m: mean(l) })).sort((a, b) => b.m - a.m)
-  return first && second && first.m - second.m >= 0.2 ? `You like ${first.k} best, ${first.m.toFixed(1)} stars on average` : `${rated.length} rated, ${mean(rated).toFixed(1)} stars on average`
+  return first && second && first.m - second.m >= 0.2 ? `You like ${first.k} best` : `${rated.length} rated, ${mean(rated).toFixed(1)} on average`
 }
 
 export const WORDS = ['', 'Not for me', 'It was okay', 'Good', 'Really good', 'One of the best']
+
+/** The favourites: best first, under the words for their stars. Those with none come last. */
+export function byStars(places: Place[]): Month[] {
+  const newest = [...places].sort((a, b) => b.visitedAt.localeCompare(a.visitedAt) || a.name.localeCompare(b.name))
+  return [5, 4, 3, 2, 1, 0].map((n) => ({ label: WORDS[n] || 'Not rated yet', places: newest.filter((p) => p.stars === n) })).filter((g) => g.places.length)
+}

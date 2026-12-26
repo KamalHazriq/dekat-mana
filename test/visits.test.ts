@@ -5,7 +5,7 @@ import { BackendError, type Backend, type Candidate } from '../src/data/backend'
 import { appeal, hourly, shuffled } from '../src/lib/pick'
 import type { Place } from '../src/lib/places'
 import { ripe, withTrip } from '../src/lib/trips'
-import { byMonth, cleanDay, dayKey, isOver, parseDay, sayDay, sayUntil, soon, taste } from '../src/lib/visits'
+import { byMonth, byStars, cleanDay, dayKey, isOver, parseDay, sayDay, sayUntil, soon, taste } from '../src/lib/visits'
 
 describe('trips', () => {
   const hour = 3_600_000
@@ -72,13 +72,21 @@ describe('the last day of something', () => {
   })
 })
 
+describe('favourites', () => {
+  it('come best first, newest first within the same stars, unrated last', () => {
+    const p = (name: string, stars: number, visitedAt = '') => ({ name, stars, visitedAt }) as Place
+    const got = byStars([p('Old four', 4, '2026-01-02'), p('None', 0), p('Five', 5), p('New four', 4, '2026-12-02')])
+    expect(got.map((g) => [g.label, ...g.places.map((x) => x.name)])).toEqual([['One of the best', 'Five'], ['Really good', 'New four', 'Old four'], ['Not rated yet', 'None']])
+  })
+})
+
 describe('taste', () => {
   const p = (category: string, stars: number) => ({ category, stars }) as Place
   it('waits for five ratings, and only names a favourite that is clear', () => {
     expect(taste([p('food', 5), p('food', 5), p('food', 5), p('food', 0), p('cafe', 4)])).toBe('')
-    expect(taste([p('food', 3), p('food', 3), p('food', 4), p('cafe', 5), p('cafe', 5), p('cafe', 4), p('cafe', 0)])).toBe('You like cafes best, 4.7 stars on average')
-    expect(taste([p('food', 4), p('food', 4), p('food', 4), p('cafe', 4), p('cafe', 4), p('cafe', 4)])).toBe('6 rated, 4.0 stars on average')
-    expect(taste([p('food', 5), p('food', 4), p('food', 3), p('cafe', 5), p('activity', 5)])).toBe('5 rated, 4.4 stars on average')
+    expect(taste([p('food', 3), p('food', 3), p('food', 4), p('cafe', 5), p('cafe', 5), p('cafe', 4), p('cafe', 0)])).toBe('You like cafes best')
+    expect(taste([p('food', 4), p('food', 4), p('food', 4), p('cafe', 4), p('cafe', 4), p('cafe', 4)])).toBe('6 rated, 4.0 on average')
+    expect(taste([p('food', 5), p('food', 4), p('food', 3), p('cafe', 5), p('activity', 5)])).toBe('5 rated, 4.4 on average')
     // Trips and dates are one kind in the app.
     expect(taste([p('date', 5), p('travel', 5), p('travel', 5), p('food', 2), p('food', 2), p('food', 2)])).toMatch(/dates best/)
   })
