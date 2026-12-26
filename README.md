@@ -39,7 +39,7 @@ key** cuts off every phone at once.
 
 ### 2. Put the app online
 
-It is on GitHub Pages at **https://kamalhazriq.github.io/scratch-04/**. Every merge to
+It is on GitHub Pages at **https://kamalhazriq.github.io/dekat-mana/**. Every merge to
 `main` updates it. GPS only works on a page with an `https://` address, which this has.
 
 The repo has to stay public for this on a free GitHub account. If you rename the repo,
@@ -47,7 +47,7 @@ the address changes with it, so add the app to your Home Screen again and reconn
 
 ### 3. Install it on your iPhone
 
-1. Open https://kamalhazriq.github.io/scratch-04/ in Safari, then **Share > Add to Home Screen**.
+1. Open https://kamalhazriq.github.io/dekat-mana/ in Safari, then **Share > Add to Home Screen**.
 2. Open Dekat **from the Home Screen first**, then connect. An installed app does not
    share what you saved in Safari.
 3. Allow location, tap **Connect my sheet** and paste the connect code.
