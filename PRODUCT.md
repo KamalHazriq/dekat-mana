@@ -14,9 +14,11 @@ Someone in the Klang Valley, Malaysia, and the people they choose to share the l
 
 The second job happens on the sofa: a TikTok shows a good place, and it has to land on the list before it is forgotten.
 
+The third job is the owner's own request: remember how a place was and when they went, and find places people are talking about without leaving the app.
+
 ## Product Purpose
 
-Dekat ("near" in Malay) puts a wishlist of food and activities in order of distance from where you stand. It works when the person picks somewhere from their own list instead of scrolling for new ideas, and when adding a place takes seconds.
+Dekat ("near" in Malay) puts a wishlist of food and activities in order of distance from where you stand. It works when the person picks somewhere close in a minute, when adding a place takes seconds, and when a visit is written down without having to remember to.
 
 ## Positioning
 
@@ -35,7 +37,9 @@ The list is the person's own Google Sheet. The app reads it, sorts it by distanc
 - Straight-line distance always works. Drive times come from a free service and may be missing.
 - Fewer than half the places have a picture. Google's own photos need the person's paid key.
 - Must open and work with no signal, and with location switched off.
-- Free to run. The code is public, so the list, the sheet's address and all keys stay out of it.
+- Google's averages are copied in once and may not be refreshed and kept. The person's own stars are separate.
+- Looking up what is trending costs about 5 US cents a time on the person's own Claude key, so it only runs when asked.
+- Free to run without those keys. The code is public, so the list, the sheet's address and all keys stay out of it.
 
 ## Brand Commitments
 

@@ -150,7 +150,7 @@ function GooglePhotos() {
       ) : (
         <>
           <p className="mt-1 text-muted">
-            Add your own Google Maps key to see photos, opening hours and reviews on each place, and Google’s live results with ratings when you search. Thousands a month are free, then Google charges. The key stays on this phone.
+            Add your own Google Maps key to see photos, opening hours and reviews on each place, and Google’s live results with ratings when you search. The first 10,000 a month are free, then about US$1 for each 1,000. The key stays on this phone.
           </p>
           <label htmlFor={id} className="sr-only">Google Maps key</label>
           <div className="mt-3 flex gap-2">
