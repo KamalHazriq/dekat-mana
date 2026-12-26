@@ -1,0 +1,176 @@
+import { useSyncExternalStore } from 'react'
+import { distance } from '../lib/geo'
+import { load, save } from '../lib/device'
+import { hasLocation, kindOf, type Place } from '../lib/places'
+import { loadDirectory, pageOf } from './directory'
+
+export interface Picture {
+  src: string
+  /** A logo is shown whole; a photo fills its frame. */
+  fit: 'photo' | 'logo'
+  credit: string
+  page: string
+  own?: boolean
+}
+
+/** Pictures live on the phone, in a small database of their own, so they show with no signal. */
+interface Stored extends Omit<Picture, 'src'> {
+  id: string
+  blob: Blob
+}
+
+const DB = 'dekat'
+const TABLE = 'pictures'
+const book = new Map<string, Picture>()
+const listeners = new Set<() => void>()
+let version = 0
+
+function changed() {
+  version++
+  for (const fn of listeners) fn()
+}
+const subscribe = (fn: () => void) => {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+
+function open(): Promise<IDBDatabase> {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open(DB, 1)
+    r.onupgradeneeded = () => r.result.createObjectStore(TABLE, { keyPath: 'id' })
+    r.onsuccess = () => ok(r.result)
+    r.onerror = () => no(r.error)
+  })
+}
+
+async function table<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
+  const db = await open()
+  try {
+    return await new Promise<T | undefined>((ok, no) => {
+      const tx = db.transaction(TABLE, mode)
+      const req = run(tx.objectStore(TABLE))
+      tx.oncomplete = () => ok(req ? req.result : undefined)
+      tx.onerror = tx.onabort = () => no(tx.error)
+    })
+  } finally {
+    db.close()
+  }
+}
+
+function show({ id, blob, ...rest }: Stored) {
+  const old = book.get(id)
+  if (old?.src.startsWith('blob:')) URL.revokeObjectURL(old.src)
+  book.set(id, { ...rest, src: URL.createObjectURL(blob) })
+}
+
+export async function loadPictures() {
+  const all = await table<Stored[]>('readonly', (s) => s.getAll()).catch(() => undefined)
+  all?.forEach(show)
+  if (all?.length) changed()
+}
+
+export async function putPictures(items: Stored[]) {
+  // The person's own photos are never replaced by ones from a file.
+  const keep = items.filter((i) => i.own || !book.get(i.id)?.own)
+  await table('readwrite', (s) => {
+    for (const i of keep) s.put(i)
+  })
+  keep.forEach(show)
+  changed()
+}
+
+export async function dropPicture(id: string) {
+  await table('readwrite', (s) => s.delete(id))
+  const old = book.get(id)
+  if (old?.src.startsWith('blob:')) URL.revokeObjectURL(old.src)
+  book.delete(id)
+  tried.delete(id)
+  save('tried', [...tried])
+  changed()
+}
+
+/** Photos from the camera are far larger than a phone screen, so a smaller copy is kept. */
+export async function ownPhoto(id: string, file: File) {
+  const img = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const scale = Math.min(1, 1280 / Math.max(img.width, img.height))
+  const c = document.createElement('canvas')
+  c.width = Math.round(img.width * scale)
+  c.height = Math.round(img.height * scale)
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
+  const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.82))
+  if (!blob) throw new Error('That photo could not be read.')
+  await putPictures([{ id, blob, fit: 'photo', credit: 'Your photo', page: '', own: true }])
+}
+
+/**
+ * Looks for a public picture of a place that has none, then keeps a copy on the
+ * phone: the business's own Facebook page picture, or a Wikipedia photo for
+ * sights. Each place is asked about once.
+ */
+const tried = new Set<string>(load<string[]>('tried', []))
+let line: Promise<void> = Promise.resolve()
+
+export function markTried(ids: string[]) {
+  ids.forEach((id) => tried.add(id))
+  save('tried', [...tried])
+}
+
+const get = async (url: string) => {
+  const res = await fetch(url, { signal: AbortSignal.timeout(12_000), referrerPolicy: 'no-referrer' })
+  if (!res.ok) throw new Error(`picture ${res.status}`)
+  return res
+}
+
+async function fromFacebook(p: Place): Promise<Stored | null> {
+  const page = pageOf(await loadDirectory(), p)
+  if (!page) return null
+  const { data } = (await (await get(`https://graph.facebook.com/${page}/picture?width=480&height=480&redirect=false`)).json()) as { data?: { url?: string; is_silhouette?: boolean } }
+  if (!data?.url || data.is_silhouette) return null
+  return { id: p.ids[0], blob: await (await get(data.url)).blob(), fit: 'logo', credit: 'Facebook', page: `https://www.facebook.com/${page}` }
+}
+
+async function fromWikipedia(p: Place): Promise<Stored | null> {
+  const q = new URLSearchParams({
+    action: 'query', generator: 'search', gsrsearch: `${p.name} Malaysia`, gsrlimit: '4', prop: 'pageimages|coordinates|info', inprop: 'url',
+    piprop: 'thumbnail', pithumbsize: '960', format: 'json', formatversion: '2', origin: '*',
+  })
+  const pages = ((await (await get(`https://en.wikipedia.org/w/api.php?${q}`)).json()) as {
+    query?: { pages?: { index: number; fullurl: string; thumbnail?: { source: string }; coordinates?: { lat: number; lon: number }[] }[] }
+  }).query?.pages ?? []
+  const hit = pages
+    .sort((a, b) => a.index - b.index)
+    .find((x) => x.thumbnail && x.coordinates && hasLocation(p) && distance(p, { lat: x.coordinates[0].lat, lng: x.coordinates[0].lon }) < 700)
+  if (!hit) return null
+  return { id: p.ids[0], blob: await (await get(hit.thumbnail!.source)).blob(), fit: 'photo', credit: 'Wikipedia', page: hit.fullurl }
+}
+
+export function lookForPicture(p: Place) {
+  const id = p.ids[0]
+  // Sample places come with theirs, and a doubtful pin would bring the wrong shop's picture.
+  if (tried.has(id) || !hasLocation(p) || p.confidence === 'low' || !navigator.onLine || id.includes('-5a0000')) return
+  tried.add(id)
+  line = line.then(async () => {
+    try {
+      const got = (kindOf(p) === 'activity' ? await fromWikipedia(p) : null) ?? (await fromFacebook(p))
+      if (got?.blob.type.startsWith('image/')) await putPictures([got])
+      markTried([id])
+    } catch {
+      // No signal, or a site that is busy: ask again the next time the app opens.
+    }
+  })
+}
+
+function find(p: Place): Picture | null {
+  for (const id of p.ids) {
+    const got = book.get(id)
+    if (got) return got
+  }
+  return p.picture ? { src: p.picture, fit: 'photo', credit: 'Wikimedia Commons', page: p.picturePage } : null
+}
+
+export function usePicture(p: Place): Picture | null {
+  useSyncExternalStore(subscribe, () => version)
+  return find(p)
+}

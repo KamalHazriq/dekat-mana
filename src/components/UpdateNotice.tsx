@@ -11,10 +11,13 @@ export function UpdateNotice() {
   })
   if (!ready) return null
   return (
-    <div className="on-page mx-auto max-w-[560px] px-4 pt-3">
-      <button type="button" onClick={() => void updateServiceWorker(true)} className="min-h-12 w-full rounded-ui bg-panel px-4 text-left text-link">
-        A new version is ready. Tap to update.
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={() => void updateServiceWorker(true)}
+      className="lift arrive fixed left-1/2 z-30 min-h-12 -translate-x-1/2 rounded-full bg-ink px-5 font-bold whitespace-nowrap text-bg"
+      style={{ top: 'calc(max(0.75rem, env(safe-area-inset-top)) + 4.25rem)' }}
+    >
+      New version ready. Tap to update
+    </button>
   )
 }

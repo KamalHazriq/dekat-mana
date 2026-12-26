@@ -1,5 +1,6 @@
 import type { Cell } from '../lib/places'
 import { BackendError, type Backend, type Candidate, type Op, type TikTokInfo } from './backend'
+import { searchDirectory } from './directory'
 import { searchOpenStreetMap } from './osm'
 
 export interface Connection {
@@ -60,11 +61,13 @@ export function bridge({ url, key }: Connection): Backend {
       else await call('remove', { id: op.id })
     },
     async lookup(query, near) {
+      const own = await searchDirectory(query, near).catch(() => [])
+      if (own.length >= 3) return own
       const google = await call<Candidate[]>('lookup', { query, near })
-      if (google.some((c) => c.exact)) return google
+      if (google.some((c) => c.exact)) return [...google, ...own].slice(0, 6)
       // Google's geocoder knows addresses better than small shops, so ask a second map too.
       const osm = await searchOpenStreetMap(query, near).catch(() => [])
-      return [...osm, ...google].slice(0, 6)
+      return [...own, ...osm, ...google].slice(0, 6)
     },
     tiktok: (link) => call<TikTokInfo>('tiktok', { url: link }),
     expandMapsLink: async (link) => (await call<{ url: string }>('mapslink', { url: link })).url,

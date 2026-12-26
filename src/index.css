@@ -1,11 +1,11 @@
 @import 'tailwindcss';
 
-/* Overpass is drawn from road-sign lettering, which is what this app is dressed as. Self-hosted, so it works offline. */
+/* Self-hosted, so it works offline. */
 @font-face {
-  font-family: 'Overpass Variable';
-  font-weight: 100 900;
+  font-family: 'Gabarito Variable';
+  font-weight: 400 900;
   font-display: swap;
-  src: url('@fontsource-variable/overpass/files/overpass-latin-wght-normal.woff2') format('woff2-variations');
+  src: url('@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2') format('woff2-variations');
 }
 
 /* Only the colours below exist. Tailwind's own palette does not compile. */
@@ -15,87 +15,96 @@
 @theme inline {
   --color-transparent: transparent;
   --color-current: currentColor;
+  --color-white: #ffffff;
   --color-bg: var(--c-bg);
   --color-panel: var(--c-panel);
+  --color-press: var(--c-press);
   --color-ink: var(--c-ink);
   --color-muted: var(--c-muted);
   --color-rule: var(--c-rule);
-  --color-sign: var(--c-sign);
-  --color-sign-ink: #ffffff;
-  --color-sign-soft: #cfe0f7;
-  --color-link: var(--c-link);
-  --color-go: #ffc72c;
-  --color-go-ink: #17202b;
+  --color-brand: var(--c-brand);
+  --color-brand-ink: var(--c-brand-ink);
+  --color-food: var(--c-food);
+  --color-cafe: var(--c-cafe);
+  --color-activity: var(--c-activity);
+  --color-star: var(--c-star);
+  --color-me: var(--c-me);
   --color-warn: var(--c-warn);
-  --font-sans: 'Overpass Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --radius-ui: 8px;
-  --radius-sign: 16px;
+  --font-sans: 'Gabarito Variable', ui-rounded, system-ui, -apple-system, sans-serif;
+  --radius-thumb: 16px;
+  --radius-ui: 14px;
+  --radius-sheet: 24px;
 }
 
+/* Light: white paper on a pale pandan map. Dark: deep pandan, not black. */
 @layer base {
   :root {
     --c-bg: #ffffff;
-    --c-panel: #f2f3f5;
-    --c-ink: #17202b;
-    --c-muted: #586270;
-    --c-rule: #dfe3e8;
-    --c-sign: #0b4a9e;
-    --c-link: #0b4a9e;
-    --c-warn: #9a4a00;
+    --c-panel: #eef3ef;
+    --c-press: #e2eae4;
+    --c-ink: #10231c;
+    --c-muted: #55675e;
+    --c-rule: #dfe7e1;
+    --c-brand: #0b6b4f;
+    --c-brand-ink: #ffffff;
+    --c-food: #d2452a;
+    --c-cafe: #8a5230;
+    --c-activity: #5b4bc4;
+    --c-star: #b87400;
+    --c-me: #1a73e8;
+    --c-warn: #a0420a;
+    --lift: 0 1px 2px rgb(16 35 28 / 0.14), 0 6px 20px rgb(16 35 28 / 0.14);
     color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
-      --c-bg: #10141a;
-      --c-panel: #1b212a;
-      --c-ink: #eef1f4;
-      --c-muted: #9aa5b3;
-      --c-rule: #2a323d;
-      --c-sign: #0d4fa8;
-      --c-link: #8ab8f5;
-      --c-warn: #ffb56b;
-      color-scheme: dark;
-    }
-  }
   :root[data-theme='dark'] {
-    --c-bg: #10141a;
-    --c-panel: #1b212a;
-    --c-ink: #eef1f4;
-    --c-muted: #9aa5b3;
-    --c-rule: #2a323d;
-    --c-sign: #0d4fa8;
-    --c-link: #8ab8f5;
-    --c-warn: #ffb56b;
+    --c-bg: #13231d;
+    --c-panel: #1e322a;
+    --c-press: #284037;
+    --c-ink: #edf5f0;
+    --c-muted: #a2b8ad;
+    --c-rule: #2a4137;
+    --c-brand: #6fddb0;
+    --c-brand-ink: #06281c;
+    --c-food: #ff8a6c;
+    --c-cafe: #e2b07e;
+    --c-activity: #b3a8ff;
+    --c-star: #f4c04e;
+    --c-me: #5aa2ff;
+    --c-warn: #ffb27a;
+    --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.4);
     color-scheme: dark;
   }
 
+  html, body, #root {
+    height: 100%;
+  }
   html {
     background: var(--c-bg);
     -webkit-text-size-adjust: 100%;
   }
   body {
-    background: var(--c-bg);
+    overflow: hidden;
+    overscroll-behavior: none;
     color: var(--c-ink);
     font-family: var(--font-sans);
     font-size: 1rem;
-    line-height: 1.4;
+    line-height: 1.35;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
-    overflow-x: clip;
   }
   :focus-visible {
-    outline: 3px solid var(--color-go);
+    outline: 3px solid var(--c-me);
     outline-offset: 2px;
-  }
-  .on-page :focus-visible {
-    outline-color: var(--c-link);
   }
   button, input, textarea, select {
     font: inherit;
     color: inherit;
   }
-  button, a {
+  button, a, label {
     touch-action: manipulation;
+  }
+  button {
+    cursor: pointer;
   }
   /* iOS zooms in on smaller fields. */
   input, textarea, select {
@@ -109,38 +118,184 @@
     color: inherit;
   }
   dialog::backdrop {
-    background: rgb(10 16 24 / 0.55);
+    background: rgb(6 18 13 / 0.5);
   }
 }
 
-@utility pt-safe {
-  padding-top: max(0.75rem, env(safe-area-inset-top));
+@utility tnum {
+  font-feature-settings: 'tnum';
+}
+@utility lift {
+  box-shadow: var(--lift);
+}
+/* Rows slide away under the heading instead of being cut off by it. */
+@utility fade-under {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 14px;
+    background: linear-gradient(var(--c-bg), transparent);
+    pointer-events: none;
+  }
 }
 @utility pb-safe {
   padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
 }
-@utility bottom-safe {
-  bottom: max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem));
-}
-@utility tnum {
-  font-feature-settings: 'tnum';
+@utility no-bar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
-/* Overpass sits high in its line. This drops capitals to the middle of buttons and rows. */
-@utility trim {
-  text-box: trim-both cap alphabetic;
+/*
+ * The panel over the map. It is an ordinary scrolling box with a gap at the
+ * top, so dragging it up and down is the phone's own scrolling. Touches in the
+ * gap fall through to the map.
+ */
+.shell {
+  --top: calc(max(0.75rem, env(safe-area-inset-top)) + 4rem);
+  --peek: calc(8.5rem + env(safe-area-inset-bottom));
+}
+.sheet-scroll {
+  position: absolute;
+  inset: var(--top) 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  pointer-events: none;
+  scroll-snap-type: y proximity;
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+}
+.sheet-gap {
+  position: relative;
+  height: calc(100% - var(--peek));
+}
+.sheet-stop {
+  position: absolute;
+  inset-inline: 0;
+  height: 1px;
+  scroll-snap-align: start;
+}
+.sheet-body {
+  position: relative;
+  min-height: 100%;
+  pointer-events: auto;
+  background: var(--c-bg);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  box-shadow: 0 -1px 0 rgb(16 35 28 / 0.06), 0 -8px 28px rgb(6 18 13 / 0.16);
+}
+.no-map .sheet-gap {
+  height: 0;
+}
+.no-map .sheet-body {
+  box-shadow: none;
+}
+
+/* A wide screen has room for both side by side. */
+@media (min-width: 860px) {
+  .sheet-scroll {
+    right: auto;
+    width: 26rem;
+    left: 0.75rem;
+  }
+  .sheet-gap {
+    height: 0;
+  }
+  .top-bar {
+    right: auto !important;
+    width: 26rem;
+    left: 0.75rem !important;
+    padding-inline: 0 !important;
+  }
+}
+
+/* You, on the map. */
+.me {
+  position: relative;
+  width: 22px;
+  height: 22px;
+}
+.me i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--c-me);
+  border: 3px solid #fff;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.35);
+}
+.me::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  background: var(--c-me);
+  opacity: 0.18;
+  animation: pulse 2.4s ease-out infinite;
+}
+.me[data-old]::before {
+  animation: none;
+  opacity: 0.12;
+}
+.me[data-old] i {
+  background: #7b8a83;
+}
+.me b {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 72px;
+  height: 72px;
+  margin: -36px;
+  background: conic-gradient(from -32deg, transparent, var(--c-me) 32deg, transparent 64deg);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%);
+  mask: radial-gradient(circle, #000 20%, transparent 70%);
+  opacity: 0.75;
+}
+.me[data-heading] b {
+  display: block;
+}
+@keyframes pulse {
+  from { transform: scale(0.45); opacity: 0.4; }
+  to { transform: scale(1.25); opacity: 0; }
 }
 
 @keyframes sheet-up {
-  from { transform: translateY(24px); opacity: 0; }
+  from { transform: translateY(32px); opacity: 0; }
 }
 dialog[open] {
-  animation: sheet-up 180ms cubic-bezier(0.2, 0, 0, 1);
+  animation: sheet-up 200ms cubic-bezier(0.2, 0, 0, 1);
 }
-.arrow {
-  transition: rotate 160ms linear;
+.arrive {
+  animation: sheet-up 220ms cubic-bezier(0.2, 0, 0, 1);
 }
+
+/* The map's credits sit clear of the search bar, and match the theme. */
+.maplibregl-ctrl-top-right {
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.4rem) !important;
+}
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  margin: 0 12px 0 0 !important;
+  font: 400 11px/1.5 var(--font-sans);
+  color: var(--c-muted) !important;
+  background: var(--c-bg) !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit !important;
+}
+[data-theme='dark'] .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
+@media (min-width: 860px) {
+  .maplibregl-ctrl-top-right {
+    top: 0.75rem !important;
+  }
+}
+.maplibregl-canvas:focus-visible {
+  outline: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  dialog[open] { animation: none; }
-  .arrow { transition: none; }
+  dialog[open], .arrive, .me::before { animation: none; }
 }

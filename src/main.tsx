@@ -5,15 +5,16 @@ import { UpdateNotice } from './components/UpdateNotice'
 import { artifactSheet } from './data/artifact'
 import type { Backend } from './data/backend'
 import { bridge, type Connection } from './data/bridge'
-import { SAMPLE, sampleBackend } from './data/sample'
-import { clearSaved, ListStore } from './data/store'
+import { loadPictures } from './data/pictures'
+import { fileBackend, SAMPLE, sampleBackend } from './data/sample'
+import { clearSaved, ListStore, replaceSaved } from './data/store'
 import { deviceStorage, load, save } from './lib/device'
 import type { Cell } from './lib/places'
 import './index.css'
 
 const storage = deviceStorage()
 
-function setup(connection: Connection | null, starter: Cell[][] | null): { mode: Mode; backend: Backend; store: ListStore } {
+function setup(connection: Connection | null, fromFile: boolean, starter: Cell[][] | null): { mode: Mode; backend: Backend; store: ListStore } {
   if (starter) {
     const backend = artifactSheet()
     return { mode: 'preview', backend, store: new ListStore(backend, storage, starter) }
@@ -22,6 +23,8 @@ function setup(connection: Connection | null, starter: Cell[][] | null): { mode:
     const backend = bridge(connection)
     return { mode: 'sheet', backend, store: new ListStore(backend, storage) }
   }
+  // Changes wait on the phone, and go to the sheet if it is ever connected.
+  if (fromFile) return { mode: 'file', backend: fileBackend, store: new ListStore(null, storage) }
   const backend = sampleBackend()
   // Sample places are never saved to the phone, so they cannot mix with a real list.
   return { mode: 'sample', backend, store: new ListStore(backend, null, SAMPLE) }
@@ -29,19 +32,33 @@ function setup(connection: Connection | null, starter: Cell[][] | null): { mode:
 
 function Root({ starter }: { starter: Cell[][] | null }) {
   const [connection, setConnection] = useState<Connection | null>(() => (starter ? null : load('connection', null)))
-  const parts = useMemo(() => setup(connection, starter), [connection, starter])
+  const [fromFile, setFromFile] = useState<number>(() => load('fromFile', 0))
+  const [hello, setHello] = useState('')
+  const parts = useMemo(() => setup(connection, fromFile > 0, starter), [connection, fromFile, starter])
 
   function change(next: Connection | null) {
     // A new code keeps the list and any unsent changes: the script's address changes when it is deployed again.
     if (storage && !next) clearSaved(storage)
+    if (!next) {
+      save('fromFile', null)
+      setFromFile(0)
+    }
     save('connection', next)
     setConnection(next)
+  }
+
+  function open(values: Cell[][], count: number) {
+    if (storage) replaceSaved(storage, values)
+    const stamp = Date.now()
+    save('fromFile', stamp)
+    setHello(`${count} places opened`)
+    setFromFile(stamp)
   }
 
   return (
     <>
       {!starter && <UpdateNotice />}
-      <App key={connection ? connection.url + connection.key.slice(0, 6) : parts.mode} {...parts} onConnect={change} onDisconnect={() => change(null)} />
+      <App key={connection ? connection.url + connection.key.slice(0, 6) : `${parts.mode}${fromFile}`} {...parts} onConnect={change} onDisconnect={() => change(null)} onImport={open} hello={hello} />
     </>
   )
 }
@@ -51,6 +68,7 @@ async function start() {
   if (import.meta.env.MODE === 'artifact') {
     starter = await fetch('./places.json').then((r) => r.json()).catch(() => [])
   }
+  void loadPictures()
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Root starter={starter} />

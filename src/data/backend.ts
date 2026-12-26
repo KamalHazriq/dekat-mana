@@ -48,6 +48,7 @@ export interface Candidate extends Point {
   area: string
   city: string
   exact: boolean
+  category?: Category
 }
 
 export interface TikTokInfo {

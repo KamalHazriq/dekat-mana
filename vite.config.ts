@@ -22,13 +22,13 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: 'Dekat',
         short_name: 'Dekat',
-        description: 'The places on my wishlist, nearest first.',
+        description: 'The places on my wishlist, nearest first, on a map and with pictures.',
         start_url: './',
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0b4a9e',
-        theme_color: '#0b4a9e',
+        background_color: '#0b6b4f',
+        theme_color: '#0b6b4f',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
@@ -41,8 +41,21 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,woff2,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,webmanifest}'],
         navigateFallback: 'index.html',
+        runtimeCaching: [
+          {
+            // Map tiles you have already seen, so the map still draws with no signal.
+            urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
+            handler: 'CacheFirst',
+            options: { cacheName: 'map', expiration: { maxEntries: 900, maxAgeSeconds: 60 * 86_400 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith('/places/klang-valley.txt'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'directory', cacheableResponse: { statuses: [200] } },
+          },
+        ],
       },
     }),
   ],

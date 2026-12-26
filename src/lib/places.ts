@@ -28,6 +28,9 @@ export interface Place {
   link: string
   notes: string
   addedInApp: boolean
+  /** A public picture of the place, only in the sample list. */
+  picture: string
+  picturePage: string
 }
 
 export type Cell = string | number | boolean | null | undefined
@@ -51,6 +54,8 @@ const num = (v: Cell): number | null => {
   const n = Number(s)
   return Number.isFinite(n) ? n : null
 }
+
+const https = (s: string) => (/^https:\/\//i.test(s) ? s : '')
 
 const KEEP_UPPER = new Set(['KL', 'KLCC', 'PLSC', 'SS', 'USJ', 'TTDI', 'IOI', 'BBCC', 'TRX', 'DIY', 'VR', 'PJ', 'BBQ', 'UK'])
 
@@ -143,9 +148,11 @@ export function parseSheet(values: Cell[][]): Place[] {
       type: str(get('primary_type')),
       visited: str(get('visited')).toLowerCase() === 'true',
       visitedAt: str(get('visited_at')),
-      link: /^https:\/\//i.test(link) ? link : '',
+      link: https(link),
       notes: str(get('notes')),
       addedInApp: str(get('source_tabs')) === 'App',
+      picture: https(str(get('picture'))),
+      picturePage: https(str(get('picture_page'))),
     })
   }
   return mergeSameShop(out)
@@ -190,7 +197,7 @@ export function nearestFirst(places: Place[], from: Point): Near[] {
     .sort((a, b) => a.metres - b.metres)
 }
 
-const fold = (s: string) =>
+export const fold = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").toLowerCase()
 
 export function matches(p: Place, query: string): boolean {

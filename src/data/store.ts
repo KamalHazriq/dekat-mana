@@ -172,3 +172,15 @@ function asError(e: unknown): BackendError {
 export function clearSaved(storage: Storage_) {
   storage.removeItem(KEY)
 }
+
+/** Puts a list file in place of the saved list. Changes that have not reached the sheet are kept on top. */
+export function replaceSaved(storage: Storage_, values: Cell[][]) {
+  let queue: Op[] = []
+  try {
+    const old = JSON.parse(storage.getItem(KEY) ?? 'null') as Saved | null
+    if (Array.isArray(old?.queue)) queue = old.queue
+  } catch {
+    /* unreadable copy */
+  }
+  storage.setItem(KEY, JSON.stringify({ values, readAt: null, queue } satisfies Saved))
+}
