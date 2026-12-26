@@ -1,0 +1,104 @@
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+
+type V = string | number | boolean | Date
+
+/** Just enough of Google Apps Script to run Code.gs. It checks behaviour, not Google itself. */
+export function loadBridge(grid: V[][], opts: { tab?: string; web?: Record<string, FakePage>; geo?: unknown } = {}) {
+  const props = new Map<string, string>()
+  const fetched: string[] = []
+  const width = () => Math.max(0, ...grid.map((r) => r.length))
+  const store = (v: V): V => (typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v)
+  const formulas: string[] = []
+  const put = (r: number, c: number, v: V) => {
+    if (typeof v === 'string' && /^[=+]/.test(v)) formulas.push(v)
+    while (grid.length < r) grid.push([])
+    while (grid[r - 1].length < c) grid[r - 1].push('')
+    grid[r - 1][c - 1] = store(v)
+  }
+  const range = (r: number, c: number, h = 1, w = 1) => ({
+    getValues: () =>
+      Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => grid[r - 1 + i]?.[c - 1 + j] ?? '')),
+    getValue: () => grid[r - 1]?.[c - 1] ?? '',
+    setValue: (v: V) => put(r, c, v),
+    setValues: (vs: V[][]) => vs.forEach((row, i) => row.forEach((v, j) => put(r + i, c + j, v))),
+  })
+  const sheet = {
+    getRange: range,
+    getLastRow: () => grid.length,
+    getLastColumn: width,
+    getDataRange: () => range(1, 1, grid.length, width()),
+    deleteRow: (r: number) => grid.splice(r - 1, 1),
+  }
+  const book = {
+    getId: () => 'SHEET-ID',
+    getSheetByName: (n: string) => (n === (opts.tab ?? 'places (1)') ? sheet : null),
+  }
+  let serving = false
+  const ctx: Record<string, unknown> = {
+    console: { log() {} },
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: (k: string) => props.get(k) ?? null,
+        setProperty: (k: string, v: string) => props.set(k, v),
+        deleteProperty: (k: string) => props.delete(k),
+      }),
+    },
+    Utilities: {
+      getUuid: () => crypto.randomUUID(),
+      formatDate: (d: Date) => d.toISOString().slice(0, 10),
+    },
+    Session: { getScriptTimeZone: () => 'Asia/Kuala_Lumpur' },
+    SpreadsheetApp: {
+      // Google: a bound script run as a web app has no "active" spreadsheet.
+      getActiveSpreadsheet: () => (serving ? null : book),
+      openById: (id: string) => {
+        if (id !== 'SHEET-ID') throw new Error('no such spreadsheet')
+        return book
+      },
+      flush() {},
+    },
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    ContentService: {
+      MimeType: { JSON: 'json' },
+      createTextOutput: (t: string) => ({ setMimeType: () => t }),
+    },
+    UrlFetchApp: {
+      fetch: (url: string) => {
+        fetched.push(url)
+        const page = opts.web?.[url] ?? { code: 404, body: '' }
+        return {
+          getResponseCode: () => page.code,
+          getHeaders: () => (page.to ? { Location: page.to } : {}),
+          getContentText: () => page.body ?? '',
+        }
+      },
+    },
+    Maps: {
+      newGeocoder() {
+        const g = { setRegion: () => g, setLanguage: () => g, setBounds: () => g, geocode: () => opts.geo }
+        return g
+      },
+    },
+  }
+  vm.createContext(ctx)
+  vm.runInContext(readFileSync(new URL('../apps-script/Code.gs', import.meta.url), 'utf8'), ctx)
+  ;(ctx.setup as () => void)()
+  serving = true
+  const key = props.get('KEY') as string
+  const raw = (body: string) => JSON.parse((ctx.doPost as (e: unknown) => string)({ postData: { contents: body } }))
+  return {
+    grid,
+    key,
+    fetched,
+    formulas,
+    raw,
+    call: (action: string, args: object = {}, k: unknown = key) => raw(JSON.stringify({ ...args, action, key: k })),
+  }
+}
+
+export interface FakePage {
+  code: number
+  to?: string
+  body?: string
+}

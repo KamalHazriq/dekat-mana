@@ -1,0 +1,7 @@
+node_modules
+dist
+dist-preview
+*.local
+.env
+# The real list lives in the Google Sheet and must never be committed.
+private/
