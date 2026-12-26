@@ -1,4 +1,4 @@
-import { Camera, Check, ExternalLink, MapPin, Navigation, Pencil, Play, Trash2, X } from 'lucide-react'
+import { CalendarDays, Camera, Check, ExternalLink, MapPin, Navigation, Pencil, Play, Send, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Backend, Candidate, Patch } from '../data/backend'
 import { googleKey, loadGoogle, refused } from '../data/google'
@@ -9,14 +9,18 @@ import { load } from '../lib/device'
 import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { describe, hasLocation, type Place } from '../lib/places'
+import { tell } from '../lib/tell'
+import { startTrip } from '../lib/trips'
+import { sayDay } from '../lib/visits'
 import { LocationFinder } from './LocationFinder'
 import { useSeen } from './Picture'
 import { priceOf, Rating, walks } from './PlaceCard'
-import { EditSheet, Stars } from './PlaceForm'
+import { OwnStars } from './BeenRow'
+import { EditSheet } from './PlaceForm'
 import { Button, LinkButton, RoundButton } from './ui'
 
 export function PlacePanel({
-  place, backend, origin, areaName, here, drive, onPatch, onRemove, onClose, onSay,
+  place, backend, origin, areaName, here, drive, onPatch, onRemove, onVisit, onPlan, onClose, onSay,
 }: {
   place: Place
   backend: Backend
@@ -27,6 +31,9 @@ export function PlacePanel({
   drive: Drive | undefined
   onPatch: (patch: Patch, done: string, undo: Patch | null) => void
   onRemove: () => void
+  /** Opens the form for how it was. */
+  onVisit: () => void
+  onPlan: () => void
   onClose: () => void
   onSay: (text: string) => void
 }) {
@@ -103,7 +110,7 @@ export function PlacePanel({
           <div className="flex items-start gap-3.5">
             {pic && !photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
             <div className="min-w-0 flex-1">
-              <h2 className={`font-extrabold text-balance ${place.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h2>
+              <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance ${place.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h2>
               <p className="mt-1.5 flex items-baseline gap-2 text-muted">
                 <span className={`size-2.5 shrink-0 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
                 <span>{describe(place)}</span>
@@ -131,15 +138,16 @@ export function PlacePanel({
             <span className="ml-auto max-w-[48%] text-right leading-snug">
               {place.price && <span className="block font-bold">{place.price}</span>}
               <Rating place={place} count />
+              {place.googleRating !== null && <span className="block text-[0.9375rem] text-muted">on Google</span>}
             </span>
           </div>
 
           {located && (
             <div className="mt-4 flex flex-wrap gap-2.5">
-              <LinkButton look="main" href={directionsUrl(place)} className="flex-1 basis-40 text-[1.1875rem]">
+              <LinkButton look="main" href={directionsUrl(place)} onClick={() => !place.visited && startTrip(place.ids[0])} className="flex-1 basis-40 text-[1.1875rem]">
                 <Navigation className="size-5 fill-current" aria-hidden="true" /> Directions
               </LinkButton>
-              <LinkButton href={wazeUrl(place)} className="px-6 text-[1.1875rem]">Waze</LinkButton>
+              <LinkButton href={wazeUrl(place)} onClick={() => !place.visited && startTrip(place.ids[0])} className="px-6 text-[1.1875rem]">Waze</LinkButton>
             </div>
           )}
         </div>
@@ -162,7 +170,7 @@ export function PlacePanel({
               <b>{place.confidence === 'low' ? 'This pin may be wrong.' : 'Check this pin.'}</b>
               {place.matchedName && ` The map matched it to “${place.matchedName}”.`}
             </p>
-            <Button look="quiet" onClick={() => setFixing(true)}>Fix</Button>
+            <Button look="quiet" className="shrink-0" onClick={() => setFixing(true)}>Fix it</Button>
           </div>
         )}
 
@@ -173,27 +181,25 @@ export function PlacePanel({
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <Button
-            aria-pressed={place.visited}
-            className={place.visited ? '!bg-ink !text-bg' : ''}
-            onClick={() =>
-              onPatch(
-                place.visited ? { visited: false, visited_at: '' } : { visited: true, visited_at: new Date().toLocaleDateString('en-CA') },
-                place.visited ? 'Back on your wishlist' : 'Marked as been',
-                { visited: place.visited, visited_at: place.visitedAt },
-              )
-            }
-          >
-            <Check className="size-5" strokeWidth={3} aria-hidden="true" /> {place.visited ? 'Been here' : 'I’ve been'}
-          </Button>
-          <Button onClick={() => setEditing(true)}><Pencil className="size-4.5" aria-hidden="true" /> Edit</Button>
-        </div>
-
-        {place.visited && (
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="font-bold">{place.stars ? 'Your rating' : 'How was it?'}</span>
-            <Stars value={place.stars} onChange={(n) => onPatch({ rating: n || '' }, n ? 'Rating saved' : 'Rating removed', { rating: place.stars || '' })} />
+        {place.visited ? (
+          <button type="button" onClick={onVisit} className="mt-4 flex w-full items-center gap-4 rounded-ui bg-panel px-4 py-3 text-left hover:bg-press active:bg-press">
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <b>{place.visitedAt ? `You went ${sayDay(place.visitedAt)}` : 'You have been here'}</b>
+                {place.stars > 0 && <OwnStars n={place.stars} className="size-5" />}
+              </span>
+              {place.review && <span className="mt-1 block text-[1.0625rem] leading-snug whitespace-pre-wrap">{place.review}</span>}
+              {!place.stars && <span className="mt-0.5 block font-bold underline decoration-current/35 decoration-2 underline-offset-4">How was it?</span>}
+            </span>
+            <span className="sr-only">Change it</span>
+            <Pencil className="size-4.5 shrink-0 text-muted" aria-hidden="true" />
+          </button>
+        ) : (
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <Button onClick={onVisit}><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I’ve been</Button>
+            <Button onClick={onPlan} className={place.planAt ? '!bg-ink !text-bg' : ''}>
+              <CalendarDays className="size-5 shrink-0" aria-hidden="true" /> {place.planAt ? sayDay(place.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Plan a day'}
+            </Button>
           </div>
         )}
 
@@ -213,7 +219,9 @@ export function PlacePanel({
               <span className="block text-[0.9375rem] text-muted">Move the pin</span>
             </Line>
           )}
+          <Line icon={<Send className="size-5" />} onClick={() => void tell(place.name, located ? mapsUrl(place) : mapsSearchUrl([place.name, where].filter(Boolean).join(' '))).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}>Send to a friend</Line>
           {!photo && <Line icon={<Camera className="size-5" />} onClick={() => file.current?.click()}>Add a photo of your own</Line>}
+          <Line icon={<Pencil className="size-5" />} onClick={() => setEditing(true)}>Edit or remove</Line>
         </ul>
       </div>
       {editing && (
@@ -228,7 +236,7 @@ export function PlacePanel({
   )
 }
 
-const hostOf = (url: string) => {
+export const hostOf = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, '')
   } catch {
@@ -236,7 +244,7 @@ const hostOf = (url: string) => {
   }
 }
 
-function Line({ icon, children, onClick, href }: { icon: ReactNode; children: ReactNode; onClick?: () => void; href?: string }) {
+export function Line({ icon, children, onClick, href }: { icon: ReactNode; children: ReactNode; onClick?: () => void; href?: string }) {
   const look = 'flex min-h-14 w-full items-center gap-3.5 py-3 text-left hover:opacity-80 active:opacity-60'
   const inside = (
     <>
@@ -280,7 +288,7 @@ function TikTok({ place }: { place: Place }) {
 }
 
 /** Google's own card, drawn by Google. Only when a key has been added in settings. */
-function GoogleCard({ placeId }: { placeId: string }) {
+export function GoogleCard({ placeId }: { placeId: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [trouble, setTrouble] = useState('')
   const on = googleKey() !== ''

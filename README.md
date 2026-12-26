@@ -4,11 +4,20 @@ The places on my wishlist, nearest first. Open it, and it shows you on a map wit
 the closest food, cafes and activities around you. "Dekat" is Malay for "near".
 It is a working name: change it in `index.html` and `vite.config.ts`.
 
-- A map with you on it, and a list by length of trip: on foot, within 5 km, within 15 km. The big number is minutes.
+Three pages:
+
+- **Nearby** is the wishlist on a map with you on it, by length of trip: on foot, within 5 km, within 15 km. The big number is minutes. **Pick for me** deals cards when nobody can decide.
+- **Discover** shows places people are talking about that are not on the list. Swipe right to save one.
+- **Been** is a diary: your own stars, the day you went, and a few words for next time.
+
+And:
+
+- Search goes past your list, to 78,000 places around Kuala Lumpur, and to Google's live results if you add a key.
+- Plan a day to go, and it stands on top of the list. After the day, or after you opened directions, the app asks "Did you go?" and fills in the date.
 - Paste a TikTok or Google Maps link and the form fills itself in: name, type, area, price, notes and the video's cover. Every field can be changed, then or later.
 - Type a name straight into your sheet instead, and the app picks it up.
 - Driving time and the route for each place, then Google Maps or Waze to get there.
-- Mark places you have been to and give them stars. Fix a pin that is wrong. Pick an area by hand when GPS is off.
+- Fix a pin that is wrong. Pick an area by hand when GPS is off.
 - Light and dark, following your phone, or fixed to one in settings.
 - Opens with no signal, with the parts of the map you have already seen. Changes made offline are kept and sent later.
 
@@ -80,6 +89,8 @@ the sheet when you connect it. **Never put a list file in this repo.**
 - **A new name in your tabs** shows up in the app. A few plainly new ones are added on
   their own. Longer lists, and names that look like a place you already have, are shown for you to check first.
 - **Done** in your tab and **Been** in the app are the same tick. Stars go both ways too.
+- **The date column** holds the day you went. Without a tick it is the day you plan to go. A link pasted there is left alone.
+- **What you write about a visit** goes into a `review` column that the app adds to its own table. Photos you add stay on the phone.
 - **A place added in the app** gets a row at the end of the right tab.
 - **Your spelling stays.** Renaming a place in the app does not change the name you typed.
 - **Taking a place off** deletes only rows the app wrote. Yours is hidden in the app and stays in the sheet.
@@ -94,17 +105,46 @@ sheet holds [20 million cells](https://support.google.com/drive/answer/37603). O
 and a few phones come nowhere near this. A database such as Firebase or Neon would only
 start to make sense with many people, each with their own account and list.
 
-## Google photos
+## Trending places
+
+Discover opens with a collection read from food guides, news and event pages on
+26 December 2026. Every place links to the page it came from. Events drop out when
+they end.
+
+For a fresh list wherever you are, Claude Haiku can search the web from your sheet's script:
+
+1. At [platform.claude.com](https://platform.claude.com/settings/keys), add a little credit and make an API key. A monthly spend limit can be set there too.
+2. In the sheet, on a computer, choose **Dekat > Find trending places** and paste the key.
+3. In the app, open **Discover** and tap **Look near** you.
+
+A look is five web searches at [US$10 for 1,000](https://platform.claude.com/docs/en/about-claude/pricing)
+plus a little for the reading, so about 5 US cents. It only runs when you tap, and at
+most 20 times a day. The key is kept in your own private script properties: people you
+share the sheet with cannot see it, and it is never sent to the phone. Claude is told
+the topic, the area and the date, never your list. A place is only shown if the page it
+names was really among the search results. Whether a place is halal is only as good as
+that page, so check first.
+
+## Where the ratings come from
+
+The star with a number beside it is Google's average, as it was when the place went into
+the sheet. It is not worked out from the text of reviews, and Google does not allow apps
+to keep a copy of newer ones. For today's rating, add a key (below) or open the place in
+Google Maps. The five stars in Been are yours alone.
+
+## Google photos and live search
 
 The app shows pictures without any key. With your own Google Maps key, each place
-also shows Google's photos, opening hours and reviews.
+also shows Google's photos, opening hours and reviews, and a search also shows Google's
+live results with their ratings.
 
 1. In [Google Cloud](https://console.cloud.google.com/), make a project and add a billing account.
 2. Turn on **Maps JavaScript API** and **Places UI Kit**.
 3. Make an API key. Restrict it to the website `https://kamalhazriq.github.io/*` and to those two APIs.
-4. In the app, open settings, paste the key under **Google photos** and save.
+4. In the app, open settings, paste the key under **Google photos and live search** and save.
 
-The first 10,000 a month are free, then it is about US$1 for each 1,000. Set a
+Opening a place or finishing a search counts as one. The first 10,000 a month are free,
+then it is [about US$1 for each 1,000](https://developers.google.com/maps/billing-and-pricing/pricing). Set a
 daily limit on the API so that it can never go past the free amount. The key stays on
 your phone and is not in this repo.
 
@@ -124,7 +164,8 @@ There is no account and no tracking. To do its job the app asks these services:
 | OpenStreetMap | What you type, when the app's own directory has too few matches |
 | Your own script at Google | Your list, links you paste, and names or areas to find on the map |
 | TikTok | A TikTok link you paste, share or play |
-| Google | The place you open, only if you added a key |
+| Google | The place you open and what you search for, only if you added a key |
+| Anthropic | The topic, area and date of a trending search, from your own script and only if you added a key |
 
 Searching by name uses a directory of 78,000 places around Kuala Lumpur that comes
 with the app, so that search stays on the phone. See
@@ -154,7 +195,9 @@ npm run build
 | --- | --- |
 | `src/lib` | Distance, reading the sheet's rows, finding a name in a caption, matching names |
 | `src/map` | The map, its light and dark colours, and the tags |
-| `src/components` | The screens. `PlaceForm.tsx` adds and edits, `InboxSheet.tsx` reviews new names |
+| `src/components` | The screens. `PlaceForm.tsx` adds and edits, `InboxSheet.tsx` reviews new names, `Deck.tsx` is the pile of cards |
+| `src/data/starter.ts` | The collection Discover opens with, and where each line was read |
+| `src/data/finds.ts` | Places that are not on the list: trending ones and search results |
 | `src/data/autofill.ts` | Turns a TikTok into a filled form |
 | `src/data/inbox.ts` | Pairs names typed in the sheet with places in the app |
 | `src/data/directory.ts` | Search by name, on the phone |

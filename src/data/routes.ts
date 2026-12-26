@@ -50,22 +50,31 @@ function remember(from: Point, to: Point, d: Drive) {
 /** Minutes to drive when nobody has worked them out yet: slow in town, faster further out. */
 export const guessMinutes = (metres: number) => 2 + Math.min(metres, 15_000) / 420 + Math.max(0, metres - 15_000) / 900
 
+/** Asked for and not answered yet. The service can take ten seconds, and asking again would not hurry it. */
+const waiting = new Set<string>()
+
 /** One request covers the whole screenful. */
 export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
-  const ask = to.filter((p) => !knownDrive(from, p, ASK_BEYOND)).slice(0, 40)
+  const ask = to.filter((p) => !waiting.has(key(from, p)) && !knownDrive(from, p, ASK_BEYOND)).slice(0, 40)
   if (!ask.length) return
-  const res = await fetch(
-    `${BASE}/table/v1/driving/${[at(from), ...ask.map(exact)].join(';')}?sources=0&annotations=duration,distance`,
-    { signal: AbortSignal.timeout(12_000) },
-  )
-  if (!res.ok) throw new Error(`routing ${res.status}`)
-  const body = (await res.json()) as { durations?: (number | null)[][]; distances?: (number | null)[][] }
-  ask.forEach((p, i) => {
-    const seconds = body.durations?.[0]?.[i + 1]
-    const metres = body.distances?.[0]?.[i + 1]
-    if (typeof seconds === 'number' && typeof metres === 'number' && plausible(from, p, metres)) remember(from, p, { seconds, metres })
-  })
-  save('drives', Object.fromEntries([...drives].slice(-KEEP)))
+  const keys = ask.map((p) => key(from, p))
+  keys.forEach((k) => waiting.add(k))
+  try {
+    const res = await fetch(
+      `${BASE}/table/v1/driving/${[at(from), ...ask.map(exact)].join(';')}?sources=0&annotations=duration,distance`,
+      { signal: AbortSignal.timeout(12_000) },
+    )
+    if (!res.ok) throw new Error(`routing ${res.status}`)
+    const body = (await res.json()) as { durations?: (number | null)[][]; distances?: (number | null)[][] }
+    ask.forEach((p, i) => {
+      const seconds = body.durations?.[0]?.[i + 1]
+      const metres = body.distances?.[0]?.[i + 1]
+      if (typeof seconds === 'number' && typeof metres === 'number' && plausible(from, p, metres)) remember(from, p, { seconds, metres })
+    })
+    save('drives', Object.fromEntries([...drives].slice(-KEEP)))
+  } finally {
+    keys.forEach((k) => waiting.delete(k))
+  }
 }
 
 export async function fetchRoute(from: Point, to: Point): Promise<Route | null> {

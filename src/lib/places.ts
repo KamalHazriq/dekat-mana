@@ -1,4 +1,5 @@
 import { distance, isPoint, type Point } from './geo'
+import { cleanDay } from './visits'
 
 export type Category = 'food' | 'cafe' | 'activity' | 'date' | 'travel'
 export type Confidence = 'high' | 'medium' | 'low' | 'none'
@@ -27,6 +28,10 @@ export interface Place {
   visitedAt: string
   /** The person's own rating, 1 to 5, or 0. */
   stars: number
+  /** What the person wrote about it after going. */
+  review: string
+  /** The day they mean to go, or ''. */
+  planAt: string
   link: string
   notes: string
   addedInApp: boolean
@@ -155,8 +160,10 @@ export function parseSheet(values: Cell[][]): Place[] {
       googleReviews: num(get('google_reviews')),
       type: str(get('primary_type')),
       visited: str(get('visited')).toLowerCase() === 'true',
-      visitedAt: str(get('visited_at')),
+      visitedAt: cleanDay(str(get('visited_at'))),
       stars: Math.max(0, Math.min(5, Math.round(num(get('rating')) ?? 0))),
+      review: str(get('review')),
+      planAt: str(get('visited')).toLowerCase() === 'true' ? '' : cleanDay(str(get('plan_at'))),
       link: https(link),
       notes: str(get('notes')),
       addedInApp: str(get('source_tabs')) === 'App',
@@ -188,6 +195,8 @@ export function mergeSameShop(places: Place[]): Place[] {
     first.visited ||= p.visited
     first.visitedAt ||= p.visitedAt
     first.stars ||= p.stars
+    first.review ||= p.review
+    first.planAt = first.visited ? '' : first.planAt || p.planAt
     first.link ||= p.link
     first.notes ||= p.notes
     first.price ||= p.price
@@ -213,7 +222,7 @@ export const fold = (s: string) =>
 export function matches(p: Place, query: string): boolean {
   const words = fold(query).split(/\s+/).filter(Boolean)
   if (words.length === 0) return true
-  const hay = fold([p.name, p.matchedName, p.area, p.city, p.cuisine, p.type, p.notes, p.address].join(' '))
+  const hay = fold([p.name, p.matchedName, p.area, p.city, p.cuisine, p.type, p.notes, p.review, p.address].join(' '))
   return words.every((w) => hay.includes(w))
 }
 

@@ -19,7 +19,8 @@ function heights(el: HTMLElement) {
 export function hiddenBelow(el: HTMLElement | null): number {
   if (!el) return 0
   const { gap, half, peek } = heights(el)
-  return gap === 0 ? 0 : peek + Math.min(el.scrollTop, half)
+  const below = window.innerHeight - el.getBoundingClientRect().bottom
+  return gap === 0 ? 0 : below + peek + Math.min(el.scrollTop, half)
 }
 
 export function usePanel(): { ref: RefObject<HTMLDivElement | null>; aim: RefObject<Stop>; go: (to: Stop, smooth?: boolean) => void } {
@@ -38,13 +39,15 @@ export function usePanel(): { ref: RefObject<HTMLDivElement | null>; aim: RefObj
 }
 
 export function Panel({
-  panel, start = 'half', fits = '', hidden = false, label, floating, children,
+  panel, start = 'half', fits = '', hidden = false, overTabs = false, label, floating, children,
 }: {
   panel: ReturnType<typeof usePanel>
   start?: Stop
   /** Changes when the first card's height may have, so the half-way stop is measured again. */
   fits?: string
   hidden?: boolean
+  /** Leaves room for the tab bar. */
+  overTabs?: boolean
   label: string
   /** Buttons that ride on the panel's top edge. */
   floating?: ReactNode
@@ -68,7 +71,7 @@ export function Panel({
     return () => watch.disconnect()
   }, [fits])
   return (
-    <div ref={panel.ref} className={`sheet-scroll no-bar z-10 ${hidden ? 'invisible' : ''}`} inert={hidden}>
+    <div ref={panel.ref} className={`sheet-scroll no-bar z-10 ${overTabs ? 'over-tabs' : ''} ${hidden ? 'invisible' : ''}`} inert={hidden}>
       <div className="sheet-gap">
         <div className="sheet-stop top-0" />
         <div ref={stop} className="sheet-stop" />

@@ -134,6 +134,30 @@ describe('names the app has learned', () => {
 })
 
 describe('writing to your own tabs', () => {
+  it('takes the day from your tab: the day you went when ticked, the day you plan to go when not', () => {
+    food[1][7] = '2026-12-20'
+    food[2][7] = '2027-01-02'
+    const [senja, hilir] = listed()
+    expect(senja).toMatchObject({ visited: true, visitedAt: '2026-12-20', planAt: '' })
+    expect(hilir).toMatchObject({ visited: false, visitedAt: '', planAt: '2027-01-02' })
+  })
+  it('writes a corrected day over the old one, and leaves a link in that column alone', () => {
+    b.call('update', { ids: ['fo-00000001'], patch: { visited: true, visited_at: '2026-12-24' } })
+    b.call('update', { ids: ['fo-00000001'], patch: { visited_at: '2026-12-25' } })
+    expect(food[1][7]).toBe('2026-12-25')
+    food[1][7] = 'https://vt.tiktok.com/ZSx/'
+    b.call('update', { ids: ['fo-00000001'], patch: { visited: true, visited_at: '2026-12-26' } })
+    expect(food[1][7]).toBe('https://vt.tiktok.com/ZSx/')
+    expect(listed()[0].visitedAt).toBe('2026-12-26')
+  })
+  it('keeps a plan, then turns it into the day you went', () => {
+    b.call('update', { ids: ['ca-00000002'], patch: { plan_at: '2027-01-02' } })
+    expect(food[2][7]).toBe('2027-01-02')
+    expect(listed()[1]).toMatchObject({ visited: false, planAt: '2027-01-02' })
+    b.call('update', { ids: ['ca-00000002'], patch: { visited: true, visited_at: '2027-01-03', plan_at: '', rating: 5, review: 'Order the kaya toast' } })
+    expect(food[2].slice(4)).toEqual([true, '', '★★★★★', '2027-01-03'])
+    expect(listed()[1]).toMatchObject({ visited: true, visitedAt: '2027-01-03', planAt: '', stars: 5, review: 'Order the kaya toast' })
+  })
   it('ticks Done and dates it, then unticks', () => {
     b.call('update', { ids: ['ca-00000002'], patch: { visited: true, visited_at: '2026-12-26' } })
     expect(food[2]).toEqual([2, 'hilir cafe', '', '', true, '', '', '2026-12-26'])

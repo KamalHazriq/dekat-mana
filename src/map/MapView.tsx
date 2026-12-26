@@ -63,7 +63,7 @@ const features = (places: Place[], tags: Record<string, string> = {}) => ({
   features: places.filter(hasLocation).map((p, i) => ({
     type: 'Feature' as const,
     geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
-    properties: { id: p.ids[0], name: p.name, sort: sortOf(p), been: p.visited, tag: tags[p.ids[0]] ?? '', order: i },
+    properties: { id: p.ids[0], name: p.name.length > 44 ? `${p.name.slice(0, 42).trimEnd()}…` : p.name, sort: sortOf(p), been: p.visited, tag: tags[p.ids[0]] ?? '', order: i },
   })),
 })
 
@@ -256,7 +256,7 @@ export default function MapView(props: MapProps) {
     const near = places.filter(hasLocation).sort((a, b) => distance(me, a) - distance(me, b)).slice(0, 3)
     const b = new LngLatBounds([me.lng, me.lat], [me.lng, me.lat])
     for (const p of near) if (distance(me, p) < 15_000) b.extend([p.lng, p.lat])
-    m.fitBounds(b, { padding: pad(m, latest.current.covered(), 34, 40), maxZoom: 15.2, duration: first ? 0 : 700 })
+    m.fitBounds(b, { padding: pad(m, latest.current.covered(), 34, 62), maxZoom: 15.2, duration: first ? 0 : 700 })
   }, [props.frame, props.me, props.places, props.picked])
 
   // A chosen place is framed together with the way there.
@@ -281,5 +281,6 @@ const BOLD_FONT = ['Noto Sans Bold']
 /** Room left around what is framed. A small screen has little to spare, so it gets less. */
 function pad(m: MapLibre, c: ReturnType<MapProps['covered']>, by: number, top: number) {
   const k = Math.min(1, Math.max(0.25, (m.getContainer().clientHeight - c.top - c.bottom) / 300))
-  return { top: c.top + (by + top) * k, right: c.right + by + 14, bottom: c.bottom + by * k, left: c.left + by + 14 }
+  // A tag is as tall on a small map as on a large one.
+  return { top: c.top + by * k + Math.max(Math.min(top, 38), top * k), right: c.right + by + 14, bottom: c.bottom + by * k, left: c.left + by + 14 }
 }

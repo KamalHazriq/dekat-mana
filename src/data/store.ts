@@ -106,7 +106,8 @@ export class ListStore {
     const pending = op.type === 'remove' && !this.busy
       ? this.saved.queue.findIndex((q) => q.type === 'add' && q.row.id === op.id)
       : -1
-    if (pending >= 0) this.saved.queue.splice(pending, 1)
+    // What was changed on it since goes too.
+    if (pending >= 0 && op.type === 'remove') this.saved.queue = this.saved.queue.filter((q, i) => i !== pending && !(q.type === 'update' && q.ids.includes(op.id)))
     else this.saved.queue.push(op)
     this.persist()
     this.publish({})
@@ -215,6 +216,18 @@ function asError(e: unknown): BackendError {
 
 export function clearSaved(storage: Storage_) {
   storage.removeItem(KEY)
+}
+
+/** Adds changes to those waiting for the sheet. */
+export function keepForLater(storage: Storage_, ops: Op[]) {
+  if (!ops.length) return
+  let old: Saved | null = null
+  try {
+    old = JSON.parse(storage.getItem(KEY) ?? 'null') as Saved | null
+  } catch {
+    /* unreadable copy */
+  }
+  storage.setItem(KEY, JSON.stringify({ values: [], readAt: null, ...old, queue: [...(Array.isArray(old?.queue) ? old.queue : []), ...ops] } satisfies Saved))
 }
 
 /** Puts a list file in place of the saved list. Changes that have not reached the sheet are kept on top. */

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { BackendError, type Backend, type Op } from '../src/data/backend'
 import { readConnectCode } from '../src/data/bridge'
 import { applyOps, ListStore } from '../src/data/store'
+import { carryTryout, SAMPLE, tryout } from '../src/data/sample'
 import type { Cell } from '../src/lib/places'
 
 const HEAD = ['id', 'name', 'lat', 'lng', 'visited', 'source_tabs']
@@ -154,6 +155,48 @@ describe('the list on the phone', () => {
     const disk = memory()
     disk.setItem('dekat.list', '{"values":')
     expect(names(new ListStore(null, disk))).toEqual([])
+  })
+})
+
+describe('trying the app before a sheet is connected', () => {
+  const sample = String(SAMPLE[1][0])
+  it('keeps what was saved, and hands only that to the sheet', async () => {
+    const phone = memory()
+    const s = new ListStore(null, tryout(phone), SAMPLE)
+    s.change(add('fo-mine', 'My Find'))
+    s.change(add('fo-gone', 'Second Thoughts'))
+    s.change({ type: 'update', ids: ['fo-gone'], patch: { visited: true } })
+    s.change({ type: 'update', ids: ['fo-mine'], patch: { visited: true, rating: 5 } })
+    s.change({ type: 'update', ids: [sample], patch: { visited: true } })
+    s.change({ type: 'remove', id: 'fo-gone' })
+
+    // After a restart it is all still there, with the sample places as they come with the app.
+    const later = new ListStore(null, tryout(phone), SAMPLE)
+    expect(names(later)).toHaveLength(SAMPLE.length)
+    expect(later.get().places.find((p) => p.name === 'My Find')).toMatchObject({ visited: true, stars: 5 })
+    expect(names(later)).not.toContain('Second Thoughts')
+
+    expect(carryTryout(phone)).toBe(1)
+    const { f, backend } = fakeSheet()
+    const real = new ListStore(backend, phone)
+    await real.sync()
+    expect(f.sent.map((op) => op.type)).toEqual(['add', 'update'])
+    expect(names(real)).toEqual(['Senja', 'My Find'])
+    // Once only.
+    expect(carryTryout(phone)).toBe(0)
+  })
+  it('puts them behind changes that were already waiting', () => {
+    const phone = memory()
+    new ListStore(null, phone, [HEAD]).change(add('fo-old', 'Waiting'))
+    new ListStore(null, tryout(phone), SAMPLE).change(add('fo-new', 'Tried'))
+    carryTryout(phone)
+    expect(names(new ListStore(null, phone, [HEAD]))).toEqual(['Waiting', 'Tried'])
+  })
+  it('has nothing to hand over on a phone that will not store, or with a damaged copy', () => {
+    const phone = memory()
+    expect(carryTryout(phone)).toBe(0)
+    phone.setItem('dekat.tryout', '{oops')
+    expect(carryTryout(phone)).toBe(0)
   })
 })
 

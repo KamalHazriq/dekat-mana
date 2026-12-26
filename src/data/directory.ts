@@ -15,18 +15,19 @@ interface Directory {
   towns: string[]
 }
 
+const FILE = './places/klang-valley.txt'
 let loading: Promise<Directory> | null = null
 const n36 = (s: string) => parseInt(s, 36)
 /** Base 36 numbers longer than 10 digits do not fit in a plain number. */
 const big36 = (s: string) => [...s].reduce((t, c) => t * 36n + BigInt(parseInt(c, 36)), 0n).toString()
 
 export function loadDirectory(): Promise<Directory> {
-  loading ??= fetch('./places/klang-valley.txt')
+  loading ??= fetch(FILE)
     .then((r) => {
       if (!r.ok) throw new Error(`directory ${r.status}`)
       return r.text()
     })
-    .then(readDirectory)
+    .then(readGently)
     .catch((e) => {
       loading = null
       throw e
@@ -34,11 +35,39 @@ export function loadDirectory(): Promise<Directory> {
   return loading
 }
 
+const plainOf = (name: string) => ` ${fold(name).replace(/[^\p{L}\p{N}]+/gu, ' ')}`
+
+function* reading(text: string): Generator<undefined, Directory> {
+  const lines = text.split('\n')
+  const d: Directory = { towns: lines[0].split('\x1f'), rows: [], names: [], plain: [] }
+  for (let i = 1; i < lines.length; i++) {
+    const row = lines[i].split('\t')
+    d.rows.push(row)
+    d.names.push(row[0])
+    d.plain.push(plainOf(row[0]))
+    if (i % 500 === 0) yield
+  }
+  return d
+}
+
 export function readDirectory(text: string): Directory {
-  const [first, ...lines] = text.split('\n')
-  const rows = lines.map((l) => l.split('\t'))
-  const names = rows.map((r) => r[0])
-  return { towns: first.split('\x1f'), rows, names, plain: names.map((n) => ` ${fold(n).replace(/[^\p{L}\p{N}]+/gu, ' ')}`) }
+  for (const r = reading(text); ; ) {
+    const step = r.next()
+    if (step.done) return step.value
+  }
+}
+
+/** Reading 78,000 lines at once would freeze a phone for a second, so it stops for breath in between. */
+async function readGently(text: string): Promise<Directory> {
+  let since = performance.now()
+  for (const r = reading(text); ; ) {
+    const step = r.next()
+    if (step.done) return step.value
+    if (performance.now() - since > 12) {
+      await new Promise((ok) => setTimeout(ok))
+      since = performance.now()
+    }
+  }
 }
 
 const KIND = { f: 'food', c: 'cafe', a: 'activity' } as const
@@ -66,6 +95,16 @@ export function findIn(d: Directory, query: string, near: Point | null, limit = 
     hits.push({ i, score: (name === whole ? 0 : name.startsWith(whole) ? 6 : 14) + Math.min(away, 60) + (d.rows[i][4] ? 0 : 3) })
   }
   return hits.sort((a, b) => a.score - b.score).slice(0, limit).map((h) => candidate(d, h.i))
+}
+
+/**
+ * Fetches the directory once in a quiet moment, so a search with no signal has something to look in.
+ * The service worker keeps it. Not done on a phone set to save data.
+ */
+export async function keepDirectory() {
+  const link = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  if (loading || !navigator.onLine || link?.saveData || !navigator.serviceWorker?.controller || !('caches' in window)) return
+  if (!(await caches.match(FILE))) await fetch(FILE)
 }
 
 export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadDirectory(), query, near)

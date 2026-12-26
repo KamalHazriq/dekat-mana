@@ -1,5 +1,5 @@
 import type { Cell } from '../lib/places'
-import { applyOps } from './store'
+import { keepForLater } from './store'
 import { findPlaces } from './directory'
 import type { Backend, Op } from './backend'
 
@@ -39,19 +39,32 @@ export const SAMPLE: Cell[][] = [
   ]),
 ]
 
-export function sampleBackend(): Backend {
-  let values = SAMPLE
-  return {
-    canRemove: true,
-    list: async () => values,
-    send: async (op: Op) => {
-      values = applyOps(values, [op])
-    },
-    lookup: findPlaces,
+type Shelf = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+const KEY = 'dekat.tryout'
+
+/** Where changes made before a sheet is connected are kept: apart from the real list, so sample places never mix with it. */
+export const tryout = (storage: Shelf): Shelf => ({
+  getItem: () => storage.getItem(KEY),
+  // Only the changes. The sample places come with the app.
+  setItem: (_, v) => storage.setItem(KEY, JSON.stringify({ values: [], readAt: null, queue: (JSON.parse(v) as { queue: Op[] }).queue })),
+  removeItem: () => storage.removeItem(KEY),
+})
+
+/** Moves places saved while trying the app to the real list, from where they go to the sheet. Says how many. */
+export function carryTryout(storage: Shelf): number {
+  try {
+    const queue = (JSON.parse(storage.getItem(KEY) ?? 'null') as { queue: Op[] } | null)?.queue ?? []
+    storage.removeItem(KEY)
+    const mine = new Set(queue.flatMap((op) => (op.type === 'add' ? [op.row.id] : [])))
+    // What was done to a sample place stays behind.
+    keepForLater(storage, queue.filter((op) => op.type === 'add' || (op.type === 'update' && op.ids.every((id) => mine.has(id))) || (op.type === 'remove' && mine.has(op.id))))
+    return mine.size - queue.filter((op) => op.type === 'remove' && mine.has(op.id)).length
+  } catch {
+    return 0
   }
 }
 
-/** For a list opened from a file. There is no sheet to talk to, only the map search. */
+/** For the sample places and a list opened from a file. There is no sheet to talk to, only the map search. */
 export const fileBackend: Backend = {
   canRemove: true,
   list: async () => [],

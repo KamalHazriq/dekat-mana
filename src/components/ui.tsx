@@ -1,8 +1,8 @@
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 /** A form that slides up over everything. The browser's own dialog handles focus, Escape and screen readers. */
-export function Sheet({ title, onClose, footer, children }: { title: string; onClose: () => void; footer?: ReactNode; children: ReactNode }) {
+export function Sheet({ title, onClose, footer, tall = false, children }: { title: string; onClose: () => void; footer?: ReactNode; /** Holds a pile of cards, which may lean out of the sides. */ tall?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -16,14 +16,14 @@ export function Sheet({ title, onClose, footer, children }: { title: string; onC
       onClick={(e) => e.target === ref.current && ref.current?.close()}
       className="m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-hidden rounded-t-sheet bg-bg sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
     >
-      <div className="flex max-h-[94dvh] flex-col">
+      <div className={`flex max-h-[94dvh] flex-col ${tall ? 'overflow-hidden' : ''}`}>
         <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
           <h2 className="text-[1.625rem] leading-tight font-extrabold text-balance">{title}</h2>
           <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel active:bg-press">
             <X className="size-5" />
           </RoundButton>
         </div>
-        <div className={`no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 ${footer ? 'pb-5' : 'pb-safe'}`}>{children}</div>
+        <div className={`no-bar min-h-0 flex-1 overscroll-contain px-5 pt-2 ${tall ? 'overflow-x-hidden overflow-y-auto' : 'overflow-y-auto'} ${footer ? 'pb-5' : 'pb-safe'}`}>{children}</div>
         {footer && <div className="shrink-0 border-t border-rule px-5 pt-3 pb-safe">{footer}</div>}
       </div>
     </dialog>
@@ -54,11 +54,24 @@ export function Button({
   return <button type="button" {...props} className={`${BASE} disabled:pointer-events-none disabled:bg-panel disabled:text-muted ${LOOK[look]} ${className}`} />
 }
 
-export function LinkButton({ href, children, look = 'plain', className = '' }: { href: string; children: ReactNode; look?: keyof typeof LOOK; className?: string }) {
+export function LinkButton({ href, children, look = 'plain', className = '', onClick }: { href: string; children: ReactNode; look?: keyof typeof LOOK; className?: string; onClick?: () => void }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={`${BASE} ${LOOK[look]} ${className}`}>
+    <a href={href} onClick={onClick} target="_blank" rel="noopener noreferrer" className={`${BASE} ${LOOK[look]} ${className}`}>
       {children}
     </a>
+  )
+}
+
+/** One choice out of a few, drawn as words in a sentence. The phone's own menu does the choosing. */
+export function Pill<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <span className="relative inline-flex min-h-12 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-ui bg-panel pr-3 pl-4 font-bold hover:bg-press has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me">
+      <span className="truncate" aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
+      <ChevronDown className="size-5 shrink-0 text-muted" strokeWidth={2.5} aria-hidden="true" />
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="absolute inset-0 size-full cursor-pointer appearance-none bg-bg text-ink opacity-0">
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </span>
   )
 }
 

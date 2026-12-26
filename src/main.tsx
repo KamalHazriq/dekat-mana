@@ -6,8 +6,9 @@ import { UpdateNotice } from './components/UpdateNotice'
 import { artifactSheet } from './data/artifact'
 import type { Backend } from './data/backend'
 import { bridge, takeConnectLink, type Connection } from './data/bridge'
+import { keepDirectory } from './data/directory'
 import { loadPictures, useTikTokCovers } from './data/pictures'
-import { fileBackend, SAMPLE, sampleBackend } from './data/sample'
+import { carryTryout, fileBackend, SAMPLE, tryout } from './data/sample'
 import { clearSaved, ListStore, replaceSaved } from './data/store'
 import { deviceStorage, load, save } from './lib/device'
 import { takeSharedLink } from './lib/share'
@@ -28,14 +29,14 @@ function setup(connection: Connection | null, fromFile: boolean, starter: Cell[]
   }
   // Changes wait on the phone, and go to the sheet if it is ever connected.
   if (fromFile) return { mode: 'file', backend: fileBackend, store: new ListStore(null, storage) }
-  const backend = sampleBackend()
-  // Sample places are never saved to the phone, so they cannot mix with a real list.
-  return { mode: 'sample', backend, store: new ListStore(backend, null, SAMPLE) }
+  return { mode: 'sample', backend: fileBackend, store: new ListStore(null, storage && tryout(storage), SAMPLE) }
 }
 
 /** From the link in the sheet's Dekat menu. Read once, before anything is drawn. */
 const linked = import.meta.env.MODE === 'artifact' ? null : takeConnectLink()
 if (linked) save('connection', linked)
+const carried = linked && storage ? carryTryout(storage) : 0
+const greet = (n: number) => (n ? `Connected. ${n} ${n === 1 ? 'place' : 'places'} you saved will be in your sheet too` : 'Connected to your sheet')
 /** A place shared to the app. */
 const shared = import.meta.env.MODE === 'artifact' ? '' : takeSharedLink()
 
@@ -43,7 +44,7 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   const [connection, setConnection] = useState<Connection | null>(() => (starter ? null : load('connection', null)))
   const [phone, setPhone] = useState(linked !== null)
   const [fromFile, setFromFile] = useState<number>(() => load('fromFile', 0))
-  const [hello, setHello] = useState(linked ? 'Connected to your sheet' : '')
+  const [hello, setHello] = useState(linked ? greet(carried) : '')
   const parts = useMemo(() => setup(connection, fromFile > 0, starter), [connection, fromFile, starter])
 
   const [start, setStart] = useState(shared)
@@ -63,7 +64,7 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   }, [])
 
   function change(next: Connection | null) {
-    setHello(next ? 'Connected to your sheet' : '')
+    setHello(next ? greet(storage ? carryTryout(storage) : 0) : '')
     // A new code keeps the list and any unsent changes: the script's address changes when it is deployed again.
     if (storage && !next) clearSaved(storage)
     if (!next) {
@@ -75,7 +76,10 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   }
 
   function open(values: Cell[][], count: number) {
-    if (storage) replaceSaved(storage, values)
+    if (storage) {
+      replaceSaved(storage, values)
+      carryTryout(storage)
+    }
     const stamp = Date.now()
     save('fromFile', stamp)
     setHello(`${count} places opened`)
@@ -97,6 +101,7 @@ async function start() {
     starter = await fetch('./places.json').then((r) => r.json()).catch(() => [])
   }
   void loadPictures()
+  if (!starter) setTimeout(() => void keepDirectory().catch(() => {}), 8_000)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Root starter={starter} />

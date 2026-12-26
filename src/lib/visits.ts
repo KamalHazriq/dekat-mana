@@ -1,0 +1,103 @@
+import type { Place } from './places'
+
+/** Days are kept the way the sheet keeps them, 2026-12-26, and mean the day where the phone is. */
+export function dayKey(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+export function daysAgo(n: number, now = new Date()): string {
+  return dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n))
+}
+
+/** Reads 2026-12-26, and 26/12/2026 as it is typed by hand here. */
+export function parseDay(text: string): Date | null {
+  const a = text.match(/^\s*(\d{4})-(\d{1,2})-(\d{1,2})/)
+  const b = a ? null : text.match(/^\s*(\d{1,2})[/.-](\d{1,2})[/.-](\d{4}|\d{2})\s*$/)
+  const [y, m, d] = a ? [+a[1], +a[2], +a[3]] : b ? [+b[3] + (b[3].length === 2 ? 2000 : 0), +b[2], +b[1]] : [0, 0, 0]
+  const out = new Date(y, m - 1, d)
+  return y > 1999 && out.getMonth() === m - 1 && out.getDate() === d ? out : null
+}
+
+export const cleanDay = (text: string): string => {
+  const d = parseDay(text)
+  return d ? dayKey(d) : ''
+}
+
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+export const shortMonth = (d: Date) => MONTHS[d.getMonth()].slice(0, 3)
+
+const apart = (d: Date, now: Date) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000)
+
+/** "today", "yesterday", "on Saturday", "on 2 January", "on 2 January 2025". */
+export function sayDay(text: string, now = new Date()): string {
+  const d = parseDay(text)
+  if (!d) return ''
+  const n = apart(d, now)
+  if (n === 0) return 'today'
+  if (n === -1) return 'yesterday'
+  if (n === 1) return 'tomorrow'
+  if (n > 1 && n < 7) return `on ${DAYS[d.getDay()]}`
+  return `on ${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === now.getFullYear() || (n > 0 && n < 180) ? '' : ` ${d.getFullYear()}`}`
+}
+
+/** The last day of something that ends: "today", "4 January", or the words as they came when they are not a date. */
+export function sayUntil(text: string, now = new Date()): string {
+  const d = parseDay(text)
+  if (!d) return text
+  const n = apart(d, now)
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `${d.getDate()} ${MONTHS[d.getMonth()]}${n > 0 && n < 300 ? '' : ` ${d.getFullYear()}`}`
+}
+
+/** Whether it ended before today. Words that are not a date have not ended. */
+export const isOver = (text: string, now = new Date()): boolean => {
+  const d = parseDay(text)
+  return d !== null && apart(d, now) < 0
+}
+
+/** Today, tomorrow and the coming weekend, for choosing a day to go. */
+export function soon(now = new Date()): { label: string; day: string }[] {
+  const at = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n)
+  const out = [{ label: 'Today', day: dayKey(now) }, { label: 'Tomorrow', day: dayKey(at(1)) }]
+  for (let n = 2; n < 9; n++) {
+    const d = at(n)
+    if (d.getDay() === 6 || d.getDay() === 0) out.push({ label: DAYS[d.getDay()], day: dayKey(d) })
+  }
+  return out.slice(0, 4)
+}
+
+export interface Month {
+  label: string
+  places: Place[]
+}
+
+/** The diary: newest first, under its month. Visits with no day come last. */
+export function byMonth(places: Place[]): Month[] {
+  const dated = places
+    .map((p) => ({ p, d: parseDay(p.visitedAt) }))
+    .sort((a, b) => (b.d?.getTime() ?? 0) - (a.d?.getTime() ?? 0) || a.p.name.localeCompare(b.p.name))
+  const out = new Map<string, Place[]>()
+  for (const { p, d } of dated) {
+    const label = d ? `${MONTHS[d.getMonth()]} ${d.getFullYear()}` : 'No date'
+    out.set(label, [...(out.get(label) ?? []), p])
+  }
+  return [...out].map(([label, places]) => ({ label, places }))
+}
+
+const KIND_WORDS: Record<string, string> = { food: 'food', cafe: 'cafes', activity: 'activities', date: 'dates', travel: 'dates' }
+
+/** One line about what somebody likes, once there are enough stars to say it. */
+export function taste(places: Place[]): string {
+  const rated = places.filter((p) => p.stars > 0)
+  if (rated.length < 5) return ''
+  const mean = (list: Place[]) => list.reduce((t, p) => t + p.stars, 0) / list.length
+  const kinds = new Map<string, Place[]>()
+  for (const p of rated) {
+    const k = KIND_WORDS[p.category]
+    kinds.set(k, [...(kinds.get(k) ?? []), p])
+  }
+  const [first, second] = [...kinds].filter(([, l]) => l.length >= 3).map(([k, l]) => ({ k, m: mean(l) })).sort((a, b) => b.m - a.m)
+  return first && second && first.m - second.m >= 0.2 ? `You like ${first.k} best, ${first.m.toFixed(1)} stars on average` : `${rated.length} rated, ${mean(rated).toFixed(1)} stars on average`
+}
+
+export const WORDS = ['', 'Not for me', 'It was okay', 'Good', 'Really good', 'One of the best']

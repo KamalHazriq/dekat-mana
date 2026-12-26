@@ -4,6 +4,8 @@ import { googleKey, looksLikeKey, saveGoogleKey } from '../data/google'
 import { readListFile } from '../data/listFile'
 import type { Theme } from '../lib/theme'
 import type { Cell } from '../lib/places'
+import type { Search } from '../hooks/useTrending'
+import { TurnOn } from './Discover'
 import { Button, Choice, field, Sheet } from './ui'
 
 const THEMES = [
@@ -13,7 +15,7 @@ const THEMES = [
 ]
 
 export function SettingsSheet({
-  mode, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onPhone, onShare, onDisconnect, onClose,
+  mode, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onPhone, onShare, onDisconnect, search, onClose,
 }: {
   mode: 'sheet' | 'file' | 'sample' | 'preview'
   theme: Theme
@@ -27,6 +29,8 @@ export function SettingsSheet({
   onPhone: () => void
   onShare: () => void
   onDisconnect: () => void
+  /** What the sheet says about its trending search. */
+  search: Search
   onClose: () => void
 }) {
   const [sure, setSure] = useState(false)
@@ -68,7 +72,23 @@ export function SettingsSheet({
         </section>
       )}
 
+      {mode !== 'preview' && (
+        <section className="mt-7 border-t border-rule pt-5">
+          <h3 className="font-bold">Trending places</h3>
+          {search === 'on' ? (
+            <p className="mt-1 text-muted">On. In Discover, Claude Haiku searches the web when you ask it to, up to 20 times a day. Each look costs about 5 US cents on your own key.</p>
+          ) : (
+            <TurnOn connected={mode === 'sheet'} />
+          )}
+        </section>
+      )}
+
       {mode !== 'preview' && <GooglePhotos />}
+
+      <section className="mt-7 border-t border-rule pt-5">
+        <h3 className="font-bold">Where the ratings come from</h3>
+        <p className="mt-1 text-muted">The one star with a number is Google’s average, as it was when the place went into your sheet. The five stars in Been are your own, and only you change them.</p>
+      </section>
 
       <section className="mt-7 border-t border-rule pt-5 text-[0.9375rem] text-muted">
         <p>
@@ -100,7 +120,7 @@ export function ImportButton({ main = false, quiet = false, onImport }: { main?:
   return (
     <>
       <input ref={input} type="file" accept=".json,application/json" className="hidden" aria-label="List file" onChange={(e) => void read(e.target.files?.[0])} />
-      <Button look={main ? 'main' : quiet ? 'quiet' : 'plain'} className={quiet ? '' : 'w-full'} disabled={busy} onClick={() => input.current?.click()}>
+      <Button look={main ? 'main' : quiet ? 'quiet' : 'plain'} className={quiet ? '-ml-4' : 'w-full'} disabled={busy} onClick={() => input.current?.click()}>
         {busy ? 'Opening…' : 'Open my list file'}
       </Button>
       {wrong && <p role="alert" className="basis-full text-[0.9375rem] text-warn">{wrong}</p>}
@@ -121,16 +141,16 @@ function GooglePhotos() {
   }
   return (
     <section className="mt-7 border-t border-rule pt-5">
-      <h3 className="font-bold">Google photos</h3>
+      <h3 className="font-bold">Google photos and live search</h3>
       {saved ? (
         <>
-          <p className="mt-1 text-muted">On. Each place shows Google’s photos, opening hours and reviews.</p>
+          <p className="mt-1 text-muted">On. Each place shows Google’s photos, opening hours and reviews, and a search shows Google’s live results.</p>
           <Button look="quiet" className="-ml-4" onClick={() => { saveGoogleKey(''); setSaved('') }}>Turn off</Button>
         </>
       ) : (
         <>
           <p className="mt-1 text-muted">
-            Add your own Google Maps key to see photos, opening hours and reviews on each place. The first 10,000 a month are free. The key stays on this phone.
+            Add your own Google Maps key to see photos, opening hours and reviews on each place, and Google’s live results with ratings when you search. The first 10,000 a month are free, then about US$1 for each 1,000. The key stays on this phone.
           </p>
           <label htmlFor={id} className="sr-only">Google Maps key</label>
           <div className="mt-3 flex gap-2">

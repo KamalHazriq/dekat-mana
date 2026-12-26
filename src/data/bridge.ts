@@ -1,6 +1,7 @@
 import type { Cell } from '../lib/places'
 import { BackendError, type Backend, type Candidate, type Op, type Reading, type TikTokInfo } from './backend'
 import { searchDirectory } from './directory'
+import type { Reply } from './finds'
 import { searchOpenStreetMap } from './osm'
 
 export interface Connection {
@@ -39,7 +40,7 @@ export function takeConnectLink(): Connection | null {
 }
 
 export function bridge({ url, key }: Connection): Backend {
-  async function call<T>(action: string, args: object = {}): Promise<T> {
+  async function call<T>(action: string, args: object = {}, patience = 30_000): Promise<T> {
     let res: Response
     let body: { ok: boolean; data?: T; error?: string; message?: string }
     try {
@@ -48,7 +49,7 @@ export function bridge({ url, key }: Connection): Backend {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ ...args, action, key }),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(patience),
       })
     } catch {
       throw new BackendError('offline', 'Could not reach your sheet.', true)
@@ -101,5 +102,6 @@ export function bridge({ url, key }: Connection): Backend {
     },
     tiktok: (link) => call<TikTokInfo>('tiktok', { url: link }),
     expandMapsLink: async (link) => (await call<{ url: string }>('mapslink', { url: link })).url,
+    trending: (topic, area, how) => call<Reply>('trending', { topic, area, ...how }, 150_000),
   }
 }
