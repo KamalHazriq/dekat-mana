@@ -72,6 +72,9 @@ export async function loadPictures() {
   if (all?.length) changed()
 }
 
+/** Photos the person took exist nowhere but on this phone. */
+export const hasOwnPhotos = () => [...book.values()].some((p) => p.own)
+
 export async function putPictures(items: Stored[]) {
   // The person's own photos are never replaced by ones from a file.
   const keep = items.filter((i) => i.own || !book.get(i.id)?.own)

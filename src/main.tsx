@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useMemo, useState } from 'react'
+import { StrictMode, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App, type Mode } from './App'
 import { PhoneSheet } from './components/PhoneSheet'
@@ -46,6 +46,8 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   const [fromFile, setFromFile] = useState<number>(() => load('fromFile', 0))
   const [hello, setHello] = useState(linked ? greet(carried) : '')
   const parts = useMemo(() => setup(connection, fromFile > 0, starter), [connection, fromFile, starter])
+  const store = useRef(parts.store)
+  store.current = parts.store
 
   const [start, setStart] = useState(shared)
 
@@ -64,6 +66,7 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   }, [])
 
   function change(next: Connection | null) {
+    store.current.close()
     setHello(next ? greet(storage ? carryTryout(storage) : 0) : '')
     // A new code keeps the list and any unsent changes: the script's address changes when it is deployed again.
     if (storage && !next) clearSaved(storage)
@@ -76,6 +79,7 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   }
 
   function open(values: Cell[][], count: number) {
+    store.current.close()
     if (storage) {
       replaceSaved(storage, values)
       carryTryout(storage)

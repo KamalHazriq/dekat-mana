@@ -63,6 +63,7 @@ export class ListStore {
   private listeners = new Set<() => void>()
   private busy: Promise<void> | null = null
   private again = false
+  private closed = false
 
   constructor(
     private backend: Backend | null,
@@ -81,6 +82,14 @@ export class ListStore {
       /* unreadable copy: start from the sheet */
     }
     this.publish({})
+  }
+
+  /**
+   * For when the list is taken off the phone, or another one takes its place. An answer that was
+   * still on its way must not write the old list back.
+   */
+  close() {
+    this.closed = true
   }
 
   subscribe = (fn: () => void) => {
@@ -116,7 +125,7 @@ export class ListStore {
 
   /** Sends what is waiting, then reads the sheet. Calls made while it runs lead to one more run. */
   sync = (): Promise<void> => {
-    if (!this.backend) return Promise.resolve()
+    if (!this.backend || this.closed) return Promise.resolve()
     if (this.busy) {
       this.again = true
       return this.busy
@@ -170,6 +179,7 @@ export class ListStore {
           else settle(group[0], err)
         }
         this.persist()
+        if (this.closed) return
         this.publish({ loading: true })
       }
       const got = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
@@ -186,6 +196,7 @@ export class ListStore {
   }
 
   private persist() {
+    if (this.closed) return
     try {
       this.storage?.setItem(KEY, JSON.stringify(this.saved))
     } catch {

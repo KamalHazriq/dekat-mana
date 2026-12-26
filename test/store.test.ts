@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BackendError, type Backend, type Op } from '../src/data/backend'
 import { readConnectCode } from '../src/data/bridge'
-import { applyOps, ListStore } from '../src/data/store'
+import { applyOps, clearSaved, ListStore } from '../src/data/store'
 import { carryTryout, SAMPLE, tryout } from '../src/data/sample'
 import type { Cell } from '../src/lib/places'
 
@@ -39,6 +39,39 @@ function fakeSheet() {
 }
 
 describe('the list on the phone', () => {
+  it('does not write the list back when an answer arrives after it was taken off the phone', async () => {
+    const { f, backend } = fakeSheet()
+    const disk = memory()
+    const s = new ListStore(backend, disk)
+    let answer = () => {}
+    f.gate = new Promise((ok) => (answer = ok))
+    s.change(add('fo-2', 'Roti'))
+    s.change(add('fo-3', 'Teh'))
+    const going = s.sync()
+    s.close()
+    clearSaved(disk)
+    answer()
+    await going
+    expect(disk.getItem('dekat.list')).toBeNull()
+    // What was on its way has gone. What was still waiting was given up with the list.
+    expect(f.sent.length).toBe(1)
+  })
+  it('does not let an old connection write over what a new one is keeping', async () => {
+    const { f, backend } = fakeSheet()
+    const disk = memory()
+    const old = new ListStore(backend, disk)
+    await old.sync()
+    let answer = () => {}
+    f.gate = new Promise((ok) => (answer = ok))
+    old.change(add('fo-2', 'Roti'))
+    old.close()
+    const next = new ListStore(null, disk)
+    next.change(add('fo-3', 'Teh'))
+    answer()
+    await old.sync()
+    await new Promise((ok) => setTimeout(ok, 5))
+    expect(names(new ListStore(null, disk))).toEqual(['Senja', 'Roti', 'Teh'])
+  })
   it('keeps the last list for when there is no signal', async () => {
     const { f, backend } = fakeSheet()
     const disk = memory()
