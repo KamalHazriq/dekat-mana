@@ -81,7 +81,12 @@ export async function findPlaces(query: string, near: Point | null): Promise<Can
   return [...own, ...osm].slice(0, 6)
 }
 
-const COMMON = new Set('the cafe kafe coffee restaurant restoran and by at in kopi kedai house shop bar bakery kitchen de la of kuala lumpur kl'.split(' '))
+/** Words many businesses share, dishes included: two shops that both sell nasi ayam are not the same shop. */
+const COMMON = new Set(
+  ('the and by at in of de la cafe kafe coffee kopi restaurant restoran resto kedai makan warung gerai house shop bar bakery kitchen bistro grill food foods western ' +
+    'nasi ayam mee mi mie bihun goreng lemak kandar kukus campur roti canai satay sate tomyam ikan bakar daging sup steak burger pizza sushi ramen noodle rice chicken chop dessert cake cakes cookies ice cream tea ' +
+    'kuala lumpur kl shah alam petaling jaya bangi putrajaya cyberjaya mall').split(' '),
+)
 
 /** The Facebook page number of the same business: the same distinctive word in its name, within a short walk. */
 export function pageOf(d: Directory, p: Place): string {
