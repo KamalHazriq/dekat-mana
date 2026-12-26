@@ -13,10 +13,11 @@ What it is not: a green map app with pills, or a cream page with fine serifs.
 2. **Yellow means go.** Add, Directions, the route and the chosen tag. Nothing else is yellow, so there is one obvious thing to press.
 3. **One red board a screen.** It says where you are and what is shown. Forms and place pages do without it.
 4. **No stand-in pictures.** A place without a photo has none, like most lines on a menu. On a card its minutes fill a signboard in the colour of its kind instead.
-5. **The map uses the same numbers.** The nearest few carry a tag with their minutes. The rest are dots.
+5. **The map uses the same numbers.** The nearest few carry a tag with their minutes. The rest are dots. On Been the tags carry the person's own stars, because the trip is behind them.
 6. **One tap first, the rest later.** A star, a save or a "yes" is enough. Dates fill themselves in, and words and photos are never asked for. Everything can be undone.
 7. **Ask at the right moment.** "Did you go?" comes after the trip, not on a form someone has to remember.
-8. **Say it plainly.** Short sentences, no capitals for effect, no labels above headings.
+8. **Give a reason, or none.** A card from Pick for me says why it came up only when that is true and tells it apart. Most cards say nothing.
+9. **Say it plainly.** Short sentences, no capitals for effect, no labels above headings.
 
 ## Pages
 
@@ -25,6 +26,8 @@ same corner. Each page has one button in its header that turns the list into a g
 at a time: Pick for me, Swipe, Rate. All three are the same pile of cards or the same big
 stars, so there is one thing to learn. A card can be dragged, thrown, tapped or moved with
 the arrow keys.
+
+On a wide screen, and on a phone held sideways, the list stands beside the map instead of over it.
 
 The ideas came from apps people already use to keep and rate places, such as Beli, and
 from dating apps for the cards. Left out on purpose: feeds, followers, streaks and scores.
