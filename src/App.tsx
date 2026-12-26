@@ -33,7 +33,7 @@ import { BANDS, bandOf, distance, formatDistance, type Point } from './lib/geo'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
-import { byMonth, dayKey, sayDay } from './lib/visits'
+import { byMonth, dayKey, sayDay, taste } from './lib/visits'
 
 const MapView = lazy(() => import('./map/MapView'))
 
@@ -635,7 +635,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function whereDetail(): string {
     if (tab === 'been') {
       const month = shown.filter((p) => p.visitedAt.startsWith(dayKey().slice(0, 7))).length
-      return month ? `${month} this month` : 'Your diary'
+      return (order === 'best' && taste(shown)) || (month ? `${month} this month` : 'Your diary')
     }
     if (tab === 'new') {
       const { look, mine } = trend.shelf[topic]

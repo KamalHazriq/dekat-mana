@@ -70,4 +70,20 @@ export function byMonth(places: Place[]): Month[] {
   return [...out].map(([label, places]) => ({ label, places }))
 }
 
+const KIND_WORDS: Record<string, string> = { food: 'food', cafe: 'cafes', activity: 'activities', date: 'dates', travel: 'dates' }
+
+/** One line about what somebody likes, once there are enough stars to say it. */
+export function taste(places: Place[]): string {
+  const rated = places.filter((p) => p.stars > 0)
+  if (rated.length < 5) return ''
+  const mean = (list: Place[]) => list.reduce((t, p) => t + p.stars, 0) / list.length
+  const kinds = new Map<string, Place[]>()
+  for (const p of rated) {
+    const k = KIND_WORDS[p.category]
+    kinds.set(k, [...(kinds.get(k) ?? []), p])
+  }
+  const [first, second] = [...kinds].filter(([, l]) => l.length >= 3).map(([k, l]) => ({ k, m: mean(l) })).sort((a, b) => b.m - a.m)
+  return first && second && first.m - second.m >= 0.2 ? `You like ${first.k} best, ${first.m.toFixed(1)} stars on average` : `${rated.length} rated, ${mean(rated).toFixed(1)} stars on average`
+}
+
 export const WORDS = ['', 'Not for me', 'It was okay', 'Good', 'Really good', 'One of the best']

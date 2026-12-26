@@ -27,7 +27,7 @@ export function loadDirectory(): Promise<Directory> {
       if (!r.ok) throw new Error(`directory ${r.status}`)
       return r.text()
     })
-    .then(readDirectory)
+    .then(readGently)
     .catch((e) => {
       loading = null
       throw e
@@ -35,11 +35,39 @@ export function loadDirectory(): Promise<Directory> {
   return loading
 }
 
+const plainOf = (name: string) => ` ${fold(name).replace(/[^\p{L}\p{N}]+/gu, ' ')}`
+
+function* reading(text: string): Generator<undefined, Directory> {
+  const lines = text.split('\n')
+  const d: Directory = { towns: lines[0].split('\x1f'), rows: [], names: [], plain: [] }
+  for (let i = 1; i < lines.length; i++) {
+    const row = lines[i].split('\t')
+    d.rows.push(row)
+    d.names.push(row[0])
+    d.plain.push(plainOf(row[0]))
+    if (i % 500 === 0) yield
+  }
+  return d
+}
+
 export function readDirectory(text: string): Directory {
-  const [first, ...lines] = text.split('\n')
-  const rows = lines.map((l) => l.split('\t'))
-  const names = rows.map((r) => r[0])
-  return { towns: first.split('\x1f'), rows, names, plain: names.map((n) => ` ${fold(n).replace(/[^\p{L}\p{N}]+/gu, ' ')}`) }
+  for (const r = reading(text); ; ) {
+    const step = r.next()
+    if (step.done) return step.value
+  }
+}
+
+/** Reading 78,000 lines at once would freeze a phone for a second, so it stops for breath in between. */
+async function readGently(text: string): Promise<Directory> {
+  let since = performance.now()
+  for (const r = reading(text); ; ) {
+    const step = r.next()
+    if (step.done) return step.value
+    if (performance.now() - since > 12) {
+      await new Promise((ok) => setTimeout(ok))
+      since = performance.now()
+    }
+  }
 }
 
 const KIND = { f: 'food', c: 'cafe', a: 'activity' } as const
