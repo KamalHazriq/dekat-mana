@@ -77,7 +77,7 @@ export function PlacePanel({
   )
 
   return (
-    <article className="pb-safe">
+    <article className="pb-safe [overflow-wrap:anywhere]">
       <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Your photo" onChange={(e) => void addPhoto(e.target.files?.[0])} />
       <div data-first>
         {photo ? (
@@ -103,7 +103,7 @@ export function PlacePanel({
           <div className="flex items-start gap-3.5">
             {pic && !photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
             <div className="min-w-0 flex-1">
-              <h2 className="text-[1.875rem] leading-[1.05] font-extrabold text-balance">{place.name}</h2>
+              <h2 className={`font-extrabold text-balance ${place.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h2>
               <p className="mt-1.5 flex items-baseline gap-2 text-muted">
                 <span className={`size-2.5 shrink-0 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
                 <span>{describe(place)}</span>
@@ -114,10 +114,10 @@ export function PlacePanel({
 
           <div className="mt-4 flex items-end justify-between gap-4 empty:hidden">
             {price && metres !== null && origin && located && (
-              <p className="min-w-0">
+              <p className="min-w-0 flex-1">
                 <span className="tnum flex items-baseline gap-1.5">
                   {price.figure && metres >= 30 && <b className="text-[2.75rem] leading-[0.86] font-extrabold tracking-[-0.02em]">{price.figure}</b>}
-                  <b className="text-[1.25rem] leading-none">{price.unit}</b>
+                  <b className="text-[1.25rem] leading-none whitespace-nowrap">{price.unit}</b>
                 </span>
                 <span className="mt-2 block text-[0.9375rem] text-muted empty:hidden">
                   {walks(metres, rough)
@@ -128,15 +128,15 @@ export function PlacePanel({
                 </span>
               </p>
             )}
-            <span className="shrink-0 text-right">
+            <span className="ml-auto max-w-[48%] text-right leading-snug">
               {place.price && <span className="block font-bold">{place.price}</span>}
               <Rating place={place} count />
             </span>
           </div>
 
           {located && (
-            <div className="mt-4 flex gap-2.5">
-              <LinkButton look="main" href={directionsUrl(place)} className="flex-1 text-[1.1875rem]">
+            <div className="mt-4 flex flex-wrap gap-2.5">
+              <LinkButton look="main" href={directionsUrl(place)} className="flex-1 basis-40 text-[1.1875rem]">
                 <Navigation className="size-5 fill-current" aria-hidden="true" /> Directions
               </LinkButton>
               <LinkButton href={wazeUrl(place)} className="px-6 text-[1.1875rem]">Waze</LinkButton>

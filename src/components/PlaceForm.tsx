@@ -30,6 +30,8 @@ interface Draft {
 /** iPhones often close a web app while you are in TikTok copying a link. The half-filled form is kept. */
 export const hasDraft = () => load<Draft | null>('draft', null) !== null
 
+const bare = (link: string) => link.replace(/[?#].*$/, '').replace(/\/$/, '')
+
 const isFood = (c: Category) => c === 'food' || c === 'cafe'
 
 export function AddSheet({
@@ -63,6 +65,8 @@ export function AddSheet({
   const [ideas, setIdeas] = useState<Candidate[]>([])
   const [cover, setCover] = useState<{ blob: Blob; src: string } | null>(null)
   const latest = useRef(0)
+  /** The place this very link was saved for. */
+  const [linked, setLinked] = useState<Place | null>(null)
   const started = Boolean(d.name.trim() || d.link || d.spot)
 
   useEffect(() => void loadDirectory().catch(() => {}), [])
@@ -97,7 +101,7 @@ export function AddSheet({
     if (c) setIdeas([])
   }
 
-  const twin = useMemo(() => findDuplicate(places, d.name, d.spot?.placeId ?? ''), [places, d.name, d.spot])
+  const twin = useMemo(() => linked ?? findDuplicate(places, d.name, d.spot?.placeId ?? ''), [places, d.name, d.spot, linked])
 
   async function onText(text: string) {
     const maps = findMapsLink(text)
@@ -131,6 +135,7 @@ export function AddSheet({
   async function onTikTok(link: string) {
     const turn = ++latest.current
     set({ link, name: '', caption: '', spot: null })
+    setLinked(places.find((p) => p.link && bare(p.link) === bare(link)) ?? null)
     setOthers([])
     setCover(null)
     if (!backend.tiktok) {
@@ -144,6 +149,9 @@ export function AddSheet({
       if (turn !== latest.current) return
       if (info.cover) coverBlob(info.cover).then((blob) => turn === latest.current && setCover({ blob, src: URL.createObjectURL(blob) }), () => {})
       const video = info.kind === 'video' ? info.id : undefined
+      // A short link and a long one can be the same video.
+      const seen = load<Record<string, string>>('videos', {})
+      if (info.id) setLinked((old) => old ?? places.find((p) => p.link.includes(`/${info.id}`) || p.ids.some((i) => seen[i] === info.id)) ?? null)
       if (!info.caption && !info.place) {
         set({ video })
         setMessage('Link kept, but this post could not be read. Type the name, or paste the caption.')
