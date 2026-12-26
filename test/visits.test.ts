@@ -5,7 +5,16 @@ import { BackendError, type Backend, type Candidate } from '../src/data/backend'
 import { appeal, because, hourly, liking, shuffled } from '../src/lib/pick'
 import { parseSheet, type Place } from '../src/lib/places'
 import { ripe, withTrip } from '../src/lib/trips'
-import { readDays, sayEarlier, visitAgain, byMonth, byStars, cleanDay, dayKey, isOver, parseDay, sayDay, sayUntil, soon, taste } from '../src/lib/visits'
+import { readDays, sayEarlier, visitAgain, byMonth, byStars, cleanDay, dayKey, isOver, parseDay, sayDay, sayUntil, soon, taste, trendedIn } from '../src/lib/visits'
+
+describe('trendedIn', () => {
+  it('stops saying "now" after about six weeks', () => {
+    const at = new Date(2026, 11, 26).getTime()
+    expect(trendedIn(at, new Date(2027, 0, 20).getTime())).toBe('')
+    expect(trendedIn(at, new Date(2027, 3, 25).getTime())).toBe('Trending in December')
+    expect(trendedIn(at, new Date(2027, 11, 1).getTime())).toBe('Trending in December 2026')
+  })
+})
 
 describe('trips', () => {
   const hour = 3_600_000
