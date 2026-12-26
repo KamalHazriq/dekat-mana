@@ -195,6 +195,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const t = setTimeout(() => setSettled(query.trim()), 500)
     return () => clearTimeout(t)
   }, [query])
+  // Scrolling the results puts the keyboard away, or it would cover half of them.
+  useEffect(() => {
+    const drag = (e: TouchEvent) => {
+      if (document.activeElement === input.current && !bar.current?.contains(e.target as Node)) input.current?.blur()
+    }
+    document.addEventListener('touchmove', drag, { passive: true })
+    return () => document.removeEventListener('touchmove', drag)
+  }, [])
   const picked = pickedId ? (snap.places.find((p) => p.ids.includes(pickedId)) ?? [...finds, ...extra].find((f) => f.ids[0] === pickedId) ?? null) : null
   const byId = (id: string | null) => (id ? snap.places.find((p) => p.ids.includes(id)) : undefined)
 

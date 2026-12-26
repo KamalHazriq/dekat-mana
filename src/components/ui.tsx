@@ -1,12 +1,34 @@
 import { ChevronDown, X } from 'lucide-react'
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
+/** A phone's keyboard lies over the page without telling it. This keeps the form, and its button, above it. */
+function aboveKeyboard(el: HTMLElement) {
+  const view = window.visualViewport
+  if (!view) return
+  const fit = () => {
+    const covered = Math.round(window.innerHeight - view.height - view.offsetTop)
+    // Zooming in with two fingers also makes the view smaller, and is not a keyboard.
+    const up = covered > 100 && view.scale < 1.05
+    el.toggleAttribute('data-keyboard', up)
+    el.style.setProperty('--keyboard', up ? `${covered}px` : '0px')
+    if (up && el.contains(document.activeElement)) document.activeElement?.scrollIntoView({ block: 'nearest' })
+  }
+  view.addEventListener('resize', fit)
+  view.addEventListener('scroll', fit)
+  return () => {
+    view.removeEventListener('resize', fit)
+    view.removeEventListener('scroll', fit)
+  }
+}
+
 /** A form that slides up over everything. The browser's own dialog handles focus, Escape and screen readers. */
 export function Sheet({ title, onClose, footer, tall = false, children }: { title: string; onClose: () => void; footer?: ReactNode; /** Holds a pile of cards, which may lean out of the sides. */ tall?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
-    if (d && !d.open) d.showModal()
+    if (!d) return
+    if (!d.open) d.showModal()
+    return aboveKeyboard(d)
   }, [])
   return (
     <dialog
@@ -14,9 +36,9 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className="m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-hidden rounded-t-sheet bg-bg sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
+      className="m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-hidden rounded-t-sheet bg-bg sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
     >
-      <div className={`flex max-h-[94dvh] flex-col ${tall ? 'overflow-hidden' : ''}`}>
+      <div className={`flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-hidden' : ''}`}>
         <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
           <h2 className="text-[1.625rem] leading-tight font-extrabold text-balance">{title}</h2>
           <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel active:bg-press">
