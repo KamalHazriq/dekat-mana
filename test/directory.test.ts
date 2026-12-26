@@ -52,6 +52,11 @@ describe('matching a saved place to its Facebook page', () => {
   it('does not match on a word every cafe has', () => {
     expect(pageOf(d, place({ name: 'Cafe', ...here }))).toBe('')
   })
+  it('does not match on a dish that two shops sell', () => {
+    const dish = readDirectory('KL\nNasi Ayam Utara\t100\t100\tf\tabc123\t0')
+    expect(pageOf(dish, place({ name: 'Nasi Ayam Selatan', ...here }))).toBe('')
+    expect(pageOf(dish, place({ name: 'Nasi Ayam Utara', ...here }))).not.toBe('')
+  })
   it('keeps long page numbers exact', () => {
     const long = readDirectory(`KL\nPandan\t100\t100\tc\t${(100064837215999n).toString(36)}\t0`)
     expect(pageOf(long, place({ name: 'Pandan', ...here }))).toBe('100064837215999')
