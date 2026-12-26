@@ -1,22 +1,26 @@
-import { LocateFixed, LocateOff, Plus, Search, Settings2, X } from 'lucide-react'
+import { ChevronDown, LocateFixed, LocateOff, Plus, Search, Settings2, X } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { AddSheet, hasDraft } from './components/AddSheet'
 import { AreaSheet, type PickedArea } from './components/AreaSheet'
+import { addFresh, InboxSheet } from './components/InboxSheet'
 import { Grabber, hiddenBelow, Panel, usePanel } from './components/Panel'
 import { ConnectForm } from './components/ConnectForm'
-import { NearestCard, PlaceRow, walks, type Away } from './components/PlaceCard'
+import { PlaceRow, priceOf, walkMinutes, walks, type Away } from './components/PlaceCard'
+import { AddSheet, hasDraft } from './components/PlaceForm'
 import { PlacePanel } from './components/PlacePanel'
+import { ShareSheet } from './components/ShareSheet'
 import { ImportButton, SettingsSheet } from './components/SettingsSheet'
 import { Button, RoundButton, Sheet } from './components/ui'
-import type { Backend, Patch } from './data/backend'
+import type { Backend, NewRow, Op, Patch } from './data/backend'
 import type { Connection } from './data/bridge'
-import { fetchDrives, fetchRoute, knownDrive, type Route } from './data/routes'
+import { sortInbox } from './data/inbox'
+import { fetchDrives, fetchRoute, guessMinutes, knownDrive, type Route } from './data/routes'
 import type { ListStore } from './data/store'
 import { useCompass } from './hooks/useCompass'
 import { useLocation } from './hooks/useLocation'
 import { ago, load, save } from './lib/device'
-import { distance, formatDistance, type Point } from './lib/geo'
-import { areasOf, hasLocation, kindOf, matches, nearestFirst, type Cell, type Place } from './lib/places'
+import { BANDS, bandOf, distance, formatDistance, type Point } from './lib/geo'
+import { DOT } from './lib/kinds'
+import { areasOf, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
 
 const MapView = lazy(() => import('./map/MapView'))
@@ -34,6 +38,8 @@ interface Props {
   onPhone: () => void
   /** Said once when the app starts, such as after opening a list file. */
   hello: string
+  /** A link handed over by the phone's share menu. */
+  start: string
 }
 
 interface Toast {
@@ -41,44 +47,48 @@ interface Toast {
   undo?: () => void
 }
 
-type Filter = 'all' | 'food' | 'cafe' | 'activity' | 'been' | 'idea'
+type Filter = 'all' | 'food' | 'cafe' | 'activity' | 'date' | 'been'
 const FILTERS: { value: Filter; label: string; dot?: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'food', label: 'Food', dot: 'bg-food' },
-  { value: 'cafe', label: 'Cafes', dot: 'bg-cafe' },
-  { value: 'activity', label: 'Activities', dot: 'bg-activity' },
+  { value: 'food', label: 'Food', dot: DOT.food },
+  { value: 'cafe', label: 'Cafes', dot: DOT.cafe },
+  { value: 'activity', label: 'Activities', dot: DOT.activity },
+  { value: 'date', label: 'Dates', dot: DOT.date },
   { value: 'been', label: 'Been' },
-  { value: 'idea', label: 'No location' },
 ]
 const PASS: Record<Filter, (p: Place) => boolean> = {
-  all: (p) => !p.visited && hasLocation(p),
-  food: (p) => !p.visited && hasLocation(p) && p.category === 'food',
-  cafe: (p) => !p.visited && hasLocation(p) && p.category === 'cafe',
-  activity: (p) => !p.visited && hasLocation(p) && kindOf(p) === 'activity',
+  all: (p) => !p.visited,
+  food: (p) => !p.visited && p.category === 'food',
+  cafe: (p) => !p.visited && p.category === 'cafe',
+  activity: (p) => !p.visited && p.category === 'activity',
+  date: (p) => !p.visited && (p.category === 'date' || p.category === 'travel'),
   been: (p) => p.visited,
-  idea: (p) => !p.visited && !hasLocation(p),
 }
+/** How many of the nearest carry their minutes on the map. The rest are dots. */
+const TAGS = 7
+/** A few new names in the sheet are added without asking. More than that, or a possible double, is shown first. */
+const QUIET = 8
 const PAGE = 30
 const OLD_FIX = 6 * 3600_000
 
-export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello }: Props) {
+export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello, start }: Props) {
   const snap = useSyncExternalStore(store.subscribe, store.get)
   const gps = mode !== 'preview'
   const { state: loc, retry } = useLocation(gps)
   const compass = useCompass()
   const { choice: theme, setChoice: setTheme, dark } = useTheme()
 
-  const [filter, setFilter] = useState<Filter>(() => load('filter', 'all'))
+  const [filter, setFilter] = useState<Filter>(() => (((f) => (f in PASS ? f : 'all')) as (f: string) => Filter)(load('filter', 'all')))
   const [area, setArea] = useState<PickedArea | null>(() => load('area', null))
   const [query, setQuery] = useState('')
   const [count, setCount] = useState(PAGE)
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | null>(() => (hasDraft() ? 'add' : null))
+  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | null>(() => (start || hasDraft() ? 'add' : null))
   const [toast, setToast] = useState<Toast | null>(() => (hello ? { text: hello } : null))
   const [map, setMap] = useState(mode !== 'preview')
   const [recentre, setRecentre] = useState(0)
   const [route, setRoute] = useState<{ id: string; route: Route } | null>(null)
-  const [, setTimes] = useState(0)
+  const [times, setTimes] = useState(0)
 
   const list = usePanel()
   const detail = usePanel()
@@ -125,7 +135,19 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     () => snap.places.filter((p) => (searching ? matches(p, query) : PASS[filter](p))),
     [snap.places, filter, query, searching],
   )
-  const near = useMemo(() => (origin ? nearestFirst(shown, origin) : []), [shown, origin])
+  // By length of trip, then by the minutes shown beside each place.
+  const near = useMemo(() => {
+    if (!origin) return []
+    const minutes = (n: { place: Place & Point; metres: number }) => {
+      if (walks(n.metres, rough && n.metres < 500)) return walkMinutes(n.metres)
+      const d = knownDrive(origin, n.place)
+      return d ? Math.round(d.seconds / 60) : guessMinutes(n.metres)
+    }
+    return nearestFirst(shown, origin)
+      .map((n) => ({ n, band: bandOf(n.metres), min: minutes(n) }))
+      .sort((a, b) => a.band - b.band || a.min - b.min)
+      .map((x) => x.n)
+  }, [shown, origin, times, rough])
   const loose = useMemo(() => (origin ? shown.filter((p) => !hasLocation(p)) : shown), [shown, origin])
   // The map follows a search once the typing pauses.
   const [settled, setSettled] = useState('')
@@ -134,6 +156,20 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     return () => clearTimeout(t)
   }, [query])
   const picked = pickedId ? (snap.places.find((p) => p.ids.includes(pickedId)) ?? null) : null
+
+  // Names typed into the sheet by hand. A short list of plainly new ones is taken in without a word.
+  const inbox = useMemo(() => (snap.fresh.length ? sortInbox(snap.fresh, snap.places, snap.tabs) : []), [snap.fresh, snap.tabs])
+  const taking = useRef(new Set<string>())
+  useEffect(() => {
+    if (mode !== 'sheet' || snap.loading || !inbox.length || inbox.length > QUIET) return
+    const items = inbox.filter((r) => !r.same && !taking.current.has(`${r.item.tab}|${r.item.key}`)).map((r) => r.item)
+    if (!items.length) return
+    items.forEach((i) => taking.current.add(`${i.tab}|${i.key}`))
+    void addFresh(items, backend, origin, () => {}).then((ops) => {
+      store.changeAll(ops)
+      setToast({ text: items.length === 1 ? `Added ${items[0].name} from your sheet` : `Added ${items.length} new places from your sheet` })
+    })
+  }, [inbox, snap.loading])
 
   // Driving times for what is on screen first.
   const visible = near.slice(0, count)
@@ -188,6 +224,23 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }, [])
   const closeForm = useCallback(() => setForm(null), [])
 
+  /** Takes a place off the list. A row the app wrote is deleted; one typed by hand is only hidden. */
+  function remove(p: Place) {
+    if (p.addedInApp && backend.canRemove) {
+      const row: NewRow = {
+        id: p.ids[0], name: p.name, category: p.category, area: p.area, city: p.city, lat: p.lat ?? '', lng: p.lng ?? '', address: p.address, notes: p.notes,
+        geo_confidence: p.confidence === 'none' ? 'skipped' : p.confidence, google_name: p.matchedName, place_id: p.placeId, source_link: p.link, cuisine: p.cuisine,
+        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, rating: p.stars || '',
+      }
+      store.change({ type: 'remove', id: p.ids[0] })
+      setToast({ text: `Removed ${p.name}`, undo: () => store.change({ type: 'add', row }) })
+    } else {
+      store.change({ type: 'update', ids: p.ids, patch: { hidden: true } })
+      setToast({ text: `Took ${p.name} off the list`, undo: () => store.change({ type: 'update', ids: p.ids, patch: { hidden: false } }) })
+    }
+    closePlace()
+  }
+
   function patch(p: Place, change: Patch, done: string, undo: Patch | null) {
     store.change({ type: 'update', ids: p.ids, patch: change })
     setToast({ text: done, undo: undo ? () => store.change({ type: 'update', ids: p.ids, patch: undo }) : undefined })
@@ -195,6 +248,20 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, drive: origin ? knownDrive(origin, p) : undefined })
   const noMap = !map
+
+  const tags = Object.fromEntries(
+    near.slice(0, TAGS).map(({ place, metres }) => {
+      const { figure, unit } = priceOf(away(place, metres))
+      return [place.ids[0], figure ? (unit.startsWith('min') || unit === 'drive' ? figure : `${figure} ${unit}`) : 'Here']
+    }),
+  )
+  const sameTags = useRef(tags)
+  if (JSON.stringify(sameTags.current) !== JSON.stringify(tags)) sameTags.current = tags
+  const pickedTag = picked && hasLocation(picked) && origin ? priceOf(away(picked, distance(origin, picked))) : null
+  const mapTags = useMemo(
+    () => (picked && pickedTag?.figure ? { ...sameTags.current, [picked.ids[0]]: `${pickedTag.figure} ${pickedTag.unit.split(' ')[0]}` } : sameTags.current),
+    [sameTags.current, picked, pickedTag?.figure, pickedTag?.unit],
+  )
 
   const covered = useCallback(() => {
     const box = bar.current?.getBoundingClientRect()
@@ -210,7 +277,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     setRecentre((n) => n + 1)
   }
 
-  const onMap = useMemo(() => (searching || filter !== 'all' ? shown : snap.places.filter(PASS.all)), [shown, snap.places, searching, filter])
+  const onMap = useMemo(() => shown, [shown])
   const head = whereText()
 
   return (
@@ -221,6 +288,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             <MapView
               dark={dark}
               places={onMap}
+              tags={mapTags}
               me={origin}
               rough={rough}
               heading={compass.on ? compass.heading : null}
@@ -236,14 +304,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       )}
 
       <div ref={bar} className="top-bar absolute inset-x-0 top-0 z-20 flex gap-2.5 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <label className="lift flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-bg pl-4 focus-within:outline-2 focus-within:outline-me">
+        <label className="lift flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-bg pl-4 focus-within:outline-3 focus-within:outline-me">
           <Search className="size-5 shrink-0 text-muted" aria-hidden="true" />
           <span className="sr-only">Search your list</span>
           <input
             ref={input}
             type="search"
             value={query}
-            placeholder={`Search ${snap.places.length || 'your'} places`}
+            placeholder={snap.places.length ? `Search ${snap.places.length} places` : 'Search your places'}
             enterKeyHint="search"
             autoComplete="off"
             onFocus={() => {
@@ -260,7 +328,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             </button>
           )}
         </label>
-        <RoundButton label="Settings" onClick={() => setForm('settings')} className="lift size-12 bg-bg"><Settings2 className="size-5" /></RoundButton>
+        <RoundButton label="Settings" onClick={() => setForm('settings')} className="lift size-12 !rounded-[14px] bg-bg"><Settings2 className="size-5" /></RoundButton>
       </div>
 
       <Panel
@@ -274,57 +342,54 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           </RoundButton>
         )}
       >
-        <header className="fade-under sticky top-0 z-10 rounded-t-sheet bg-bg">
+        <header className="on-board sticky top-0 z-10 rounded-t-sheet bg-board text-white">
           <Grabber onClick={() => list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half')} />
           <div className="flex items-center justify-between gap-3 px-5 min-[860px]:pt-4">
             <h1 className="min-w-0 flex-1">
-              <button type="button" onClick={() => setForm('area')} className="block w-full py-0.5 text-left active:opacity-70">
-                <span className="line-clamp-2 text-[1.5rem] leading-[1.15] font-extrabold text-balance">{searching ? `${shown.length} found` : head}</span>
-                <span className="line-clamp-1 text-[0.9375rem] text-muted">{searching ? `for “${query.trim()}”` : whereDetail()}</span>
+              <button type="button" onClick={() => (searching ? input.current?.focus() : setForm('area'))} className="block w-full py-0.5 text-left active:opacity-70">
+                <span className="line-clamp-2 text-[1.4375rem] leading-[1.1] font-extrabold text-balance">
+                  {searching ? `${shown.length} found` : head}
+                  {!searching && <ChevronDown className="ml-0.5 inline-block size-5 align-[-0.1em]" strokeWidth={3} aria-hidden="true" />}
+                </span>
+                <span className="line-clamp-2 text-[1rem] leading-snug text-board-soft">{searching ? `for “${query.trim()}”` : whereDetail()}</span>
               </button>
             </h1>
-            <Button look="main" className="shrink-0 !rounded-full !pl-3.5" onClick={() => setForm('add')}>
+            <Button look="main" className="shrink-0 !pr-4 !pl-3 text-[1.125rem]" onClick={() => setForm('add')}>
               <Plus className="size-5" strokeWidth={3} aria-hidden="true" /> Add
             </Button>
           </div>
-          <div role="group" aria-label="What to show" className="no-bar flex gap-2 overflow-x-auto px-5 pt-3 pb-3">
-            {FILTERS.filter((f) => f.value === 'all' || f.value === filter || snap.places.some(PASS[f.value])).map((f) => (
-              <button
-                key={f.value}
-                type="button"
-                aria-pressed={filter === f.value && !searching}
-                onClick={() => {
-                  setFilter(f.value)
-                  setQuery('')
-                }}
-                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 font-semibold ${filter === f.value && !searching ? 'bg-ink text-bg' : 'bg-panel active:bg-press'}`}
-              >
-                {f.dot && <span className={`size-2.5 rounded-full ${f.dot}`} aria-hidden="true" />}
-                {f.label}
-              </button>
-            ))}
+          <div role="group" aria-label="What to show" className="no-bar flex overflow-x-auto px-3 pt-1 pb-2">
+            {FILTERS.filter((f) => f.value === 'all' || f.value === filter || snap.places.some(PASS[f.value])).map((f) => {
+              const on = filter === f.value && !searching
+              return (
+                <button
+                  key={f.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setFilter(f.value)
+                    setQuery('')
+                  }}
+                  className={`min-h-11 min-w-11 shrink-0 grow rounded-[10px] px-2.5 text-[1.0625rem] font-bold min-[860px]:grow-0 ${on ? 'bg-white text-[#80161f]' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
+                >
+                  {f.label}
+                </button>
+              )
+            })}
           </div>
         </header>
 
-        <div className="px-5 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           {notice()}
-          {near.length > 0 && origin && (
-            <>
-              {!searching && filter !== 'been' && <div data-first><NearestCard place={near[0].place} away={away(near[0].place, near[0].metres)} onOpen={openPlace} /></div>}
-              <ul className={searching || filter === 'been' ? '' : 'mt-3'}>
-                {near.slice(searching || filter === 'been' ? 0 : 1, count).map((n) => (
-                  <PlaceRow key={n.place.ids[0]} place={n.place} away={away(n.place, n.metres)} onOpen={openPlace} />
-                ))}
-              </ul>
-            </>
-          )}
+          {near.length > 0 && origin && groups()}
           {near.length > count && <More onSeen={() => setCount((c) => c + PAGE)} />}
-          {(origin || searching || filter === 'been' || filter === 'idea') && near.length <= count && loose.length > 0 && (
-            <ul>
-              {loose.slice(0, 80).map((p) => <PlaceRow key={p.ids[0]} place={p} away={null} onOpen={openPlace} />)}
-            </ul>
+          {(origin || searching || filter === 'been') && near.length <= count && loose.length > 0 && (
+            <section>
+              {near.length > 0 && <Band label="No location yet" count={loose.length} />}
+              <ul>{loose.slice(0, 120).map((p) => <PlaceRow key={p.ids[0]} place={p} away={null} onOpen={openPlace} />)}</ul>
+            </section>
           )}
-          {!near.length && !(loose.length && (origin || searching || filter === 'been' || filter === 'idea')) && empty()}
+          {!near.length && !(loose.length && (origin || searching || filter === 'been')) && empty()}
         </div>
       </Panel>
 
@@ -340,11 +405,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             onClose={closePlace}
             onSay={(text) => setToast({ text })}
             onPatch={(change, done, undo) => patch(picked, change, done, undo)}
-            onRemove={() => {
-              store.change({ type: 'remove', id: picked.ids[0] })
-              setToast({ text: `Removed ${picked.name}` })
-              closePlace()
-            }}
+            onRemove={() => remove(picked)}
           />
         </Panel>
       )}
@@ -356,8 +417,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           knownAreas={areas.map((a) => a.name)}
           here={here}
           near={origin}
-          startAs={filter === 'activity' || filter === 'cafe' ? filter : 'food'}
+          startAs={filter === 'all' || filter === 'been' ? 'food' : filter}
+          start={start}
           canPaste={mode !== 'preview'}
+          onOpen={(p) => {
+            closeForm()
+            openPlace(p)
+          }}
           onClose={closeForm}
           onSave={(row) => {
             store.change({ type: 'add', row })
@@ -385,6 +451,22 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onClose={closeForm}
         />
       )}
+      {form === 'share' && <ShareSheet onClose={closeForm} />}
+      {form === 'inbox' && (
+        <InboxSheet
+          fresh={snap.fresh}
+          places={snap.places}
+          tabs={snap.tabs}
+          backend={backend}
+          near={origin}
+          onApply={(ops: Op[], added, joined) => {
+            store.changeAll(ops)
+            setToast({ text: [added && `Added ${added}`, joined && `matched ${joined}`].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase()) || 'Done' })
+            closeForm()
+          }}
+          onClose={closeForm}
+        />
+      )}
       {form === 'connect' && (
         <Sheet title="Connect my Google Sheet" onClose={closeForm}>
           <ConnectForm onConnect={onConnect} />
@@ -401,6 +483,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onRead={() => void store.sync()}
           onImport={onImport}
           onConnect={() => setForm('connect')}
+          onShare={() => setForm('share')}
           onPhone={onPhone}
           onDisconnect={onDisconnect}
           onClose={closeForm}
@@ -409,8 +492,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 px-3">
         {toast && (
-          <div className="lift arrive pointer-events-auto mx-auto flex min-h-14 max-w-[28rem] items-center justify-between gap-3 rounded-[18px] bg-ink py-1 pr-2 pl-5 text-bg">
-            <span className="line-clamp-2 font-semibold">{toast.text}</span>
+          <div className="lift arrive pointer-events-auto mx-auto flex min-h-14 max-w-[28rem] items-center justify-between gap-3 rounded-ui bg-ink py-1 pr-2 pl-5 text-bg">
+            <span className="line-clamp-2 font-bold">{toast.text}</span>
             {toast.undo && (
               <button
                 type="button"
@@ -449,28 +532,46 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (here && here.accuracy > 500) return `Only accurate to ${formatDistance(here.accuracy)}. Turn on Precise Location`
     if (here) {
       const n = near.filter((x) => x.metres < 5_000).length
-      return filter === 'been' || filter === 'idea' ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` : n ? `${n} within 5 km` : 'Nothing within 5 km'
+      return filter === 'been' ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'} you have been to` : n ? `${n} within 5 km` : 'Nothing within 5 km'
     }
     if (gps && loc.status === 'finding') return last ? 'Checking where you are now' : 'Allow location when your phone asks'
     if (gps) return `${loc.status === 'off' ? 'Location is off' : 'No GPS signal'}${last ? `, last seen ${ago(last.at)}` : ''}`
     return 'Tap to choose an area'
   }
 
+  /** The menu, under a heading for each length of trip. */
+  function groups() {
+    const flat = searching || filter === 'been'
+    const rows = near.slice(0, count)
+    const parts = new Map<number, typeof rows>()
+    for (const n of rows) parts.set(bandOf(n.metres), [...(parts.get(bandOf(n.metres)) ?? []), n])
+    return [...parts].map(([band, list], i) => (
+      <section key={band}>
+        <Band label={rough && band === 0 ? 'Under 1 km' : BANDS[band].label} count={near.filter((n) => bandOf(n.metres) === band).length} />
+        <ul>
+          {list.map((n, j) => (
+            <PlaceRow key={n.place.ids[0]} place={n.place} away={away(n.place, n.metres)} lead={!flat && i + j === 0} onOpen={openPlace} />
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+
   function empty() {
-    const title = 'text-[1.25rem] leading-tight font-bold'
-    if (searching) return <p className="py-6 text-muted">Nothing on your list matches. Try an area or a type of food.</p>
+    const title = 'text-[1.375rem] leading-tight font-extrabold'
+    if (searching) return <p className="px-5 py-6 text-muted">Nothing on your list matches. Try an area or a type of food.</p>
     if (!snap.places.length) {
       return (
-        <div className="py-6">
+        <div className="px-5 py-6">
           <p className={title}>{snap.loading ? 'Reading your sheet…' : 'Your list is empty'}</p>
           {!snap.loading && <p className="mt-1.5 text-muted">Tap Add to save the first place.</p>}
         </div>
       )
     }
     if (!origin) {
-      if (gps && loc.status === 'finding') return <p className="py-6 text-muted">Your nearest places show here in a few seconds.</p>
+      if (gps && loc.status === 'finding') return <p className="px-5 py-6 text-muted">Your nearest places show here in a few seconds.</p>
       return (
-        <div className="py-5">
+        <div className="px-5 py-5">
           <p className={title}>{!gps ? 'Pick where you are to see what is close' : loc.status === 'off' ? 'Turn on location to see what is close' : 'Could not find where you are'}</p>
           {gps && loc.status === 'off' && (
             <p className="mt-1.5 text-muted">
@@ -484,23 +585,24 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         </div>
       )
     }
-    return <p className="py-6 text-muted">{filter === 'been' ? 'Places you mark as been show here.' : 'Nothing left here. You have been to all of these.'}</p>
+    return <p className="px-5 py-6 text-muted">{filter === 'been' ? 'Places you mark as been show here.' : 'Nothing left here. You have been to all of these.'}</p>
   }
 
   function notice() {
     const { problem, waiting, readAt } = snap
     if (mode === 'sample') {
       return (
-        <div className="mb-4 rounded-[20px] bg-panel p-4">
-          <p className="font-bold">These are sample places</p>
-          <p className="mt-0.5 mb-3 text-[0.9375rem] text-muted">Connect your Google Sheet to see your own.</p>
-          <div className="space-y-2.5">
-            <Button look="main" className="w-full" onClick={() => setForm('connect')}>Connect my Google Sheet</Button>
-            <ImportButton main={false} onImport={onImport} />
+        <div className="border-b border-rule bg-panel px-5 py-4">
+          <p className="text-[1.25rem] leading-tight font-extrabold">These are sample places</p>
+          <p className="mt-1 mb-3 text-muted">Connect your Google Sheet to see your own.</p>
+          <div className="flex flex-wrap gap-2.5">
+            <Button className="!bg-ink !text-bg" onClick={() => setForm('connect')}>Connect my Google Sheet</Button>
+            <ImportButton quiet onImport={onImport} />
           </div>
         </div>
       )
     }
+    const ask = inbox.length > QUIET ? inbox.length : inbox.filter((r) => r.same).length
     const lines: string[] = []
     if (problem && mode === 'sheet') {
       if (problem.code === 'offline') lines.push(`Could not reach your sheet.${readAt ? ` Last read ${ago(readAt)}.` : ''}`)
@@ -511,10 +613,16 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       lines.push(readAt ? `Google Sheets did not answer. Last read ${ago(readAt)}.` : 'Showing a saved copy of your list. Your live sheet did not answer.')
     }
     if (waiting > 0 && problem) lines.push(`${waiting} ${waiting === 1 ? 'change is' : 'changes are'} kept here and will be sent when it works again.`)
-    if (!lines.length) return null
+    if (!lines.length && !ask) return null
     return (
-      <div role="status" className="mb-4 rounded-[20px] bg-panel px-4 py-3 text-[0.9375rem]">
-        {lines.map((l) => <p key={l}>{l}</p>)}
+      <div role="status" className="space-y-1 border-b border-rule bg-panel px-5 py-1.5">
+        {lines.map((l) => <p key={l} className="py-1.5">{l}</p>)}
+        {ask > 0 && mode === 'sheet' && (
+          <p className="flex items-center justify-between gap-3">
+            <span className="font-bold">{ask} new {ask === 1 ? 'name' : 'names'} in your sheet</span>
+            <Button look="quiet" className="-mr-4 shrink-0" onClick={() => setForm('inbox')}>Review</Button>
+          </p>
+        )}
       </div>
     )
   }
@@ -528,6 +636,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     }
     return snap.readAt ? `${total}, read from your sheet ${ago(snap.readAt)}.` : `${total}, from a saved copy.`
   }
+}
+
+function Band({ label, count }: { label: string; count: number }) {
+  return (
+    <h2 className="flex items-baseline justify-between px-5 pt-3 pb-0 text-[1.0625rem] leading-tight font-extrabold">
+      {label} <span className="tnum text-[0.9375rem] font-normal text-muted">{count}</span>
+    </h2>
+  )
 }
 
 /** Adds the next page of rows as the end comes into view. */

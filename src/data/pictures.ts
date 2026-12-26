@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { distance } from '../lib/geo'
 import { load, save } from '../lib/device'
 import { hasLocation, kindOf, type Place } from '../lib/places'
+import type { TikTokInfo } from './backend'
 import { loadDirectory, pageOf } from './directory'
 
 export interface Picture {
@@ -146,8 +147,45 @@ async function fromWikipedia(p: Place): Promise<Stored | null> {
   return { id: p.ids[0], blob: await (await get(hit.thumbnail!.source)).blob(), fit: 'photo', credit: 'Wikipedia', page: hit.fullurl }
 }
 
+/** Set once the sheet is connected: only its script can read a TikTok page. */
+let readTikTok: ((url: string) => Promise<TikTokInfo>) | null = null
+export const useTikTokCovers = (read: typeof readTikTok) => void (readTikTok = read)
+
+/** The number of each TikTok already read, so it can play inside the app. */
+export function rememberVideo(id: string, video: string | undefined) {
+  if (video) save('videos', { ...load<Record<string, string>>('videos', {}), [id]: video })
+}
+
+export async function coverBlob(url: string): Promise<Blob> {
+  const blob = await (await get(url)).blob()
+  if (!blob.type.startsWith('image/')) throw new Error('not a picture')
+  return blob
+}
+
+export const coverOf = (id: string, blob: Blob, page: string) => putPictures([{ id, blob, fit: 'photo', credit: 'TikTok', page }])
+
+/** The picture that made it worth saving beats a logo, so this is tried even when there is one. */
+function lookForCover(p: Place) {
+  const mark = `tt:${p.ids[0]}`
+  if (!readTikTok || !/tiktok\.com/.test(p.link) || tried.has(mark) || !navigator.onLine) return
+  tried.add(mark)
+  const read = readTikTok
+  line = line.then(async () => {
+    try {
+      const info = await read(p.link)
+      rememberVideo(p.ids[0], info.kind === 'video' ? info.id : undefined)
+      if (info.cover) await coverOf(p.ids[0], await coverBlob(info.cover), p.link)
+      markTried([mark])
+    } catch {
+      tried.delete(mark)
+    }
+  })
+}
+
 export function lookForPicture(p: Place) {
   const id = p.ids[0]
+  if (!find(p) || find(p)?.fit === 'logo') lookForCover(p)
+  if (find(p)) return
   // Sample places come with theirs, and a doubtful pin would bring the wrong shop's picture.
   if (tried.has(id) || !hasLocation(p) || p.confidence === 'low' || !navigator.onLine || id.includes('-5a0000')) return
   tried.add(id)

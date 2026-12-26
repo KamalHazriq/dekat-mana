@@ -14,7 +14,7 @@ export function UpdateNotice() {
     <button
       type="button"
       onClick={() => void updateServiceWorker(true)}
-      className="lift arrive fixed left-1/2 z-30 min-h-12 -translate-x-1/2 rounded-full bg-ink px-5 font-bold whitespace-nowrap text-bg"
+      className="lift arrive fixed left-1/2 z-30 min-h-12 -translate-x-1/2 rounded-ui bg-ink px-5 font-bold whitespace-nowrap text-bg"
       style={{ top: 'calc(max(0.75rem, env(safe-area-inset-top)) + 4.25rem)' }}
     >
       New version ready. Tap to update

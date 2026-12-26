@@ -17,13 +17,26 @@ export interface NewRow {
   source_link?: string
   notes?: string
   visited?: boolean
+  visited_at?: string
+  cuisine?: string
+  price_raw?: string
+  primary_type?: string
+  rating?: number | ''
 }
 
 export type Patch = Partial<{
+  name: string
+  category: Category
+  cuisine: string
+  price_raw: string
+  rating: number | ''
+  source_link: string
+  /** Taken off the list by hand. The row stays in the sheet. */
+  hidden: boolean
   visited: boolean
   visited_at: string
-  lat: number
-  lng: number
+  lat: number | ''
+  lng: number | ''
   address: string
   geo_confidence: string
   google_name: string
@@ -36,8 +49,30 @@ export type Patch = Partial<{
   notes: string
 }>
 
+/** A name typed into one of the person's own tabs that the app's table does not have. */
+export interface FreshRow {
+  tab: string
+  key: string
+  name: string
+  area: string
+  what: string
+  price: string
+  link: string
+  done: boolean
+  category: Category
+}
+
+export interface Reading {
+  rows: Cell[][]
+  fresh: FreshRow[]
+  /** For each tab, the places its rows stand for. */
+  tabs: Record<string, string[]>
+}
+
 export type Op =
-  | { type: 'add'; row: NewRow }
+  | { type: 'add'; row: NewRow; from?: { tab: string; key: string } }
+  /** Says which place these names in a tab are. No id leaves them out for good. */
+  | { type: 'link'; tab: string; keys: string[]; id: string }
   | { type: 'update'; ids: string[]; patch: Patch }
   | { type: 'remove'; id: string }
 
@@ -54,12 +89,28 @@ export interface Candidate extends Point {
 export interface TikTokInfo {
   kind: 'video' | 'photo' | 'other'
   caption: string
+  // The rest is missing from a sheet script that has not been updated.
+  id?: string
+  author?: string
+  /** The place the person who posted it tagged. */
+  place?: { name: string; address: string; type: string } | null
+  /** Words written on the picture. */
+  onScreen?: string[]
+  /** What is said, from TikTok's own subtitles. */
+  spoken?: string
+  handles?: string[]
+  /** Its cover picture. The address stops working after a day or two. */
+  cover?: string
 }
 
 export interface Backend {
   /** Whether a place added by mistake can be taken out again. */
   canRemove: boolean
   list(): Promise<Cell[][]>
+  /** The list together with what is new in the person's own tabs. */
+  sync?(): Promise<Reading>
+  /** Several changes in one trip. One word for each it got to: empty, or why the sheet refused it. */
+  sendMany?(ops: Op[]): Promise<string[]>
   send(op: Op): Promise<void>
   /** Missing where the page cannot reach a map search. */
   lookup?(query: string, near: Point | null): Promise<Candidate[]>

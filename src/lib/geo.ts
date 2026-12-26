@@ -48,11 +48,13 @@ export function formatDistance(m: number, rough = false): string {
   return `${Math.round(m / 1000)} km`
 }
 
+/** How the list is divided: by how much of a trip each place is. */
 export const BANDS = [
-  { max: 1_000, label: 'Under 1 km' },
-  { max: 5_000, label: '1 to 5 km' },
-  { max: 15_000, label: '5 to 15 km' },
-  { max: Infinity, label: 'Further away' },
+  { max: 900, label: 'On foot' },
+  { max: 5_000, label: 'Within 5 km' },
+  { max: 15_000, label: 'Within 15 km' },
+  { max: 50_000, label: 'Within 50 km' },
+  { max: Infinity, label: 'A long way' },
 ] as const
 
 export function bandOf(m: number): number {

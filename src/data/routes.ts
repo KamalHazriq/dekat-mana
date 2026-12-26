@@ -1,3 +1,4 @@
+import { load, save } from '../lib/device'
 import { distance, type Point } from '../lib/geo'
 
 /**
@@ -21,15 +22,37 @@ const exact = (p: Point) => `${p.lng.toFixed(5)},${p.lat.toFixed(5)}`
 // A route is drawn from the dot, so it starts within about 10 m of it.
 const close = (p: Point) => `${p.lng.toFixed(4)},${p.lat.toFixed(4)}`
 
-const drives = new Map<string, Drive>()
 const routes = new Map<string, Route>()
 const key = (from: Point, to: Point) => `${at(from)}>${exact(to)}`
 
-export const knownDrive = (from: Point, to: Point) => drives.get(key(from, to))
+/** The last time worked out for each place, with the spot it was worked out from. Kept, so the list opens with minutes on it. */
+type Known = [lat: number, lng: number, seconds: number, metres: number]
+const drives = new Map<string, Known>(Object.entries(load<Record<string, Known>>('drives', {})))
+const KEEP = 400
+
+/** Moving a little changes the drive by a minute at most, so the old time stands until a new one comes. */
+const SHOW_WITHIN = 1_500
+const ASK_BEYOND = 300
+
+const fromSpot = ([lat, lng]: Known, p: Point) => distance({ lat, lng }, p)
+
+export function knownDrive(from: Point, to: Point, within = SHOW_WITHIN): Drive | undefined {
+  const k = drives.get(exact(to))
+  return k && fromSpot(k, from) < within ? { seconds: k[2], metres: k[3] } : undefined
+}
+
+function remember(from: Point, to: Point, d: Drive) {
+  const k = exact(to)
+  drives.delete(k)
+  drives.set(k, [Number(from.lat.toFixed(3)), Number(from.lng.toFixed(3)), Math.round(d.seconds), Math.round(d.metres)])
+}
+
+/** Minutes to drive when nobody has worked them out yet: slow in town, faster further out. */
+export const guessMinutes = (metres: number) => 2 + Math.min(metres, 15_000) / 420 + Math.max(0, metres - 15_000) / 900
 
 /** One request covers the whole screenful. */
 export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
-  const ask = to.filter((p) => !drives.has(key(from, p))).slice(0, 40)
+  const ask = to.filter((p) => !knownDrive(from, p, ASK_BEYOND)).slice(0, 40)
   if (!ask.length) return
   const res = await fetch(
     `${BASE}/table/v1/driving/${[at(from), ...ask.map(exact)].join(';')}?sources=0&annotations=duration,distance`,
@@ -40,8 +63,9 @@ export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
   ask.forEach((p, i) => {
     const seconds = body.durations?.[0]?.[i + 1]
     const metres = body.distances?.[0]?.[i + 1]
-    if (typeof seconds === 'number' && typeof metres === 'number' && plausible(from, p, metres)) drives.set(key(from, p), { seconds, metres })
+    if (typeof seconds === 'number' && typeof metres === 'number' && plausible(from, p, metres)) remember(from, p, { seconds, metres })
   })
+  save('drives', Object.fromEntries([...drives].slice(-KEEP)))
 }
 
 export async function fetchRoute(from: Point, to: Point): Promise<Route | null> {
@@ -54,7 +78,7 @@ export async function fetchRoute(from: Point, to: Point): Promise<Route | null> 
   if (!r || !plausible(from, to, r.distance)) return null
   const route = { seconds: r.duration, metres: r.distance, line: r.geometry.coordinates }
   routes.set(k, route)
-  drives.set(k, route)
+  remember(from, to, route)
   return route
 }
 

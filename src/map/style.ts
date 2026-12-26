@@ -23,14 +23,14 @@ export interface Inks {
 }
 
 export const LIGHT: Inks = {
-  land: '#f1f4ef', built: '#e9eee8', green: '#cfe6cb', water: '#a9d3e6', building: '#e0e6df',
-  minor: '#ffffff', major: '#ffffff', highway: '#ffe7b0', casing: '#d3dcd4', rail: '#c3cec6',
-  text: '#33483e', soft: '#66796f', halo: '#ffffff', waterText: '#3d7d99', greenText: '#3f7a4d',
+  land: '#f4f0ea', built: '#eee8e0', green: '#d3e5c4', water: '#b3d7e4', building: '#e5ddd3',
+  minor: '#ffffff', major: '#ffffff', highway: '#ecd6c3', casing: '#d8cdc1', rail: '#c9bcaf',
+  text: '#3a2b24', soft: '#75655a', halo: '#ffffff', waterText: '#35748f', greenText: '#4a7539',
 }
 export const DARK: Inks = {
-  land: '#182a23', built: '#1c3029', green: '#1d3f2f', water: '#0c1d26', building: '#22382f',
-  minor: '#2b443a', major: '#365247', highway: '#4d7061', casing: '#13231d', rail: '#30483e',
-  text: '#d3e2da', soft: '#93aa9e', halo: '#13231d', waterText: '#6fa3ba', greenText: '#7fbf95',
+  land: '#241b17', built: '#2a201b', green: '#2b3423', water: '#15252d', building: '#31261f',
+  minor: '#40322b', major: '#4e3e35', highway: '#6b5446', casing: '#1e1613', rail: '#46372f',
+  text: '#eadfd5', soft: '#ac9b8e', halo: '#1e1613', waterText: '#82afc0', greenText: '#a0c28c',
 }
 
 const FONT = ['Noto Sans Regular']

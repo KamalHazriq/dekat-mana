@@ -2,10 +2,10 @@
 
 /* Self-hosted, so it works offline. */
 @font-face {
-  font-family: 'Gabarito Variable';
-  font-weight: 400 900;
+  font-family: 'Sofia Sans Semi Condensed Variable';
+  font-weight: 1 1000;
   font-display: swap;
-  src: url('@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2') format('woff2-variations');
+  src: url('@fontsource-variable/sofia-sans-semi-condensed/files/sofia-sans-semi-condensed-latin-wght-normal.woff2') format('woff2-variations');
 }
 
 /* Only the colours below exist. Tailwind's own palette does not compile. */
@@ -22,56 +22,70 @@
   --color-ink: var(--c-ink);
   --color-muted: var(--c-muted);
   --color-rule: var(--c-rule);
-  --color-brand: var(--c-brand);
-  --color-brand-ink: var(--c-brand-ink);
+  --color-board: var(--c-board);
+  --color-board-soft: var(--c-board-soft);
+  --color-go: var(--c-go);
+  --color-go-ink: var(--c-go-ink);
   --color-food: var(--c-food);
   --color-cafe: var(--c-cafe);
   --color-activity: var(--c-activity);
+  --color-date: var(--c-date);
   --color-star: var(--c-star);
   --color-me: var(--c-me);
   --color-warn: var(--c-warn);
-  --font-sans: 'Gabarito Variable', ui-rounded, system-ui, -apple-system, sans-serif;
-  --radius-thumb: 16px;
-  --radius-ui: 14px;
-  --radius-sheet: 24px;
+  --font-sans: 'Sofia Sans Semi Condensed Variable', 'Arial Narrow', system-ui, -apple-system, sans-serif;
+  --radius-thumb: 10px;
+  --radius-ui: 12px;
+  --radius-sheet: 20px;
 }
 
-/* Light: white paper on a pale pandan map. Dark: deep pandan, not black. */
+/*
+ * The menu board over a warung counter. The red board is the header, the list is
+ * the menu, and minutes stand where the prices would. Yellow means "go" (Add,
+ * Directions, the route, the chosen pin) and is used for nothing else.
+ * Light is the laminated card by day. Dark is kopi-o, not black.
+ */
 @layer base {
   :root {
     --c-bg: #ffffff;
-    --c-panel: #eef3ef;
-    --c-press: #e2eae4;
-    --c-ink: #10231c;
-    --c-muted: #55675e;
-    --c-rule: #dfe7e1;
-    --c-brand: #0b6b4f;
-    --c-brand-ink: #ffffff;
-    --c-food: #d2452a;
-    --c-cafe: #8a5230;
-    --c-activity: #5b4bc4;
-    --c-star: #b87400;
+    --c-panel: #f4f0eb;
+    --c-press: #e9e2da;
+    --c-ink: #211713;
+    --c-muted: #6a5a50;
+    --c-rule: #e6ddd4;
+    --c-board: #80161f;
+    --c-board-soft: #f6d3cf;
+    --c-go: #ffc72c;
+    --c-go-ink: #2a1a08;
+    --c-food: #c9341f;
+    --c-cafe: #80502c;
+    --c-activity: #0b7470;
+    --c-date: #b5306a;
+    --c-star: #a86200;
     --c-me: #1a73e8;
-    --c-warn: #a0420a;
-    --lift: 0 1px 2px rgb(16 35 28 / 0.14), 0 6px 20px rgb(16 35 28 / 0.14);
+    --c-warn: #a63c06;
+    --lift: 0 1px 2px rgb(33 23 19 / 0.18), 0 6px 18px rgb(33 23 19 / 0.16);
     color-scheme: light;
   }
   :root[data-theme='dark'] {
-    --c-bg: #13231d;
-    --c-panel: #1e322a;
-    --c-press: #284037;
-    --c-ink: #edf5f0;
-    --c-muted: #a2b8ad;
-    --c-rule: #2a4137;
-    --c-brand: #6fddb0;
-    --c-brand-ink: #06281c;
-    --c-food: #ff8a6c;
-    --c-cafe: #e2b07e;
-    --c-activity: #b3a8ff;
-    --c-star: #f4c04e;
-    --c-me: #5aa2ff;
-    --c-warn: #ffb27a;
-    --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.4);
+    --c-bg: #1e1613;
+    --c-panel: #2c221d;
+    --c-press: #3a2d27;
+    --c-ink: #f8efe7;
+    --c-muted: #c2b0a3;
+    --c-rule: #3b2e28;
+    --c-board: #6d131c;
+    --c-board-soft: #f2c8c3;
+    --c-go: #ffc72c;
+    --c-go-ink: #2a1a08;
+    --c-food: #ff8f77;
+    --c-cafe: #dfae80;
+    --c-activity: #5fcbc3;
+    --c-date: #ff93bd;
+    --c-star: #ffc72c;
+    --c-me: #6aaeff;
+    --c-warn: #ffb27e;
+    --lift: 0 1px 2px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.42);
     color-scheme: dark;
   }
 
@@ -87,7 +101,7 @@
     overscroll-behavior: none;
     color: var(--c-ink);
     font-family: var(--font-sans);
-    font-size: 1rem;
+    font-size: 1.0625rem;
     line-height: 1.35;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
@@ -95,6 +109,19 @@
   :focus-visible {
     outline: 3px solid var(--c-me);
     outline-offset: 2px;
+  }
+  .on-board :focus-visible {
+    outline-color: #fff;
+  }
+  ::selection {
+    background: var(--c-go);
+    color: var(--c-go-ink);
+  }
+  input, textarea {
+    caret-color: var(--c-board);
+  }
+  [data-theme='dark'] input, [data-theme='dark'] textarea {
+    caret-color: var(--c-go);
   }
   button, input, textarea, select {
     font: inherit;
@@ -108,7 +135,7 @@
   }
   /* iOS zooms in on smaller fields. */
   input, textarea, select {
-    font-size: 1rem;
+    font-size: 1.0625rem;
   }
   input[type='search']::-webkit-search-cancel-button,
   input[type='search']::-webkit-search-decoration {
@@ -118,7 +145,7 @@
     color: inherit;
   }
   dialog::backdrop {
-    background: rgb(6 18 13 / 0.5);
+    background: rgb(24 14 10 / 0.55);
   }
 }
 
@@ -127,17 +154,6 @@
 }
 @utility lift {
   box-shadow: var(--lift);
-}
-/* Rows slide away under the heading instead of being cut off by it. */
-@utility fade-under {
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 14px;
-    background: linear-gradient(var(--c-bg), transparent);
-    pointer-events: none;
-  }
 }
 @utility pb-safe {
   padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
@@ -183,7 +199,7 @@
   pointer-events: auto;
   background: var(--c-bg);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  box-shadow: 0 -1px 0 rgb(16 35 28 / 0.06), 0 -8px 28px rgb(6 18 13 / 0.16);
+  box-shadow: 0 -6px 24px rgb(24 14 10 / 0.2);
 }
 .no-map .sheet-gap {
   height: 0;
@@ -238,7 +254,7 @@
   opacity: 0.12;
 }
 .me[data-old] i {
-  background: #7b8a83;
+  background: #8b7d74;
 }
 .me b {
   display: none;
@@ -296,6 +312,41 @@ dialog[open] {
   outline: none;
 }
 
+/* A tick box big enough for a thumb. */
+.tick {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--c-muted);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tick:checked {
+  border-color: var(--c-ink);
+  background: var(--c-ink);
+}
+.tick:checked::after {
+  content: '';
+  width: 0.8rem;
+  height: 0.42rem;
+  border: solid var(--c-bg);
+  border-width: 0 0 3px 3px;
+  transform: translateY(-0.1rem) rotate(-45deg);
+}
+
+/* Waiting for a link to be read: the shape of what is coming. */
+.waiting {
+  background: linear-gradient(100deg, var(--c-panel) 40%, var(--c-press) 50%, var(--c-panel) 60%) 0 0 / 300% 100%;
+  animation: waiting 1.4s linear infinite;
+}
+@keyframes waiting {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  dialog[open], .arrive, .me::before { animation: none; }
+  dialog[open], .arrive, .me::before, .waiting { animation: none; }
 }

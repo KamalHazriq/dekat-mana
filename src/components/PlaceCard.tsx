@@ -1,8 +1,9 @@
-import { Car, Check, Footprints, Star } from 'lucide-react'
+import { Check, Star } from 'lucide-react'
 import { formatDrive, type Drive } from '../data/routes'
 import { formatDistance } from '../lib/geo'
+import { DOT, sortOf } from '../lib/kinds'
 import { describe, type Place } from '../lib/places'
-import { Picture } from './Picture'
+import { Thumb, useSeen } from './Picture'
 
 export interface Away {
   metres: number
@@ -14,74 +15,73 @@ export interface Away {
 export const walks = (metres: number, rough: boolean) => metres < 900 && !rough
 export const walkMinutes = (metres: number) => Math.max(1, Math.round((metres * 1.3) / 78))
 
-export function Trip({ away, className = '' }: { away: Away; className?: string }) {
-  const walk = walks(away.metres, away.rough)
-  if (!walk && !away.drive) return null
-  const Icon = walk ? Footprints : Car
-  return (
-    <span className={`tnum inline-flex items-center gap-1 whitespace-nowrap ${className}`}>
-      <Icon className="size-[1.05em]" aria-hidden="true" />
-      {walk ? `${walkMinutes(away.metres)} min` : formatDrive(away.drive!)}
-      <span className="sr-only">{walk ? ' walk' : ' drive'}</span>
-    </span>
-  )
+/** The figure that stands where a menu has its price: minutes when they are known, distance when not. */
+export function priceOf(away: Away): { figure: string; unit: string; spoken: string } {
+  if (walks(away.metres, away.rough)) {
+    if (away.metres < 30) return { figure: '0', unit: 'You are here', spoken: 'You are here' }
+    const n = walkMinutes(away.metres)
+    return { figure: String(n), unit: 'min walk', spoken: `${n} minute walk` }
+  }
+  if (away.drive) {
+    const text = formatDrive(away.drive)
+    const m = text.match(/^(\d+) min$/)
+    return m ? { figure: m[1], unit: 'min drive', spoken: `${m[1]} minute drive` } : { figure: text.replace(/\s*min$/, '').replace(' h ', 'h'), unit: 'drive', spoken: `${text} drive` }
+  }
+  const text = formatDistance(away.metres, away.rough)
+  const m = text.match(/^([\d.]+) (k?m)$/)
+  return m ? { figure: m[1], unit: m[2], spoken: text } : { figure: '', unit: text, spoken: text }
 }
 
 export function Rating({ place, count = false }: { place: Place; count?: boolean }) {
   if (place.googleRating === null) return null
   return (
-    <span className="tnum inline-flex items-center gap-1 whitespace-nowrap">
-      <Star className="size-[0.95em] fill-star text-star" aria-hidden="true" />
+    <span className="tnum whitespace-nowrap">
+      <Star className="mr-1 inline-block size-[0.9em] fill-star align-[-0.08em] text-star" aria-hidden="true" />
       <span className="sr-only">Rated </span>
       {place.googleRating.toFixed(1)}
-      {count && place.googleReviews !== null && <span className="text-muted">({place.googleReviews.toLocaleString('en')})</span>}
+      {count && place.googleReviews !== null && <span className="ml-1 text-muted">({place.googleReviews.toLocaleString('en')})</span>}
     </span>
   )
 }
 
-/** The nearest one gets the room: it is the answer the app is opened for. */
-export function NearestCard({ place, away, onOpen }: { place: Place; away: Away; onOpen: (p: Place) => void }) {
+/** One line of the menu. The nearest one is set larger: it is the answer the app is opened for. */
+export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; away: Away | null; lead?: boolean; onOpen: (p: Place) => void }) {
+  const pic = useSeen(place)
+  const price = away && priceOf(away)
   return (
-    <button type="button" onClick={() => onOpen(place)} className="block w-full text-left active:opacity-85">
-      <Picture place={place} wide className="h-[min(10rem,22dvh)] w-full rounded-[20px]" />
-      <span className="mt-3 flex items-start justify-between gap-4">
-        <span className="min-w-0">
-          <span className="line-clamp-2 text-[1.375rem] leading-[1.15] font-bold">{place.name}</span>
-          <span className="mt-1 line-clamp-1 text-muted">{describe(place)}</span>
-          <span className="mt-0.5 block text-[0.9375rem] empty:hidden"><Rating place={place} count /></span>
-        </span>
-        <span className="shrink-0 text-right">
-          <span className="tnum block text-[1.375rem] leading-[1.15] font-bold">{formatDistance(away.metres, away.rough)}</span>
-          <Trip away={away} className="mt-1 text-muted" />
-        </span>
-      </span>
-    </button>
-  )
-}
-
-export function PlaceRow({ place, away, onOpen }: { place: Place; away: Away | null; onOpen: (p: Place) => void }) {
-  return (
-    <li style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 104px' }}>
-      <button type="button" onClick={() => onOpen(place)} className="flex w-full items-center gap-3.5 py-2.5 text-left active:opacity-70">
-        <Picture place={place} className="size-[5.25rem] shrink-0 rounded-thumb" />
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-[1.0625rem] leading-[1.2] font-bold">{place.name}</span>
-          <span className="mt-0.5 line-clamp-1 text-[0.9375rem] text-muted">{describe(place)}</span>
-          <span className="mt-0.5 flex items-center gap-3 text-[0.9375rem] empty:hidden">
-            <Rating place={place} />
-            {place.visited && (
-              <span className="inline-flex items-center gap-1 text-brand">
-                <Check className="size-4" strokeWidth={3} aria-hidden="true" /> Been
-              </span>
-            )}
-          </span>
-        </span>
-        {away && (
-          <span className="shrink-0 self-start pt-3.5 text-right">
-            <span className="tnum block text-[1.0625rem] leading-[1.2] font-bold">{formatDistance(away.metres, away.rough)}</span>
-            <Trip away={away} className="mt-0.5 text-[0.9375rem] text-muted" />
+    <li className="border-b border-rule last:border-0" style={lead ? undefined : { contentVisibility: 'auto', containIntrinsicSize: 'auto 76px' }}>
+      <button
+        type="button"
+        data-first={lead || undefined}
+        onClick={() => onOpen(place)}
+        className={`flex w-full gap-3 px-5 text-left hover:bg-panel active:bg-panel ${lead ? 'py-3.5' : 'py-3'}`}
+      >
+        {price && (
+          <span className="tnum w-15 shrink-0">
+            <span aria-hidden="true">
+              {price.figure && (
+                <span className={`block leading-[0.86] font-extrabold tracking-[-0.02em] ${price.figure.length > 3 ? 'text-[1.375rem] leading-[1.2]' : lead ? 'text-[2.75rem]' : 'text-[1.875rem]'}`}>{price.figure}</span>
+              )}
+              <span className={`block text-[0.875rem] leading-tight ${price.figure ? 'mt-1 text-muted' : 'pt-1 font-bold'}`}>{price.unit}</span>
+            </span>
+            <span className="sr-only">{price.spoken}. </span>
           </span>
         )}
+        <span className="min-w-0 flex-1 self-center">
+          <span className={`line-clamp-2 leading-[1.15] font-bold ${lead ? 'text-[1.4375rem]' : 'text-[1.1875rem]'}`}>{place.name}</span>
+          {/* Runs on as one sentence, so a short one takes one line and a long one never loses its rating. */}
+          <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
+            <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
+            <span className="mr-2.5">{describe(place)}</span>{' '}
+            {place.visited && (
+              <span className="mr-2.5 font-bold whitespace-nowrap text-ink">
+                <Check className="mr-0.5 inline-block size-3.5 align-[-0.1em]" strokeWidth={3.5} aria-hidden="true" />Been
+              </span>
+            )}{' '}
+            <span className="text-ink"><Rating place={place} /></span>
+          </span>
+        </span>
+        {pic && <Thumb pic={pic} className={lead ? 'size-20' : 'size-15'} />}
       </button>
     </li>
   )

@@ -2,7 +2,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 /** A form that slides up over everything. The browser's own dialog handles focus, Escape and screen readers. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({ title, onClose, footer, children }: { title: string; onClose: () => void; footer?: ReactNode; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -14,15 +14,18 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className="no-bar m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-sheet bg-bg sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
+      className="m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-hidden rounded-t-sheet bg-bg sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
     >
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-bg px-5 pt-4 pb-2">
-        <h2 className="text-[1.5rem] leading-tight font-bold text-balance">{title}</h2>
-        <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel">
-          <X className="size-5" />
-        </RoundButton>
+      <div className="flex max-h-[94dvh] flex-col">
+        <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
+          <h2 className="text-[1.625rem] leading-tight font-extrabold text-balance">{title}</h2>
+          <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel active:bg-press">
+            <X className="size-5" />
+          </RoundButton>
+        </div>
+        <div className={`no-bar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 ${footer ? 'pb-5' : 'pb-safe'}`}>{children}</div>
+        {footer && <div className="shrink-0 border-t border-rule px-5 pt-3 pb-safe">{footer}</div>}
       </div>
-      <div className="px-5 pt-2 pb-safe">{children}</div>
     </dialog>
   )
 }
@@ -39,16 +42,16 @@ export function RoundButton({ label, className = '', ...props }: ButtonHTMLAttri
 }
 
 const LOOK = {
-  main: 'bg-brand text-brand-ink font-bold',
-  plain: 'bg-panel text-ink font-semibold active:bg-press',
-  quiet: 'text-brand font-semibold active:bg-panel',
+  main: 'bg-go text-go-ink font-extrabold hover:brightness-[1.04] active:brightness-95',
+  plain: 'bg-panel text-ink font-bold hover:bg-press active:bg-press',
+  quiet: 'font-bold underline decoration-2 underline-offset-4 decoration-current/35 hover:decoration-current active:opacity-60',
 }
 const BASE = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-4 text-center active:scale-[0.985] motion-safe:transition-transform'
 
 export function Button({
   look = 'plain', className = '', ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: keyof typeof LOOK }) {
-  return <button type="button" {...props} className={`${BASE} disabled:opacity-45 ${LOOK[look]} ${className}`} />
+  return <button type="button" {...props} className={`${BASE} disabled:pointer-events-none disabled:bg-panel disabled:text-muted ${LOOK[look]} ${className}`} />
 }
 
 export function LinkButton({ href, children, look = 'plain', className = '' }: { href: string; children: ReactNode; look?: keyof typeof LOOK; className?: string }) {
@@ -70,7 +73,7 @@ export function Choice<T extends string>({
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[10px] px-2 ${o.value === value ? 'bg-ink font-bold text-bg' : 'text-muted'}`}
+          className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[9px] px-1 ${o.value === value ? 'bg-ink font-bold text-bg' : 'text-muted hover:text-ink'}`}
         >
           {o.icon}
           {o.label}
@@ -80,5 +83,15 @@ export function Choice<T extends string>({
   )
 }
 
+export function Field({ label, htmlFor, hint, children }: { label: string; htmlFor?: string; hint?: ReactNode; children: ReactNode }) {
+  return (
+    <div>
+      <label htmlFor={htmlFor} className="mb-1.5 block font-bold">{label}</label>
+      {children}
+      {hint}
+    </div>
+  )
+}
+
 export const field =
-  'min-h-12 w-full rounded-ui border border-transparent bg-panel px-3.5 placeholder:text-muted focus:border-me focus:outline-none'
+  'min-h-12 w-full rounded-ui border-2 border-transparent bg-panel px-3 placeholder:text-muted focus:border-ink focus:outline-none disabled:opacity-60'

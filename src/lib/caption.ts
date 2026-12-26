@@ -65,3 +65,72 @@ export function guessCategory(text: string): 'food' | 'cafe' | 'activity' | null
   if (/museum|muzium|hik(?:e|ing)|karting|pottery|workshop|bowling|escape room|climb|kayak|theme park|things to do/i.test(text)) return 'activity'
   return null
 }
+
+/** Names a post might be about, best first, before any are checked against a directory. */
+export interface NameIdea {
+  text: string
+  /** How plainly the post says this is the place. */
+  from: 'tagged' | 'labelled' | 'mention' | 'shop tag' | 'tag'
+}
+
+/** #monographdining: a word that only shops end with. */
+const SHOP_TAG = /^(\p{L}{4,})(dining|kitchen|kopitiam|bakery|bistro|eatery|roastery|patisserie|grill|cafe|kafe)$/iu
+const titled = (s: string) => s.toLowerCase().replace(/(^|\s)\p{L}/gu, (c) => c.toUpperCase())
+const PLACE_TAG_NOISE = /^(fyp?|fypシ.*|foryou.*|viral.*|trending.*|xyzbca|tiktok.*|.*foodie.*|food.*|cafe(hunting|hopping|hop|s)?.*|.*(hopping|hunting)|makan.*|.*recommendation|things.*|aesthetic.*|hidden.*|capcut)$/i
+
+export function nameIdeas(post: { caption: string; place?: { name: string; type: string } | null; handles?: string[] }, knownAreas: string[] = []): { ideas: NameIdea[]; hint: string } {
+  const ideas: NameIdea[] = []
+  const add = (text: string, from: NameIdea['from']) => {
+    const t = clean(text)
+    if (t.length > 1 && t.length <= 60 && !ideas.some((i) => i.text.toLowerCase() === t.toLowerCase())) ideas.push({ text: t, from })
+  }
+  // A tag on a whole country or city does not name a place to eat.
+  if (post.place && !/country|region|city|province|state|district/i.test(post.place.type)) add(post.place.name.split(/\s+[-–|]\s+/)[0], 'tagged')
+  const written = guessPlace(post.caption, knownAreas)
+  if (written.name && (PIN.test(post.caption) || LABELLED.test(post.caption))) add(written.name, 'labelled')
+  // TikTok shows the display name after the @, which can have spaces: "@Bluum RC".
+  for (const m of post.caption.matchAll(/@([\p{L}\p{N}][^\n#@,.!?|]{1,40})/gu)) {
+    const words = m[1].trim().split(/\s+/)
+    // With nothing after it, all of it is the name. Otherwise it could be running on into the sentence.
+    const last = m.index + m[0].length >= post.caption.trimEnd().length
+    add(handleToWords(last && words.length < 5 ? m[1] : words[0]), 'mention')
+  }
+  for (const h of post.handles ?? []) add(handleToWords(h), 'mention')
+  for (const m of post.caption.matchAll(/#([\p{L}\p{N}_]{5,})/gu)) {
+    if (PLACE_TAG_NOISE.test(m[1])) continue
+    const shop = m[1].match(SHOP_TAG)
+    if (shop && !cuisineIn(shop[1])) add(titled(`${shop[1]} ${shop[2]}`), 'shop tag')
+    else add(m[1], 'tag')
+  }
+  return { ideas, hint: written.hint }
+}
+
+const TIME = /\d{1,2}(?:[.:]\d{2})?\s*(?:am|pm|ptg|pagi|petang|malam|tgh?hari)\b/i
+/** Opening hours and prices are worth keeping. The rest of a caption is not. */
+export function usefulLines(caption: string): string {
+  return caption
+    .split(/\n|(?=[📍📌⏰🕐🕒🕔💰💵🅿🚗])/u)
+    .map((l) => clean(l.replace(/#\S+/g, ' ')))
+    .filter((l) => l.length < 140 && (TIME.test(l) || /\bRM\s?\d/i.test(l)))
+    .slice(0, 5)
+    .join('\n')
+}
+
+export function priceIn(text: string): string {
+  const all = [...text.matchAll(/\bRM\s?(\d{1,4})(?:\.\d{2})?\b/gi)].map((m) => Number(m[1])).filter((n) => n > 0)
+  if (!all.length) return ''
+  const [low, high] = [Math.min(...all), Math.max(...all)]
+  return low === high ? `RM${low}` : `RM${low} to RM${high}`
+}
+
+const CUISINES: [RegExp, string][] = [
+  [/chicken tenders?/i, 'Chicken tenders'], [/burger/i, 'Burger'], [/pizza|pizzeria/i, 'Pizza'], [/\b(?:bbq|barbe[cq]ue|brisket|grill)\b/i, 'Grill & BBQ'],
+  [/ramen|sushi|udon|izakaya|donburi|omakase|matcha/i, 'Japanese'], [/korean|bulgogi|bibimbap|tteok/i, 'Korean'], [/tomyam|tom yum|mookata|thai/i, 'Thai'],
+  [/nasi (?:lemak|kukus|ayam|campur|kerabu)|satay|masakan|kampung/i, 'Malay'], [/nasi kandar|mamak|banana leaf|briyani|roti canai/i, 'Indian'], [/dim ?sum|hot ?pot|mala\b/i, 'Chinese'],
+  [/pasta|italian/i, 'Italian'], [/steak|western|chop\b/i, 'Western'], [/bakery|croissant|sourdough|pastr/i, 'Bakery'], [/dessert|gelato|ice cream|cake|waffle|bingsu/i, 'Dessert'],
+  [/coffee|kopi|latte|cafe|kafe|café/i, 'Coffee'],
+]
+export const cuisineIn = (text: string): string => CUISINES.find(([re]) => re.test(text))?.[1] ?? ''
+
+export const isTrip = (text: string): boolean =>
+  /\b(itinerary|open trip|family ?trip|trip kali|days? \d+ nights?|\d+ ?d ?\d+ ?n|bercuti|flight|visa)\b/i.test(text)

@@ -4,35 +4,44 @@ import vm from 'node:vm'
 type V = string | number | boolean | Date
 
 /** Just enough of Google Apps Script to run Code.gs. It checks behaviour, not Google itself. */
-export function loadBridge(grid: V[][], opts: { tab?: string; web?: Record<string, FakePage>; geo?: unknown } = {}) {
+export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<string, V[][]>; web?: Record<string, FakePage>; geo?: unknown } = {}) {
   const props = new Map<string, string>()
   const fetched: string[] = []
-  const width = () => Math.max(0, ...grid.map((r) => r.length))
-  const store = (v: V): V => (typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v)
   const formulas: string[] = []
-  const put = (r: number, c: number, v: V) => {
-    if (typeof v === 'string' && /^[=+]/.test(v)) formulas.push(v)
-    while (grid.length < r) grid.push([])
-    while (grid[r - 1].length < c) grid[r - 1].push('')
-    grid[r - 1][c - 1] = store(v)
+  const store = (v: V): V => (typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v)
+  const copied: string[] = []
+  const sheetOf = (grid: V[][]) => {
+    const width = () => Math.max(0, ...grid.map((r) => r.length))
+    const put = (r: number, c: number, v: V) => {
+      if (typeof v === 'string' && /^[=+]/.test(v)) formulas.push(v)
+      while (grid.length < r) grid.push([])
+      while (grid[r - 1].length < c) grid[r - 1].push('')
+      grid[r - 1][c - 1] = store(v)
+    }
+    const range = (r: number, c: number, h = 1, w = 1) => ({
+      getValues: () =>
+        Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => grid[r - 1 + i]?.[c - 1 + j] ?? '')),
+      getValue: () => grid[r - 1]?.[c - 1] ?? '',
+      setValue: (v: V) => put(r, c, v),
+      setValues: (vs: V[][]) => vs.forEach((row, i) => row.forEach((v, j) => put(r + i, c + j, v))),
+      // Only the look and the tick box are copied, never the words.
+      copyTo: (_to: unknown, what: string) => copied.push(what),
+    })
+    return {
+      getRange: range,
+      getLastRow: () => grid.length,
+      getLastColumn: width,
+      getMaxRows: () => grid.length + 50,
+      insertRowAfter() {},
+      getDataRange: () => range(1, 1, grid.length, width()),
+      deleteRow: (r: number) => grid.splice(r - 1, 1),
+    }
   }
-  const range = (r: number, c: number, h = 1, w = 1) => ({
-    getValues: () =>
-      Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => grid[r - 1 + i]?.[c - 1 + j] ?? '')),
-    getValue: () => grid[r - 1]?.[c - 1] ?? '',
-    setValue: (v: V) => put(r, c, v),
-    setValues: (vs: V[][]) => vs.forEach((row, i) => row.forEach((v, j) => put(r + i, c + j, v))),
-  })
-  const sheet = {
-    getRange: range,
-    getLastRow: () => grid.length,
-    getLastColumn: width,
-    getDataRange: () => range(1, 1, grid.length, width()),
-    deleteRow: (r: number) => grid.splice(r - 1, 1),
-  }
+  const sheets: Record<string, ReturnType<typeof sheetOf>> = { [opts.tab ?? 'places (1)']: sheetOf(grid) }
+  for (const [name, rows] of Object.entries(opts.tabs ?? {})) sheets[name] = sheetOf(rows)
   const book = {
     getId: () => 'SHEET-ID',
-    getSheetByName: (n: string) => (n === (opts.tab ?? 'places (1)') ? sheet : null),
+    getSheetByName: (n: string) => sheets[n] ?? null,
   }
   let serving = false
   const ctx: Record<string, unknown> = {
@@ -40,7 +49,11 @@ export function loadBridge(grid: V[][], opts: { tab?: string; web?: Record<strin
     PropertiesService: {
       getScriptProperties: () => ({
         getProperty: (k: string) => props.get(k) ?? null,
-        setProperty: (k: string, v: string) => props.set(k, v),
+        setProperty: (k: string, v: string) => {
+          // Google's limit for one property.
+          if (new TextEncoder().encode(v).length > 9 * 1024) throw new Error('Argument too large: value')
+          props.set(k, v)
+        },
         deleteProperty: (k: string) => props.delete(k),
       }),
     },
@@ -57,6 +70,7 @@ export function loadBridge(grid: V[][], opts: { tab?: string; web?: Record<strin
         return book
       },
       flush() {},
+      CopyPasteType: { PASTE_FORMAT: 'format', PASTE_DATA_VALIDATION: 'validation' },
     },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     ContentService: {
@@ -92,6 +106,8 @@ export function loadBridge(grid: V[][], opts: { tab?: string; web?: Record<strin
     key,
     fetched,
     formulas,
+    copied,
+    props,
     raw,
     call: (action: string, args: object = {}, k: unknown = key) => raw(JSON.stringify({ ...args, action, key: k })),
   }

@@ -27,8 +27,10 @@ export default defineConfig(({ mode }) => ({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0b6b4f',
-        theme_color: '#0b6b4f',
+        // Android: "Dekat" in the share menu of TikTok and Google Maps.
+        share_target: { action: './', method: 'GET', params: { title: 'title', text: 'text', url: 'url' } },
+        background_color: '#80161f',
+        theme_color: '#80161f',
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },

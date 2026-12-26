@@ -1,41 +1,34 @@
 import { useEffect, useState } from 'react'
-import { lookForPicture, usePicture } from '../data/pictures'
+import { lookForPicture, usePicture, type Picture as Pic } from '../data/pictures'
 import type { Place } from '../lib/places'
-import { groupOf, tile } from '../lib/tile'
 
-/**
- * The place's picture, or its floor tile. A logo is a square mark, so when the
- * frame is wide it sits on the tile instead of being stretched across it.
- */
-export function Picture({ place, wide = false, className = '' }: { place: Place; wide?: boolean; className?: string }) {
+/** The place's picture if there is one, looking for it the first time it is on screen. */
+export function useSeen(place: Place): Pic | null {
   const pic = usePicture(place)
   const [broken, setBroken] = useState('')
   useEffect(() => {
-    if (!pic) lookForPicture(place)
+    if (!pic || pic.fit === 'logo') lookForPicture(place)
   }, [pic, place.ids[0]])
+  useEffect(() => {
+    if (!pic) return
+    const img = new Image()
+    img.referrerPolicy = 'no-referrer'
+    img.onerror = () => setBroken(pic.src)
+    img.src = pic.src
+  }, [pic?.src])
+  return pic && pic.src !== broken ? pic : null
+}
 
-  const show = pic && broken !== pic.src ? pic : null
-  const floor = tile(place.ids[0], groupOf(place), wide ? 56 : 32)
-  const image = show && (
+/** Nothing stands in for a missing picture: like a menu, some lines simply have no photo. */
+export function Thumb({ pic, className = '' }: { pic: Pic; className?: string }) {
+  return (
     <img
-      src={show.src}
+      src={pic.src}
       alt=""
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setBroken(show.src)}
-      className="size-full object-cover"
+      className={`shrink-0 rounded-thumb bg-panel object-cover ${pic.fit === 'logo' ? 'border border-rule' : ''} ${className}`}
     />
-  )
-  return (
-    <div className={`relative overflow-hidden bg-panel ${className}`} style={show && !(wide && show.fit === 'logo') ? undefined : { background: floor }}>
-      {show && wide && show.fit === 'logo' ? (
-        <div className="absolute inset-0 grid place-items-center">
-          <div className="lift aspect-square h-[68%] overflow-hidden rounded-[22px] border-4 border-white bg-white">{image}</div>
-        </div>
-      ) : (
-        image
-      )}
-    </div>
   )
 }

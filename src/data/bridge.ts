@@ -1,5 +1,5 @@
 import type { Cell } from '../lib/places'
-import { BackendError, type Backend, type Candidate, type Op, type TikTokInfo } from './backend'
+import { BackendError, type Backend, type Candidate, type Op, type Reading, type TikTokInfo } from './backend'
 import { searchDirectory } from './directory'
 import { searchOpenStreetMap } from './osm'
 
@@ -67,14 +67,29 @@ export function bridge({ url, key }: Connection): Backend {
     return body.data as T
   }
 
+  const wire = (op: Op): { action: string } & Record<string, unknown> =>
+    op.type === 'add' ? { action: 'add', row: op.row, from: op.from }
+    : op.type === 'update' ? { action: 'update', ids: op.ids, patch: op.patch }
+    : op.type === 'link' ? { action: 'link', tab: op.tab, keys: op.keys, id: op.id || '-' }
+    : { action: 'remove', id: op.id }
+
   return {
     canRemove: true,
     list: () => call<Cell[][]>('list'),
-    async send(op: Op) {
-      if (op.type === 'add') await call('add', { row: op.row })
-      else if (op.type === 'update') await call('update', { ids: op.ids, patch: op.patch })
-      else await call('remove', { id: op.id })
+    async sync() {
+      try {
+        return await call<Reading>('sync')
+      } catch (e) {
+        // The script in the sheet is from before it knew about the other tabs.
+        if (!(e instanceof BackendError) || e.code !== 'bad_request') throw e
+        return { rows: await call<Cell[][]>('list'), fresh: [], tabs: {} }
+      }
     },
+    async send(op: Op) {
+      const { action, ...args } = wire(op)
+      await call(action, args)
+    },
+    sendMany: async (ops) => (await call<{ said: string[] }>('many', { ops: ops.map(wire) })).said,
     async lookup(query, near) {
       const own = await searchDirectory(query, near).catch(() => [])
       if (own.length >= 3) return own
