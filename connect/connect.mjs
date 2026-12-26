@@ -62,24 +62,35 @@ if (!existsSync(CLASP)) {
 }
 
 // 1. Sign in
-if (!clasp(['show-authorized-user', '--json']).out.includes('"loggedIn": true')) {
+function signIn(again) {
   step('sign-in')
-  say('1 of 3. Sign in with the Google account that owns the sheet, then press Allow.\n   A browser window is opening.')
+  say(`1 of 3. Sign in with the Google account that owns the sheet.
+   IMPORTANT: ${again ? 'last time some boxes were left empty. ' : ''}Google shows a list with empty boxes.
+   Tick "Select all" (or every box), then press Continue.
+   A browser window is opening.`)
+  rmSync(join(WORK, '.clasp.json'), { force: true })
   writeFileSync(join(WORK, '.clasp.json'), JSON.stringify({ scriptId: 'none', rootDir: 'src' }))
   writeFileSync(join(SRC, 'appsscript.json'), JSON.stringify({ oauthScopes: SCOPES }))
-  const signed = clasp(['login', '--use-project-scopes'], { stdio: 'inherit' })
-  if (!signed.ok) stop('Sign-in did not finish. Run this again when you are ready.')
+  if (!clasp(['login', '--use-project-scopes'], { stdio: 'inherit' }).ok) stop('Sign-in did not finish. Run this again when you are ready.')
 }
+if (!clasp(['show-authorized-user', '--json']).out.includes('"loggedIn": true')) signIn(false)
 
 // 2. Put the script in the sheet
 if (!state.script) {
   step('create')
   say('2 of 3. Adding the script to your sheet…')
   let asked = false
+  let retries = 0
   for (let i = 0; ; i++) {
     rmSync(join(WORK, '.clasp.json'), { force: true })
     const made = clasp(['create-script', '--title', 'Dekat', '--parentId', sheet, '--rootDir', 'src', '--json'])
     if (made.ok) break
+    if (/insufficient authentication scopes/i.test(made.out)) {
+      if (retries++ > 2) stop('Google still says a permission is missing.', made.out)
+      clasp(['logout'])
+      signIn(true)
+      continue
+    }
     if (!/Apps Script API/i.test(made.out)) stop('Google would not add the script to this sheet.', made.out)
     if (!asked) {
       asked = true
