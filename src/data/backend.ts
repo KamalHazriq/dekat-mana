@@ -25,6 +25,7 @@ export interface NewRow {
   rating?: number | ''
   review?: string
   plan_at?: string
+  earlier_visits?: string
 }
 
 export type Patch = Partial<{
@@ -40,6 +41,8 @@ export type Patch = Partial<{
   visited_at: string
   review: string
   plan_at: string
+  /** The days of visits before the latest one, 2026-11-03, 2026-08-09. */
+  earlier_visits: string
   lat: number | ''
   lng: number | ''
   address: string

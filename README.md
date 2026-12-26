@@ -90,6 +90,7 @@ the sheet when you connect it. **Never put a list file in this repo.**
   their own. Longer lists, and names that look like a place you already have, are shown for you to check first.
 - **Done** in your tab and **Been** in the app are the same tick. Stars go both ways too.
 - **The date column** holds the day you went. Without a tick it is the day you plan to go. A link pasted there is left alone.
+- **Going again** keeps the latest day in `visited_at` and puts the days before it in an `earlier_visits` column.
 - **What you write about a visit** goes into a `review` column that the app adds to its own table. Photos you add stay on the phone.
 - **A place added in the app** gets a row at the end of the right tab.
 - **Your spelling stays.** Renaming a place in the app does not change the name you typed.

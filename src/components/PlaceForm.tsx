@@ -2,7 +2,7 @@ import { ClipboardPaste, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { fillFromTikTok } from '../data/autofill'
 import type { Backend, Candidate, NewRow, Patch } from '../data/backend'
-import { loadDirectory, searchDirectory } from '../data/directory'
+import { loadDirectory, searchDirectory, searchWithArea } from '../data/directory'
 import { readMapsLink } from '../data/fromMaps'
 import { coverBlob, coverOf, rememberVideo } from '../data/pictures'
 import { cuisineIn, findTikTokLink, guessCategory } from '../lib/caption'
@@ -77,7 +77,7 @@ export function AddSheet({
     if (d.spot || reading || d.link || d.name.trim().length < 3) return setIdeas([])
     let off = false
     const t = setTimeout(() => {
-      searchDirectory(d.name, near).then((got) => off || setIdeas(got.slice(0, 5)), () => {})
+      searchWithArea(d.name, near).then((got) => off || setIdeas(got.slice(0, 5)), () => {})
     }, 120)
     return () => {
       off = true
@@ -91,11 +91,12 @@ export function AddSheet({
     else if (draft.link && !draft.name && !draft.caption) void onText(draft.link)
   }, [])
 
-  function choose(c: Candidate | null) {
+  /** `named`: picked from the list under the name, so its name is what they meant. */
+  function choose(c: Candidate | null, named = false) {
     set({
       spot: c,
       // "village park" becomes "Village Park Restaurant", but a name of their own is left alone.
-      ...(c?.name && fold(c.name).includes(fold(d.name.trim())) ? { name: c.name } : {}),
+      ...(c?.name && (named || fold(c.name).includes(fold(d.name.trim()))) ? { name: c.name } : {}),
       ...(c?.category ? { category: c.category } : {}),
     })
     if (c) setIdeas([])
@@ -288,7 +289,7 @@ export function AddSheet({
               <ul className="mt-2 divide-y divide-rule overflow-hidden rounded-ui border-2 border-rule" aria-label="Matching places">
                 {ideas.map((c, i) => (
                   <li key={i}>
-                    <button type="button" onClick={() => choose(c)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-panel active:bg-press">
+                    <button type="button" onClick={() => choose(c, true)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-panel active:bg-press">
                       <span className={`size-2.5 shrink-0 rounded-[2px] ${DOT[sortOf({ category: c.category ?? 'food' })]}`} aria-hidden="true" />
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="line-clamp-1 font-bold">{c.name}</span>

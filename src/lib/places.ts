@@ -1,5 +1,5 @@
 import { distance, isPoint, type Point } from './geo'
-import { cleanDay } from './visits'
+import { cleanDay, readDays } from './visits'
 
 export type Category = 'food' | 'cafe' | 'activity' | 'date' | 'travel'
 export type Confidence = 'high' | 'medium' | 'low' | 'none'
@@ -26,6 +26,8 @@ export interface Place {
   type: string
   visited: boolean
   visitedAt: string
+  /** Days of the visits before that one, newest first. */
+  earlier: string[]
   /** The person's own rating, 1 to 5, or 0. */
   stars: number
   /** What the person wrote about it after going. */
@@ -161,6 +163,7 @@ export function parseSheet(values: Cell[][]): Place[] {
       type: str(get('primary_type')),
       visited: str(get('visited')).toLowerCase() === 'true',
       visitedAt: cleanDay(str(get('visited_at'))),
+      earlier: readDays(str(get('earlier_visits'))).filter((d) => d !== cleanDay(str(get('visited_at')))),
       stars: Math.max(0, Math.min(5, Math.round(num(get('rating')) ?? 0))),
       review: str(get('review')),
       planAt: str(get('visited')).toLowerCase() === 'true' ? '' : cleanDay(str(get('plan_at'))),
@@ -193,7 +196,9 @@ export function mergeSameShop(places: Place[]): Place[] {
     }
     first.ids.push(...p.ids)
     first.visited ||= p.visited
-    first.visitedAt ||= p.visitedAt
+    const days = readDays([first.visitedAt, p.visitedAt, ...first.earlier, ...p.earlier].join())
+    first.visitedAt = days[0] ?? ''
+    first.earlier = days.slice(1)
     first.stars ||= p.stars
     first.review ||= p.review
     first.planAt = first.visited ? '' : first.planAt || p.planAt

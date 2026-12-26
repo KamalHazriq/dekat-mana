@@ -33,7 +33,7 @@ import { BANDS, bandOf, distance, formatDistance, type Point } from './lib/geo'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
-import { byMonth, dayKey, sayDay, taste } from './lib/visits'
+import { byMonth, byStars, dayKey, sayDay, taste } from './lib/visits'
 
 const MapView = lazy(() => import('./map/MapView'))
 
@@ -107,6 +107,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** The place whose visit or plan is being written down. */
   const [, wakeUp] = useState(0)
   const [visiting, setVisiting] = useState<string | null>(null)
+  /** Whether that is one more visit to a place already in the diary. */
+  const [again, setAgain] = useState(false)
+  /** A place that is not on the list, which they say they have been to. */
+  const [told, setTold] = useState<Find | null>(null)
+  const toldId = useRef('')
   const [allPlans, setAllPlans] = useState(false)
   const [planning, setPlanning] = useState<string | null>(null)
   /** Results of a search that are not on the list. */
@@ -192,6 +197,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const t = setTimeout(() => setSettled(query.trim()), 500)
     return () => clearTimeout(t)
   }, [query])
+  // Scrolling the results puts the keyboard away, or it would cover half of them.
+  useEffect(() => {
+    const drag = (e: TouchEvent) => {
+      if (document.activeElement === input.current && !bar.current?.contains(e.target as Node)) input.current?.blur()
+    }
+    document.addEventListener('touchmove', drag, { passive: true })
+    return () => document.removeEventListener('touchmove', drag)
+  }, [])
   const picked = pickedId ? (snap.places.find((p) => p.ids.includes(pickedId)) ?? [...finds, ...extra].find((f) => f.ids[0] === pickedId) ?? null) : null
   const byId = (id: string | null) => (id ? snap.places.find((p) => p.ids.includes(id)) : undefined)
 
@@ -285,13 +298,15 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }
 
   const onList = (f: Find) => findDuplicate(snap.places, f.name, f.placeId)
-  function saveFind(f: Find) {
-    const row = rowOf(f)
+  /** Puts it on the list, or straight into the diary when they have been. Gives back its new id. */
+  function saveFind(f: Find, visit?: Patch): string {
+    const row = { ...rowOf(f), ...visit } as NewRow
     store.change({ type: 'add', row })
     void copyPicture(f.ids[0], row.id)
-    setToast({ text: `Saved ${row.name}`, undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined })
+    setToast({ text: visit ? `${row.name} is in your diary` : `Saved ${row.name}`, undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined })
     // The page turns into the place's own.
     if (pickedId === f.ids[0]) setPickedId(row.id)
+    return row.id
   }
 
   /** Takes a place off the list. A row the app wrote is deleted; one typed by hand is only hidden. */
@@ -300,7 +315,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       const row: NewRow = {
         id: p.ids[0], name: p.name, category: p.category, area: p.area, city: p.city, lat: p.lat ?? '', lng: p.lng ?? '', address: p.address, notes: p.notes,
         geo_confidence: p.confidence === 'none' ? 'skipped' : p.confidence, google_name: p.matchedName, place_id: p.placeId, source_link: p.link, cuisine: p.cuisine,
-        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, rating: p.stars || '', review: p.review, plan_at: p.planAt,
+        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, earlier_visits: p.earlier.join(', '), rating: p.stars || '', review: p.review, plan_at: p.planAt,
       }
       store.change({ type: 'remove', id: p.ids[0] })
       setToast({ text: `Removed ${p.name}`, undo: () => store.change({ type: 'add', row }) })
@@ -341,7 +356,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const covered = useCallback(() => {
     const box = bar.current?.getBoundingClientRect()
-    if (window.innerWidth >= 860) return { top: 0, right: 0, bottom: 0, left: (box?.right ?? 0) + 12 }
+    if (matchMedia('(min-width: 860px), (min-width: 560px) and (max-height: 500px)').matches) return { top: 0, right: 0, bottom: 0, left: (box?.right ?? 0) + 12 }
     const open = detail.ref.current ?? list.ref.current
     return { top: box?.bottom ?? 0, right: 0, bottom: hiddenBelow(open), left: 0 }
   }, [])
@@ -421,7 +436,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       >
         <header className="board-head on-board sticky top-0 z-10 rounded-t-sheet bg-board text-white">
           <Grabber onClick={() => list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half')} />
-          <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 min-[860px]:pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 beside:pt-4">
             {/* With very large text the button goes under the name instead of squeezing it. */}
             <h1 className="min-w-0 flex-1 basis-36">
               <button type="button" onClick={() => (searching ? input.current?.focus() : tab === 'been' ? list.go('half') : setForm('area'))} className="block w-full py-0.5 text-left active:opacity-70">
@@ -451,6 +466,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               rough={rough}
               drive={origin && hasLocation(picked) ? knownDrive(origin, picked) : undefined}
               onSave={() => saveFind(picked)}
+              onVisit={() => setTold(picked)}
               onSay={(text) => setToast({ text })}
               onPass={picked.source ? () => { trend.pass([picked.ids[0]]); closePlace() } : undefined}
               onClose={closePlace}
@@ -467,6 +483,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             onPatch={(change, done, undo) => patch(picked, change, done, undo)}
             onRemove={() => remove(picked)}
             onVisit={() => setVisiting(picked.ids[0])}
+            onAgain={() => { setAgain(true); setVisiting(picked.ids[0]) }}
             onPlan={() => setPlanning(picked.ids[0])}
           />}
         </Panel>
@@ -477,6 +494,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       {form === 'decide' && (
         <DecideSheet
           options={options()}
+          rated={snap.places.filter((p) => p.stars > 0)}
           kind={filter}
           onAhead={(places) => { if (origin && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {}) }}
           onOpen={(p) => { closeForm(); openPlace(p) }}
@@ -501,7 +519,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onClose={closeForm}
         />
       )}
-      {byId(visiting) && <Visit place={byId(visiting)!} onDone={() => setVisiting(null)} onPatch={patch} onSay={(text) => setToast({ text })} />}
+      {told && (
+        <VisitSheet
+          place={told} photo="" onNever={() => {}} onClose={() => setTold(null)}
+          onSave={(visit) => (toldId.current = saveFind(told, visit))}
+          onPhoto={(f) => void ownPhoto(toldId.current, f).catch(() => setToast({ text: 'That photo could not be saved' }))}
+        />
+      )}
+      {byId(visiting) && <Visit place={byId(visiting)!} again={again} onDone={() => { setVisiting(null); setAgain(false) }} onPatch={patch} onSay={(text) => setToast({ text })} />}
       {byId(planning) && (
         <PlanSheet
           place={byId(planning)!}
@@ -672,7 +697,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           return (
             <button
               key={o.value} type="button" aria-pressed={on} onClick={() => { set(o.value); setQuery('') }}
-              className={`min-h-11 min-w-11 shrink-0 grow rounded-[10px] px-2.5 text-[1.0625rem] font-bold min-[860px]:grow-0 ${on ? 'bg-white text-[#80161f]' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
+              className={`min-h-11 min-w-11 shrink-0 grow rounded-[10px] px-2.5 text-[1.0625rem] font-bold beside:grow-0 ${on ? 'bg-white text-[#80161f]' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
             >
               {o.label}
             </button>
@@ -749,14 +774,20 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         </div>
       )
     }
-    const line = (p: Place) => <BeenRow key={p.ids[0]} place={p} best={order === 'best'} onOpen={() => openPlace(p)} onRate={() => setVisiting(p.ids[0])} />
-    if (order === 'best') return <ul>{[...shown].sort((a, b) => b.stars - a.stars || b.visitedAt.localeCompare(a.visitedAt)).map(line)}</ul>
-    return byMonth(shown).map((m) => (
+    const line = (p: Place) => <BeenRow key={p.ids[0]} place={p} onOpen={() => openPlace(p)} onRate={() => setVisiting(p.ids[0])} />
+    const groups = (order === 'best' ? byStars : byMonth)(shown).map((m) => (
       <section key={m.label}>
         <Band label={m.label} count={m.places.length} />
         <ul>{m.places.map(line)}</ul>
       </section>
     ))
+    if (order === 'latest' || shown.some((p) => p.stars)) return groups
+    return (
+      <>
+        <p className="border-b border-rule bg-panel px-5 py-4 text-[1.0625rem] leading-snug">Your favourites line up here, best first. Tap <b>Rate {shown.length}</b> above to begin.</p>
+        {groups}
+      </>
+    )
   }
 
   /** What is planned, and once the day has passed, how it was. */
@@ -765,7 +796,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     // Directions were opened a while ago, so they have probably been.
     const trips = tripsToAsk().flatMap((t) => {
       const p = byId(t.id)
-      return p && !p.visited && !(p.planAt && p.planAt < today) ? [{ p, day: dayKey(new Date(t.at)) }] : []
+      const day = dayKey(new Date(t.at))
+      return p && (p.visited ? p.visitedAt < day : !(p.planAt && p.planAt < today)) ? [{ p, day }] : []
     })
     const all = snap.places.filter((p) => p.planAt && !p.visited).sort((a, b) => a.planAt.localeCompare(b.planAt))
     const over = all.filter((p) => p.planAt < today).reverse()
@@ -780,9 +812,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       <section aria-label="Your plans" className="border-b border-rule bg-panel py-1.5">
         {asks.map(({ p, day }) => (
           <div key={p.ids[0]} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2">
-            <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {sayDay(day)}?</p>
+            <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {p.visited ? 'again ' : ''}{sayDay(day)}?</p>
             <span className="flex gap-2">
-              <Button className="min-h-11 !bg-ink !text-bg" onClick={() => setVisiting(p.ids[0])}>Yes</Button>
+              <Button className="min-h-11 !bg-ink !text-bg" onClick={() => { setAgain(p.visited); setVisiting(p.ids[0]) }}>Yes</Button>
               <Button className="min-h-11 !bg-press" onClick={() => { endTrip(p.ids); if (p.planAt === day) patch(p, { plan_at: '' }, 'Back on your wishlist', { plan_at: p.planAt }); else wakeUp((n) => n + 1) }}>No</Button>
             </span>
           </div>
@@ -902,16 +934,17 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 }
 
 /** The visit form, with the person's own photo if they have one. */
-function Visit({ place, onDone, onPatch, onSay }: { place: Place; onDone: () => void; onPatch: (p: Place, change: Patch, done: string, undo: Patch | null) => void; onSay: (text: string) => void }) {
+function Visit({ place, again, onDone, onPatch, onSay }: { place: Place; again: boolean; onDone: () => void; onPatch: (p: Place, change: Patch, done: string, undo: Patch | null) => void; onSay: (text: string) => void }) {
   const pic = usePicture(place)
   return (
     <VisitSheet
       place={place}
+      again={again}
       went={tripsToAsk().filter((t) => place.ids.includes(t.id)).map((t) => dayKey(new Date(t.at)))[0]}
       photo={pic?.own ? pic.src : ''}
-      onSave={(change, undo) => { endTrip(place.ids); onPatch(place, change, place.visited ? 'Saved' : 'In your diary', undo) }}
+      onSave={(change, undo) => { endTrip(place.ids); onPatch(place, change, place.visited && !again ? 'Saved' : 'In your diary', undo) }}
       onPhoto={(f) => void ownPhoto(place.ids[0], f).catch(() => onSay('That photo could not be saved'))}
-      onNever={() => onPatch(place, { visited: false, visited_at: '', rating: '' }, 'Back on your wishlist', { visited: true, visited_at: place.visitedAt, rating: place.stars || '' })}
+      onNever={() => onPatch(place, { visited: false, visited_at: '', rating: '', ...(place.earlier.length ? { earlier_visits: '' } : {}) }, 'Back on your wishlist', { visited: true, visited_at: place.visitedAt, rating: place.stars || '', ...(place.earlier.length ? { earlier_visits: place.earlier.join(', ') } : {}) })}
       onClose={onDone}
     />
   )

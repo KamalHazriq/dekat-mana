@@ -82,19 +82,89 @@ function candidate(d: Directory, i: number): Candidate {
   }
 }
 
-export function findIn(d: Directory, query: string, near: Point | null, limit = 6): Candidate[] {
-  const words = fold(query).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean)
+const wordsOf = (query: string) => fold(query).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter(Boolean)
+/** Said short here, and never the start of a longer word. */
+const SHORT: Record<string, string> = { kl: 'kuala lumpur', pj: 'petaling jaya' }
+/** A word is found from its start, because the last one may still be being typed. */
+const holds = (plain: string, w: string) => (SHORT[w] ? `${plain} `.includes(` ${w} `) : plain.includes(` ${w}`))
+
+interface Hit {
+  i: number
+  score: number
+}
+
+/** With `area`, the words may also say where it is. Only for a person to choose from: a guess made alone needs the whole name. */
+export function findIn(d: Directory, query: string, near: Point | null, limit = 6, area = false): Candidate[] {
+  const words = wordsOf(query)
   if (words.join('').length < 3) return []
   const whole = ` ${words.join(' ')}`
-  const hits: { i: number; score: number }[] = []
+  const hits: Hit[] = []
+  /** Rows with any of the words, for the slower look below. */
+  const some: number[] = []
   for (let i = 0; i < d.plain.length; i++) {
     const name = d.plain[i]
-    if (!words.every((w) => name.includes(` ${w}`))) continue
+    if (!words.some((w) => name.includes(w))) continue
+    some.push(i)
+    if (!words.every((w) => holds(name, w))) continue
     const away = near ? distance(near, at(d.rows[i])) / 1000 : 0
     // A name that is the words typed, and nothing more, beats one that only holds them.
     hits.push({ i, score: (name === whole ? 0 : name.startsWith(whole) ? 6 : 14) + Math.min(away, 60) + (d.rows[i][4] ? 0 : 3) })
   }
+  if (area && hits.length < limit) hits.push(...findNearby(d, some, words, near).filter((h) => !hits.some((x) => x.i === h.i)))
   return hits.sort((a, b) => a.score - b.score).slice(0, limit).map((h) => candidate(d, h.i))
+}
+
+const cell = (p: Point) => [Math.floor(p.lat * 100), Math.floor(p.lng * 100)]
+
+/**
+ * "zanmai sunway": a name, and where it is. Towns are known. Any other word is a
+ * place when the names that hold it sit together. In this directory 86% of the names
+ * with "bangsar" are in one spot and 11% of those with "sushi": areas are all above 30%.
+ */
+function findNearby(d: Directory, some: number[], words: string[], near: Point | null): Hit[] {
+  const towns = d.towns.map((t) => `${plainOf(t)} `)
+  let best: { hits: Hit[]; weight: number } = { hits: [], weight: 0 }
+  for (let n = 1; n <= Math.min(3, words.length - 1); n++) {
+    for (const last of [true, false]) {
+      const name = last ? words.slice(0, -n) : words.slice(n)
+      const said = (last ? words.slice(-n) : words.slice(0, n)).join(' ')
+      if (name.join('').length < 3) continue
+      const place = ` ${SHORT[said] ?? said} `
+      // A few rows give a neighbourhood as their town. Only a real town is taken at its word.
+      const called = new Set(towns.flatMap((t, k) => (t === place ? [k] : [])))
+      const town = called.size > 0 && d.rows.reduce((sum, r) => sum + (called.has(n36(r[5] ?? '0')) ? 1 : 0), 0) > 400
+      const wanted = some.filter((i) => name.every((w) => holds(d.plain[i], w)))
+      if (!wanted.length) continue
+      const seen = new Map<string, number>()
+      let total = 0
+      for (const i of town ? [] : some) {
+        if (!`${d.plain[i]} `.includes(place)) continue
+        const key = cell(at(d.rows[i])).join()
+        seen.set(key, (seen.get(key) ?? 0) + 1)
+        total++
+      }
+      // How many names hold the word within about 1.5 km of a spot.
+      const crowd = ([y, x]: number[]) => {
+        let sum = 0
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) sum += seen.get(`${y + a},${x + b}`) ?? 0
+        return sum
+      }
+      const most = Math.max(0, ...[...seen.keys()].map((k) => crowd(k.split(',').map(Number))))
+      if (!town && (most < 4 || most / total < 0.28)) continue
+      // People mostly say the name first: "ramen shah alam" is ramen in Shah Alam.
+      const weight = (town ? 1 : most / total) * (last ? 2 : 1)
+      if (weight <= best.weight) continue
+      const hits = wanted.flatMap((i): Hit[] => {
+        const r = d.rows[i]
+        const p = at(r)
+        const around = town ? 0 : crowd(cell(p))
+        const there = town ? towns[n36(r[5] ?? '0')]?.includes(place) : around >= Math.max(4, most * 0.2) || `${plainOf(r[6] ?? '')} `.includes(place)
+        return there ? [{ i, score: 20 + (near ? Math.min(distance(near, p) / 1000, 60) : 10 - Math.min(around, 100) / 10) }] : []
+      })
+      if (hits.length) best = { hits, weight }
+    }
+  }
+  return best.hits
 }
 
 /**
@@ -108,16 +178,22 @@ export async function keepDirectory() {
 }
 
 export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadDirectory(), query, near)
+export const searchWithArea = async (query: string, near: Point | null) => findIn(await loadDirectory(), query, near, 6, true)
+/** What a person typed: sure answers first, then those that fit the name and the area. */
+export const withArea = async (sure: Candidate[], query: string, near: Point | null) => {
+  const more = await searchWithArea(query, near).catch(() => [])
+  return [...sure, ...more.filter((m) => !sure.some((s) => s.lat === m.lat && s.lng === m.lng))].slice(0, 6)
+}
 
 /** Free search used when there is no sheet: the directory, then OpenStreetMap for streets and places outside it. */
 export async function findPlaces(query: string, near: Point | null): Promise<Candidate[]> {
   const own = await searchDirectory(query, near).catch(() => [])
   if (own.length >= 3) return own
-  const osm = await searchOpenStreetMap(query, near).catch((e) => {
-    if (own.length) return []
+  const osm = await searchOpenStreetMap(query, near).catch(async (e) => {
+    if (own.length || (await searchWithArea(query, near).catch(() => [])).length) return []
     throw e
   })
-  return [...own, ...osm].slice(0, 6)
+  return withArea([...own, ...osm], query, near)
 }
 
 /** Words many businesses share, dishes included: two shops that both sell nasi ayam are not the same shop. */

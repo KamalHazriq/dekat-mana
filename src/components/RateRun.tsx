@@ -40,7 +40,7 @@ export function RateRun({ places, onRate, onClose }: { places: Place[]; onRate: 
             <div className="mt-6"><BigStars value={stars} onChange={rate} /></div>
           </div>
           <div className="mt-3 flex items-center justify-between pb-2">
-            <Button look="quiet" className="-ml-4" onClick={() => { onRate(place, { visited: false, visited_at: '' }); next() }}>I have not been here</Button>
+            <Button look="quiet" className="-ml-4" onClick={() => { onRate(place, { visited: false, visited_at: '', ...(place.earlier.length ? { earlier_visits: '' } : {}) }); next() }}>I have not been here</Button>
             <span className="tnum text-muted">{at + 1} of {run.length}</span>
             <Button look="quiet" className="-mr-4" onClick={next}>Skip</Button>
           </div>

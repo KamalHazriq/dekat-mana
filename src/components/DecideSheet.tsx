@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { load, save } from '../lib/device'
 import { directionsUrl, wazeUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
-import { appeal, hourly, shuffled } from '../lib/pick'
+import { appeal, because, hourly, liking, shuffled } from '../lib/pick'
 import { startTrip } from '../lib/trips'
 import { dayKey } from '../lib/visits'
 import { Deck } from './Deck'
@@ -38,9 +38,11 @@ const TITLE: Record<string, string> = { food: 'Where to eat?', cafe: 'Which cafe
 const today = () => load<{ day: string; ids: string[] }>('notToday', { day: '', ids: [] })
 
 /** For when nobody can decide: one place at a time from the list, until one is right. */
-export function DecideSheet({ options: every, kind: asked, onAhead, onOpen, onPlan, onClose }: {
+export function DecideSheet({ options: every, rated, kind: asked, onAhead, onOpen, onPlan, onClose }: {
   /** Everything on the wishlist that has a place on the map. */
   options: Option[]
+  /** Places they have given stars, which say what they like. */
+  rated: Place[]
   /** What the list was showing. */
   kind: string
   /** These cards are coming up, so their driving times are worth having. */
@@ -52,7 +54,7 @@ export function DecideSheet({ options: every, kind: asked, onAhead, onOpen, onPl
   // The pile is dealt once: driving times that arrive later must not reshuffle it under a finger.
   const [pile] = useState(() => {
     const hour = new Date().getHours()
-    return shuffled(every, (o) => appeal(o.minutes, o.place.googleRating, o.place.googleReviews) * hourly(o.place.category, hour))
+    return shuffled(every, (o) => appeal(o.minutes, o.place.googleRating, o.place.googleReviews) * hourly(o.place.category, hour) * liking(o.place, rated))
   })
   const [kind, setKind] = useState(asked)
   const options = every.filter((o) => isKind(o.place, kind))
@@ -119,7 +121,7 @@ export function DecideSheet({ options: every, kind: asked, onAhead, onOpen, onPl
             nameOf={(o) => `${o.place.name}, ${o.minutes} minutes`}
             left="Not today"
             right="Let’s go"
-            draw={(o) => <DeckCard place={o.place} away={o.away} />}
+            draw={(o) => <DeckCard place={o.place} away={o.away} because={because(o, within, rated)} />}
             onChoose={(o, side) => (side === 'right' ? setChosen(o) : pass([...passed, o.place.ids[0]]))}
             empty={
               <div className="max-w-72 text-center">

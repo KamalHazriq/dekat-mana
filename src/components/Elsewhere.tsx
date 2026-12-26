@@ -1,13 +1,13 @@
 import { ExternalLink } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Backend } from '../data/backend'
-import { loadDirectory, searchDirectory } from '../data/directory'
+import { loadDirectory, searchDirectory, searchWithArea } from '../data/directory'
 import { fromCandidate, type Find } from '../data/finds'
 import { googleKey, loadGoogle, refused } from '../data/google'
 import { distance, type Point } from '../lib/geo'
 import { sameName } from '../lib/match'
 import { mapsSearchUrl } from '../lib/maps'
-import { fold, hasLocation, type Place } from '../lib/places'
+import { hasLocation, type Place } from '../lib/places'
 import { FindRow } from './FindRow'
 import type { Away } from './PlaceCard'
 
@@ -41,7 +41,7 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
     if (words.length < 3) return show([])
     let off = false
     const quick = setTimeout(async () => {
-      const own = (await searchDirectory(words, near).catch(() => [])).slice(0, 8).map((c) => fromCandidate(c, words))
+      const own = (await searchWithArea(words, near).catch(() => [])).slice(0, 8).map((c) => fromCandidate(c, words))
       if (off) return
       show(own)
       // The sheet's own search is slower, so it only runs once the typing stops, and only when it can add something.
@@ -63,10 +63,7 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
   }, [words, near?.lat.toFixed(2), near?.lng.toFixed(2), backend])
 
   if (words.length < 3) return null
-  const wanted = fold(words)
-  // The ones with every word in the name come first, then the nearest.
-  const rank = (f: Find) => (wanted.split(/\s+/).every((w) => fold(f.name).includes(w)) ? 0 : 1e9) + (near && hasLocation(f) ? distance(near, f) : 0)
-  const fresh = found.filter((f) => !known(f, places)).sort((a, b) => rank(a) - rank(b))
+  const fresh = found.filter((f) => !known(f, places))
   return (
     <section>
       <h2 className={alone ? 'sr-only' : 'px-5 pt-3 text-[1.0625rem] leading-tight font-extrabold'}>Not on your list</h2>

@@ -108,7 +108,7 @@ export function Deck<T>({ items, keyOf, nameOf, draw, left, right, onChoose, emp
 
   if (!top) return <div className="grid min-h-[20rem] place-items-center py-8">{empty}</div>
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="deck-row flex min-h-0 flex-1 flex-col">
       <div className="deck relative" role="group" aria-label="Cards. Swipe, or use the buttons below.">
         {items.slice(0, 3).map((item, i) => {
           const first = i === 0
@@ -134,7 +134,7 @@ export function Deck<T>({ items, keyOf, nameOf, draw, left, right, onChoose, emp
         }).reverse()}
       </div>
       <p className="sr-only" aria-live="polite">{nameOf(top)}</p>
-      <div className="mt-5 grid grid-cols-2 gap-2.5">
+      <div className="deck-choices mt-5 grid grid-cols-2 gap-2.5">
         <button type="button" onClick={() => send('left')} className="flex min-h-14 items-center justify-center gap-2 rounded-ui bg-panel text-[1.125rem] font-bold hover:bg-press active:scale-[0.97] active:bg-press motion-safe:transition-transform">
           <X className="size-5" strokeWidth={3} aria-hidden="true" /> {left}
         </button>

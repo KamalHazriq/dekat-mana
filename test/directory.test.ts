@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { findIn, pageOf, readDirectory } from '../src/data/directory'
 import { formatDrive } from '../src/data/routes'
+import { distance, type Point } from '../src/lib/geo'
 import { directionsUrl } from '../src/lib/maps'
 import { hasLocation, parseSheet, type Place } from '../src/lib/places'
 
@@ -26,6 +27,23 @@ describe('the directory shipped with the app', () => {
     expect(got[0].category).toBe('food')
     expect(got[0].address).toContain('Petaling Jaya')
   })
+  it('takes a name with its area, a mall or a town, in either order', () => {
+    const sunway = { lat: 3.0733, lng: 101.6067 }
+    const first = (q: string, near: Point | null = null) => findIn(real, q, near, 6, true)[0]
+    for (const q of ['zanmai sunway', 'sunway zanmai']) {
+      expect(first(q, sunway).name).toMatch(/zanmai/i)
+      expect(distance(first(q, sunway), sunway)).toBeLessThan(2500)
+    }
+    const near = (q: string, lat: number, lng: number) => expect(distance(first(q), { lat, lng }), q).toBeLessThan(3500)
+    near('kopi ttdi', 3.139, 101.63)
+    near('sushi bangsar', 3.13, 101.671)
+    near('nasi lemak kampung baru', 3.164, 101.706)
+    near('ramen mont kiara', 3.17, 101.652)
+    // A guess the app makes alone needs the whole name.
+    expect(findIn(real, 'zanmai sunway', sunway)).toEqual([])
+    // A name that holds every word still comes first.
+    expect(first('village park damansara').name).toMatch(/village park/i)
+  })
   it('says nothing for one or two letters, or for words that match nothing', () => {
     expect(findIn(real, 'vi', null)).toEqual([])
     expect(findIn(real, 'zzqx plonk', null)).toEqual([])
@@ -35,6 +53,9 @@ describe('the directory shipped with the app', () => {
     const t = performance.now()
     findIn(real, 'kopi', { lat: 3.1, lng: 101.6 })
     expect(performance.now() - t).toBeLessThan(150)
+    const u = performance.now()
+    findIn(real, 'kopi sunway', { lat: 3.1, lng: 101.6 }, 6, true)
+    expect(performance.now() - u).toBeLessThan(300)
   })
 })
 

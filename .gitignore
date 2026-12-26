@@ -10,3 +10,4 @@ connect/.work/
 connect/state.json
 connect/google-sign-in.json
 connect/package-lock.json
+*.tsbuildinfo

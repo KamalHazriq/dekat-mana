@@ -87,7 +87,7 @@ export function Panel({
 /** Shows the panel can be pulled. Tapping it does the same for anyone who cannot drag. */
 export function Grabber({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" aria-label="Show more or less of the list" onClick={onClick} className="grid h-4.5 w-full place-items-center min-[860px]:hidden">
+    <button type="button" aria-label="Show more or less of the list" onClick={onClick} className="grid h-4.5 w-full place-items-center beside:hidden">
       <span className="h-1 w-10 rounded-full bg-current opacity-40" />
     </button>
   )
