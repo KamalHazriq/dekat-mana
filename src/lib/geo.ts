@@ -36,6 +36,14 @@ export function compassWord(b: number): string {
   return COMPASS[Math.round(b / 45) % 8]
 }
 
+/** The same for someone holding the phone: how far round from straight ahead it is, in degrees. */
+export function facing(turn: number): string {
+  const by = ((((turn % 360) + 540) % 360) - 180)
+  if (Math.abs(by) <= 20) return 'straight ahead'
+  if (Math.abs(by) >= 150) return 'behind you'
+  return by > 0 ? 'to your right' : 'to your left'
+}
+
 /**
  * "Here", "350 m", "2.4 km", "24 km": no more precision than GPS can back up.
  * An area picked by hand is only a rough middle, so close distances from it just say "Nearby".

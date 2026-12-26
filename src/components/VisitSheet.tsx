@@ -1,5 +1,5 @@
 import { Camera, CalendarDays, Star, Trash2 } from 'lucide-react'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { Patch } from '../data/backend'
 import type { Place } from '../lib/places'
 import { dayKey, daysAgo, sayDay, soon, WORDS, visitAgain } from '../lib/visits'
@@ -53,24 +53,33 @@ export function DayPick({ label, value, quick, max, min, unsure, onChange }: {
       {quick.map((q) => (
         <button key={q.day} type="button" aria-pressed={value === q.day} onClick={() => onChange(q.day)} className={look(value === q.day)}>{q.label}</button>
       ))}
-      <span className={`${look(other)} has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me`}>
-        <CalendarDays className="size-5" aria-hidden="true" />
-        <span aria-hidden="true">{other ? sayDay(value).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Another day'}</span>
-        <input
-          type="date" aria-label={`${label}: another day`} value={value} max={max} min={min}
-          onChange={(e) => e.target.value && onChange(e.target.value)}
-          onClick={(e) => {
-            try {
-              e.currentTarget.showPicker()
-            } catch {
-              /* the browser opens it by itself */
-            }
-          }}
-          className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
-        />
-      </span>
+      <DayButton label={`${label}: another day`} value={value} max={max} min={min} onChange={onChange} className={look(other)}>
+        {other ? sayDay(value).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Another day'}
+      </DayButton>
       {unsure && <button type="button" aria-pressed={value === ''} onClick={() => onChange('')} className={look(value === '')}>{unsure}</button>}
     </div>
+  )
+}
+
+/** Looks like any other button, and opens the phone's own calendar. */
+export function DayButton({ label, value, min, max, onChange, className, children }: { label: string; value: string; min?: string; max?: string; onChange: (day: string) => void; className: string; children: ReactNode }) {
+  return (
+    <span className={`${className} has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me`}>
+      <CalendarDays className="size-5" aria-hidden="true" />
+      <span aria-hidden="true">{children}</span>
+      <input
+        type="date" aria-label={label} value={value} max={max} min={min}
+        onChange={(e) => e.target.value && onChange(e.target.value)}
+        onClick={(e) => {
+          try {
+            e.currentTarget.showPicker()
+          } catch {
+            /* the browser opens it by itself */
+          }
+        }}
+        className="absolute inset-0 size-full cursor-pointer appearance-none opacity-0"
+      />
+    </span>
   )
 }
 

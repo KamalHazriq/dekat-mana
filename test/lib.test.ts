@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { bandOf, bearing, compassWord, distance, formatDistance } from '../src/lib/geo'
+import { bandOf, bearing, compassWord, distance, formatDistance, facing } from '../src/lib/geo'
 import { areasOf, areaFromAddress, matches, nearestFirst, parseSheet, tidyName, type Cell } from '../src/lib/places'
 import { findTikTokLink, guessPlace } from '../src/lib/caption'
 import { findMapsLink, mapsUrl, nameFromMapsUrl, pointFromText } from '../src/lib/maps'
 
 const KLCC = { lat: 3.1579, lng: 101.7116 }
 const TIMES_SQUARE = { lat: 3.1424, lng: 101.7107 }
+
+describe('facing', () => {
+  it('says where a place is for someone holding the phone, also across north', () => {
+    expect([0, 15, -20, 355, 90, 400, -90, 270, 180, -170].map(facing)).toEqual([
+      'straight ahead', 'straight ahead', 'straight ahead', 'straight ahead', 'to your right', 'to your right', 'to your left', 'to your left', 'behind you', 'behind you',
+    ])
+  })
+})
 
 describe('distance and direction', () => {
   it('measures KLCC to Berjaya Times Square as about 1.7 km, southward', () => {

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { distance } from '../lib/geo'
-import { load, save } from '../lib/device'
+import { keepStorage, load, save } from '../lib/device'
 import { hasLocation, kindOf, type Place } from '../lib/places'
 import type { TikTokInfo } from './backend'
 import { loadDirectory, pageOf } from './directory'
@@ -98,9 +98,25 @@ export async function copyPicture(from: string, to: string) {
   if (got) await putPictures([{ ...got, id: to }])
 }
 
+/** Older Safari does not know the option that turns a photo the right way up, but its own pictures do it by themselves. */
+async function readPhoto(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' })
+  } catch {
+    const img = new Image()
+    img.src = URL.createObjectURL(file)
+    try {
+      await img.decode()
+      return img
+    } finally {
+      URL.revokeObjectURL(img.src)
+    }
+  }
+}
+
 /** Photos from the camera are far larger than a phone screen, so a smaller copy is kept. */
 export async function ownPhoto(id: string, file: File) {
-  const img = await createImageBitmap(file, { imageOrientation: 'from-image' })
+  const img = await readPhoto(file)
   const scale = Math.min(1, 1280 / Math.max(img.width, img.height))
   const c = document.createElement('canvas')
   c.width = Math.round(img.width * scale)
@@ -109,6 +125,7 @@ export async function ownPhoto(id: string, file: File) {
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.82))
   if (!blob) throw new Error('That photo could not be read.')
   await putPictures([{ id, blob, fit: 'photo', credit: 'Your photo', page: '', own: true }])
+  keepStorage()
 }
 
 /**
