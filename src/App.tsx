@@ -345,6 +345,10 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesOf(a) }]
   })
   const noMap = !map
+  // Without the map there is no gap above the list, so it must not stay scrolled past where the gap was.
+  useEffect(() => {
+    if (noMap) list.go('half', false)
+  }, [noMap])
 
   // Somewhere they have been is worth its stars. Everywhere else it is how long it takes.
   const diaryMap = tab === 'been' && !searching

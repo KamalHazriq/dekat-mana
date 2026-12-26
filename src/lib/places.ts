@@ -265,7 +265,8 @@ export function areasOf(places: Place[]): Area[] {
       lat: median(pts.map((p) => p.lat)),
       lng: median(pts.map((p) => p.lng)),
     }))
-    .sort((a, b) => a.name.localeCompare(b.name))
+    // The ones with the most to do come first. A name is found by typing it.
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
 }
 
 function withTown(area: string, city: string): string {
