@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { Backend } from '../data/backend'
-import { keepLook, keptLooks, locateFinds, lookFor, toFind, TOPICS, type Find, type Look, type Topic } from '../data/finds'
+import { BackendError, type Backend } from '../data/backend'
+import { earlierFinds, keepLook, keptLooks, locateFinds, lookFor, toFind, TOPICS, type Find, type Look, type RawFind, type Topic } from '../data/finds'
 import { load, save } from '../lib/device'
 import type { Point } from '../lib/geo'
 import { isOver } from '../lib/visits'
 
 /** Whether the sheet can search: not asked yet, no key, or ready. */
 export type Search = 'unknown' | 'off' | 'on'
+
+/** Looks that were asked for and not heard back from, so closing the app in the middle does not waste one. */
+interface Asked {
+  topic: Topic
+  area: string
+  at: number
+}
+const asked = () => load<Asked[]>('looking', []).filter((a) => Date.now() - a.at < 5 * 3_600_000)
 
 /** What is trending, one topic at a time: kept on the phone, and only looked up when asked, because each look costs money. */
 export function useTrending(backend: Backend, near: Point | null, open: boolean, onDone: (topic: Topic, count: number) => void) {
@@ -36,28 +44,41 @@ export function useTrending(backend: Backend, near: Point | null, open: boolean,
     save('trends', s)
   }
 
-  const look = useCallback(async (topic: Topic, area: string, again: boolean) => {
+  const look = useCallback(async (topic: Topic, area: string, again: boolean | 'resume') => {
     setBusy((b) => [...b, topic])
+    if (again !== 'resume') save('looking', [...asked().filter((a) => a.topic !== topic), { topic, area, at: Date.now() }])
+    let heard = true
     setProblem((p) => ({ ...p, [topic]: undefined }))
     try {
       const got = await lookFor(backend, topic, area, again)
       if (got === 'off') return note('off')
+      if (got === 'none') return
       const placed = { ...got, places: await locateFinds(got.places, backend, at.current) }
       keepLook(placed)
       setLooks(keptLooks())
       onDone(topic, placed.places.length)
     } catch (e) {
+      heard = !(e instanceof BackendError && e.code === 'offline')
       setProblem((p) => ({ ...p, [topic]: e instanceof Error ? e.message : 'That did not work.' }))
     } finally {
+      if (heard) save('looking', asked().filter((a) => a.topic !== topic))
       setBusy((b) => b.filter((t) => t !== topic))
     }
   }, [backend, onDone])
+  // The app was closed while the sheet was still looking. Asking how that went is free.
+  useEffect(() => {
+    if (backend.trending) for (const a of asked()) void look(a.topic, a.area, 'resume')
+  }, [backend])
 
   const shelf = useMemo(() => {
     const out = {} as Record<Topic, { look: Look | undefined; mine: boolean; finds: Find[] }>
     for (const t of TOPICS) {
-      const look = looks[t] ?? starter.find((l) => l.topic === t)
-      out[t] = { look, mine: Boolean(looks[t]), finds: (look?.places ?? []).filter((p) => !isOver(p.until ?? '')).map((p) => toFind(p, t)) }
+      const first = starter.find((l) => l.topic === t)
+      const mine = looks[t]
+      const look = mine ?? first
+      const before = mine ? earlierFinds(mine, [{ ...mine, places: [] }, first]) : []
+      const on = (p: RawFind) => !isOver(p.until ?? '')
+      out[t] = { look, mine: Boolean(mine), finds: [...(look?.places ?? []).filter(on).map((p) => toFind(p, t)), ...before.filter(on).map((p) => toFind(p, t, true))] }
     }
     return out
   }, [looks, starter])

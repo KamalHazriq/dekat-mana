@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { findIn, pageOf, readDirectory } from '../src/data/directory'
 import { formatDrive } from '../src/data/routes'
 import { distance, type Point } from '../src/lib/geo'
+import { ideasAt, withSearch } from '../src/lib/searches'
 import { directionsUrl } from '../src/lib/maps'
 import { hasLocation, parseSheet, type Place } from '../src/lib/places'
 
@@ -20,6 +21,11 @@ describe('the directory shipped with the app', () => {
       expect(c.lng).toBeGreaterThan(101.2)
       expect(c.lng).toBeLessThan(102)
     }
+  })
+  it('has an answer for everything the search box suggests, at any hour', () => {
+    for (const words of new Set(Array.from({ length: 24 }, (_, h) => ideasAt(h)).flat())) expect(findIn(real, words, { lat: 3.0733, lng: 101.6067 }, 6, true).length, words).toBeGreaterThanOrEqual(4)
+    expect(withSearch(['Ramen', 'kopi', 'satay'], 'KOPI')).toEqual(['KOPI', 'Ramen', 'satay'])
+    expect(withSearch(['a1', 'b2', 'c3'], 'new')).toEqual(['new', 'a1', 'b2'])
   })
   it('finds a place from the start of its words, nearest and closest-named first', () => {
     const got = findIn(real, 'village pa', { lat: 3.0733, lng: 101.6067 })

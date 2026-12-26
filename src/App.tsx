@@ -9,6 +9,7 @@ import { Elsewhere } from './components/Elsewhere'
 import { FindPanel } from './components/FindPanel'
 import { Grabber, hiddenBelow, Panel, usePanel } from './components/Panel'
 import { RateRun } from './components/RateRun'
+import { SearchIdeas } from './components/SearchIdeas'
 import { Tabs, type Tab } from './components/Tabs'
 import { PlanSheet, VisitSheet } from './components/VisitSheet'
 import { ConnectForm } from './components/ConnectForm'
@@ -17,7 +18,7 @@ import { AddSheet, hasDraft } from './components/PlaceForm'
 import { PlacePanel } from './components/PlacePanel'
 import { ShareSheet } from './components/ShareSheet'
 import { ImportButton, SettingsSheet } from './components/SettingsSheet'
-import { Button, RoundButton, Sheet } from './components/ui'
+import { Band, Button, RoundButton, Sheet } from './components/ui'
 import type { Backend, NewRow, Op, Patch } from './data/backend'
 import type { Connection } from './data/bridge'
 import { isFind, rowOf, TOPICS, type Find, type Topic } from './data/finds'
@@ -33,6 +34,7 @@ import { BANDS, bandOf, distance, formatDistance, type Point } from './lib/geo'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
+import { keepSearch } from './lib/searches'
 import { byMonth, byStars, dayKey, sayDay, taste } from './lib/visits'
 
 const MapView = lazy(() => import('./map/MapView'))
@@ -109,6 +111,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const [visiting, setVisiting] = useState<string | null>(null)
   /** Whether that is one more visit to a place already in the diary. */
   const [again, setAgain] = useState(false)
+  /** The search box was tapped and nothing is typed yet. */
+  const [asking, setAsking] = useState(false)
   /** A place that is not on the list, which they say they have been to. */
   const [told, setTold] = useState<Find | null>(null)
   const toldId = useRef('')
@@ -253,6 +257,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const openId = useCallback((id: string) => {
     if (document.activeElement !== document.body) opener.current ??= document.activeElement
     input.current?.blur()
+    setAsking(false)
     setPickedId((old) => {
       if (old === null) {
         try {
@@ -289,6 +294,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function show(t: Tab) {
     if (picked) closePlace()
     setQuery('')
+    setAsking(false)
     // The same tab again goes back to the top, as it does everywhere else.
     if (t === tab && !searching) list.go('half')
     else {
@@ -340,7 +346,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   })
   const noMap = !map
 
-  const tags = Object.fromEntries(
+  // Somewhere they have been is worth its stars. Everywhere else it is how long it takes.
+  const diaryMap = tab === 'been' && !searching
+  const tags = diaryMap ? Object.fromEntries(shown.filter((p) => p.stars).sort((a, b) => b.stars - a.stars).map((p) => [p.ids[0], `★ ${p.stars}`])) : Object.fromEntries(
     near.slice(0, TAGS).map(({ place, metres }) => {
       const { figure, unit } = priceOf(away(place, metres))
       return [place.ids[0], figure ? (unit.startsWith('min') || unit === 'drive' ? figure : `${figure} ${unit}`) : 'Here']
@@ -380,6 +388,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               dark={dark}
               places={onMap}
               tags={mapTags}
+              wide={diaryMap}
               me={origin}
               rough={rough}
               heading={compass.on ? compass.heading : null}
@@ -407,6 +416,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             autoComplete="off"
             onFocus={() => {
               if (picked) closePlace()
+              setAsking(true)
               list.go('full')
             }}
             onChange={(e) => setQuery(e.target.value)}
@@ -414,7 +424,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
           />
           {searching && (
-            <button type="button" aria-label="Clear the search" onClick={() => { setQuery(''); list.go('half') }} className="grid size-12 place-items-center rounded-full text-muted">
+            <button type="button" aria-label="Clear the search" onClick={() => { setQuery(''); setAsking(false); list.go('half') }} className="grid size-12 place-items-center rounded-full text-muted">
               <X className="size-5" />
             </button>
           )}
@@ -435,16 +445,16 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         )}
       >
         <header className="board-head on-board sticky top-0 z-10 rounded-t-sheet bg-board text-white">
-          <Grabber onClick={() => list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half')} />
+          <Grabber onClick={() => { setAsking(false); list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half') }} />
           <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 beside:pt-4">
             {/* With very large text the button goes under the name instead of squeezing it. */}
             <h1 className="min-w-0 flex-1 basis-36">
               <button type="button" onClick={() => (searching ? input.current?.focus() : tab === 'been' ? list.go('half') : setForm('area'))} className="block w-full py-0.5 text-left active:opacity-70">
                 <span className="line-clamp-2 text-[1.4375rem] leading-[1.1] font-extrabold text-balance">
-                  {searching ? (shown.length ? `${shown.length} on your list` : 'Nothing on your list') : head}
+                  {searching ? (shown.length ? `${shown.length} on your list` : extra.length ? `${extra.length} ${extra.length === 1 ? 'place' : 'places'} to save` : 'Nothing on your list') : head}
                   {!searching && tab !== 'been' && <ChevronDown className="ml-0.5 inline-block size-5 align-[-0.1em]" strokeWidth={3} aria-hidden="true" />}
                 </span>
-                <span className="line-clamp-2 text-[1rem] leading-snug text-board-soft">{searching ? `for “${query.trim()}”` : whereDetail()}</span>
+                <span className="line-clamp-2 text-[1rem] leading-snug text-board-soft">{searching ? `for “${query.trim()}”${shown.length || !extra.length ? '' : ', none on your list yet'}` : whereDetail()}</span>
               </button>
             </h1>
             {headButton()}
@@ -453,6 +463,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         </header>
 
         <div className="pb-6">
+          {asking && !searching && <SearchIdeas onPick={(words) => { setQuery(words); input.current?.blur() }} />}
           {searching ? results() : tab === 'new' ? discover() : tab === 'been' ? diary() : nearby()}
         </div>
       </Panel>
@@ -610,7 +621,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onConnect={() => setForm('connect')}
           onShare={() => setForm('share')}
           onPhone={onPhone}
-          onDisconnect={onDisconnect}
+          onDisconnect={() => { save('searches', null); onDisconnect() }}
           search={trend.search}
           onClose={closeForm}
         />
@@ -666,6 +677,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (tab === 'new') {
       const { look, mine } = trend.shelf[topic]
       const n = `${newFinds.length} ${NOUN[topic][newFinds.length === 1 ? 0 : 1]}`
+      const fresh = newFinds.filter((f) => !f.before).length
+      if (fresh < newFinds.length) return `${fresh} new, ${newFinds.length - fresh} from before`
       return look && newFinds.length ? (mine ? n : `${n}, found ${sayDay(dayKey(new Date(look.at)))}`) : ''
     }
     if (area) return gps ? 'Tap to go back to your location' : 'Tap to change'
@@ -739,13 +752,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         {near.length > 0 && groups()}
         {near.length > count && <More onSeen={() => setCount((c) => c + PAGE)} />}
         {near.length <= count && noPin()}
-        <Elsewhere query={query} alone={!shown.length} places={snap.places} backend={backend} near={origin} awayOf={awayOf} onFound={setExtra} onOpen={(f) => openPlace(f)} onSave={saveFind} />
+        <Elsewhere query={query} alone={!shown.length} places={snap.places} backend={backend} near={origin} awayOf={awayOf} onFound={setExtra} onOpen={(f) => { keepSearch(query); openPlace(f) }} onSave={(f) => { keepSearch(query); saveFind(f) }} />
       </>
     )
   }
 
   function shownFinds(): Find[] {
-    return [...near.map((n) => n.place), ...loose].filter(isFind)
+    const all = [...near.map((n) => n.place), ...loose].filter(isFind)
+    return [...all.filter((f) => !f.before), ...all.filter((f) => f.before)]
   }
 
   function discover() {
@@ -947,14 +961,6 @@ function Visit({ place, again, onDone, onPatch, onSay }: { place: Place; again: 
       onNever={() => onPatch(place, { visited: false, visited_at: '', rating: '', ...(place.earlier.length ? { earlier_visits: '' } : {}) }, 'Back on your wishlist', { visited: true, visited_at: place.visitedAt, rating: place.stars || '', ...(place.earlier.length ? { earlier_visits: place.earlier.join(', ') } : {}) })}
       onClose={onDone}
     />
-  )
-}
-
-function Band({ label, count }: { label: string; count: number }) {
-  return (
-    <h2 className="flex items-baseline justify-between px-5 pt-3 pb-0 text-[1.0625rem] leading-tight font-extrabold">
-      {label} <span className="tnum text-[0.9375rem] font-normal text-muted">{count}</span>
-    </h2>
   )
 }
 

@@ -16,8 +16,10 @@ setWorkerUrl(workerUrl)
 export interface MapProps {
   dark: boolean
   places: Place[]
-  /** What the tag of a place says, for the few that get one: its minutes, as in the list. */
+  /** What the tag of a place says, for those that get one: its minutes as in the list, or their own stars. The first ones win where there is no room. */
   tags: Record<string, string>
+  /** Shows all the places at once, not only the nearest few. */
+  wide: boolean
   /** Where distances are measured from. */
   me: (Point & { accuracy: number }) | null
   /** An old position, or an area chosen by hand. */
@@ -58,12 +60,12 @@ async function drawTag(fill: string, ring: string): Promise<ImageData> {
 const px = (...n: number[]) => n.map((x) => x * RATIO)
 const FIT = { pixelRatio: RATIO, stretchX: [px(10, 14), px(26, 30)] as [number, number][], stretchY: [px(12, 18)] as [number, number][], content: px(8, 5, 32, 25) as [number, number, number, number] }
 
-const features = (places: Place[], tags: Record<string, string> = {}) => ({
+const features = (places: Place[], tags: Record<string, string> = {}, rank = Object.keys(tags)) => ({
   type: 'FeatureCollection' as const,
-  features: places.filter(hasLocation).map((p, i) => ({
+  features: places.filter(hasLocation).map((p) => ({
     type: 'Feature' as const,
     geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
-    properties: { id: p.ids[0], name: p.name.length > 44 ? `${p.name.slice(0, 42).trimEnd()}…` : p.name, sort: sortOf(p), been: p.visited, tag: tags[p.ids[0]] ?? '', order: i },
+    properties: { id: p.ids[0], name: p.name.length > 44 ? `${p.name.slice(0, 42).trimEnd()}…` : p.name, sort: sortOf(p), been: p.visited, tag: tags[p.ids[0]] ?? '', order: (rank.indexOf(p.ids[0]) + 1000) % 1000 },
   })),
 })
 
@@ -148,7 +150,7 @@ export default function MapView(props: MapProps) {
         },
         paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': 1.8 },
       })
-      // Where tags would run into each other the nearest keeps its own, and the other place is still a dot.
+      // Where tags would run into each other the first one given keeps its own, and the other place is still a dot.
       const tagLayout = {
         'icon-text-fit': 'both',
         'text-font': BOLD_FONT, 'text-offset': [0, -1.62], 'icon-text-fit-padding': [0, 1, 0, 1],
@@ -253,9 +255,9 @@ export default function MapView(props: MapProps) {
     if (framed.current === jump) return
     const first = framed.current === '' || framed.current === 'all'
     framed.current = jump
-    const near = places.filter(hasLocation).sort((a, b) => distance(me, a) - distance(me, b)).slice(0, 3)
+    const near = places.filter(hasLocation).sort((a, b) => distance(me, a) - distance(me, b)).slice(0, props.wide ? undefined : 3)
     const b = new LngLatBounds([me.lng, me.lat], [me.lng, me.lat])
-    for (const p of near) if (distance(me, p) < 15_000) b.extend([p.lng, p.lat])
+    for (const p of near) if (distance(me, p) < (props.wide ? 60_000 : 15_000)) b.extend([p.lng, p.lat])
     m.fitBounds(b, { padding: pad(m, latest.current.covered(), 34, 62), maxZoom: 15.2, duration: first ? 0 : 700 })
   }, [props.frame, props.me, props.places, props.picked])
 
