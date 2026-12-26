@@ -1,5 +1,6 @@
 import type { Point } from '../lib/geo'
 import type { Category, Cell } from '../lib/places'
+import type { Reply, Topic } from './finds'
 
 /** Sheet columns, by heading, for a new place. */
 export interface NewRow {
@@ -22,6 +23,8 @@ export interface NewRow {
   price_raw?: string
   primary_type?: string
   rating?: number | ''
+  review?: string
+  plan_at?: string
 }
 
 export type Patch = Partial<{
@@ -35,6 +38,8 @@ export type Patch = Partial<{
   hidden: boolean
   visited: boolean
   visited_at: string
+  review: string
+  plan_at: string
   lat: number | ''
   lng: number | ''
   address: string
@@ -116,6 +121,8 @@ export interface Backend {
   lookup?(query: string, near: Point | null): Promise<Candidate[]>
   tiktok?(url: string): Promise<TikTokInfo>
   expandMapsLink?(url: string): Promise<string>
+  /** What people are talking about near an area. `peek` only asks whether an answer is ready. */
+  trending?(topic: Topic, area: string, how: { again?: boolean; peek?: boolean }): Promise<Reply>
 }
 
 /** `retry` means the change was not refused, only undelivered, so it is kept and sent again. */

@@ -4,8 +4,10 @@ import vm from 'node:vm'
 type V = string | number | boolean | Date
 
 /** Just enough of Google Apps Script to run Code.gs. It checks behaviour, not Google itself. */
-export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<string, V[][]>; web?: Record<string, FakePage>; geo?: unknown } = {}) {
+export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<string, V[][]>; web?: Record<string, FakePage>; geo?: unknown; claude?: (body: any, headers: Record<string, string>) => FakePage } = {}) {
   const props = new Map<string, string>()
+  const mine = new Map<string, string>()
+  const cache = new Map<string, string>()
   const fetched: string[] = []
   const formulas: string[] = []
   const store = (v: V): V => (typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v)
@@ -56,10 +58,28 @@ export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<stri
         },
         deleteProperty: (k: string) => props.delete(k),
       }),
+      getUserProperties: () => ({
+        getProperty: (k: string) => mine.get(k) ?? null,
+        setProperty: (k: string, v: string) => void mine.set(k, v),
+        deleteProperty: (k: string) => mine.delete(k),
+      }),
+    },
+    CacheService: {
+      getScriptCache: () => ({
+        get: (k: string) => cache.get(k) ?? null,
+        put: (k: string, v: string) => {
+          // Google's limits for the name and the value.
+          if (k.length > 250 || v.length > 100 * 1024) throw new Error('Argument too large')
+          cache.set(k, v)
+        },
+        remove: (k: string) => void cache.delete(k),
+        removeAll: (ks: string[]) => ks.forEach((k) => cache.delete(k)),
+      }),
     },
     Utilities: {
       getUuid: () => crypto.randomUUID(),
       formatDate: (d: Date) => d.toISOString().slice(0, 10),
+      sleep() {},
     },
     Session: { getScriptTimeZone: () => 'Asia/Kuala_Lumpur' },
     SpreadsheetApp: {
@@ -78,9 +98,9 @@ export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<stri
       createTextOutput: (t: string) => ({ setMimeType: () => t }),
     },
     UrlFetchApp: {
-      fetch: (url: string) => {
+      fetch: (url: string, how: { payload?: string; headers?: Record<string, string> } = {}) => {
         fetched.push(url)
-        const page = opts.web?.[url] ?? { code: 404, body: '' }
+        const page = url === 'https://api.anthropic.com/v1/messages' && opts.claude ? opts.claude(JSON.parse(how.payload!), how.headers!) : (opts.web?.[url] ?? { code: 404, body: '' })
         return {
           getResponseCode: () => page.code,
           getHeaders: () => (page.to ? { Location: page.to } : {}),
@@ -108,6 +128,8 @@ export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<stri
     formulas,
     copied,
     props,
+    mine,
+    cache,
     raw,
     call: (action: string, args: object = {}, k: unknown = key) => raw(JSON.stringify({ ...args, action, key: k })),
   }

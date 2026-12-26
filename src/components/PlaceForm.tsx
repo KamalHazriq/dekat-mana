@@ -1,4 +1,4 @@
-import { ClipboardPaste, Star, Trash2 } from 'lucide-react'
+import { ClipboardPaste, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { fillFromTikTok } from '../data/autofill'
 import type { Backend, Candidate, NewRow, Patch } from '../data/backend'
@@ -402,17 +402,5 @@ export function EditSheet({ place, onSave, onRemove, onClose }: {
         </div>
       </div>
     </Sheet>
-  )
-}
-
-export function Stars({ value, onChange }: { value: number; onChange: (n: number) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Your rating" className="-ml-2 flex">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`} onClick={() => onChange(value === n ? 0 : n)} className="grid size-11 place-items-center active:scale-90 motion-safe:transition-transform">
-          <Star className={`size-7 ${n <= value ? 'fill-star text-star' : 'text-muted'}`} aria-hidden="true" />
-        </button>
-      ))}
-    </div>
   )
 }

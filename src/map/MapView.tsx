@@ -256,7 +256,7 @@ export default function MapView(props: MapProps) {
     const near = places.filter(hasLocation).sort((a, b) => distance(me, a) - distance(me, b)).slice(0, 3)
     const b = new LngLatBounds([me.lng, me.lat], [me.lng, me.lat])
     for (const p of near) if (distance(me, p) < 15_000) b.extend([p.lng, p.lat])
-    m.fitBounds(b, { padding: pad(m, latest.current.covered(), 34, 40), maxZoom: 15.2, duration: first ? 0 : 700 })
+    m.fitBounds(b, { padding: pad(m, latest.current.covered(), 34, 62), maxZoom: 15.2, duration: first ? 0 : 700 })
   }, [props.frame, props.me, props.places, props.picked])
 
   // A chosen place is framed together with the way there.

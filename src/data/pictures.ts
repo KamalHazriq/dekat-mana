@@ -92,6 +92,12 @@ export async function dropPicture(id: string) {
   changed()
 }
 
+/** A find that is saved keeps the picture it was found with. */
+export async function copyPicture(from: string, to: string) {
+  const got = await table<Stored>('readonly', (s) => s.get(from)).catch(() => undefined)
+  if (got) await putPictures([{ ...got, id: to }])
+}
+
 /** Photos from the camera are far larger than a phone screen, so a smaller copy is kept. */
 export async function ownPhoto(id: string, file: File) {
   const img = await createImageBitmap(file, { imageOrientation: 'from-image' })

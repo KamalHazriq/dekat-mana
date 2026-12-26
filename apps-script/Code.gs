@@ -15,15 +15,16 @@ var TAB = 'places (1)';
 /** The only columns the app may change. */
 var EDITABLE = ['name', 'category', 'cuisine', 'price_raw', 'visited', 'visited_at', 'rating', 'lat', 'lng', 'address',
   'geo_confidence', 'google_name', 'place_id', 'google_rating', 'google_reviews', 'primary_type', 'area', 'city',
-  'notes', 'source_link', 'hidden'];
+  'notes', 'source_link', 'hidden', 'review', 'plan_at'];
 
 /** Columns the app adds to its table when they are first needed. */
-var ADDABLE = ['hidden'];
+var ADDABLE = ['hidden', 'review', 'plan_at'];
 
 /**
  * The tabs you type into yourself. Columns are found by heading, so they can be
  * moved. A place added in the app is written here too, a tick under Done works
- * both ways, and a name you type here is offered to the app.
+ * both ways, and a name you type here is offered to the app. A date beside a tick
+ * is the day you went. Without a tick it is the day you plan to go.
  */
 var OWN_TABS = [
   { tab: 'Foodies', kinds: ['food', 'cafe'],
@@ -31,7 +32,7 @@ var OWN_TABS = [
   { tab: 'Activities', kinds: ['activity', 'travel'],
     cols: { no: 'no', name: 'activity name', area: 'area / location', price: 'est. price (rm)', what: 'category / notes', done: 'done', link: 'booking / link', date: 'date' } },
   { tab: 'Date Ideas', kinds: ['date'],
-    cols: { no: 'no', name: 'date experience', area: 'area / location', price: 'est. price (rm)', what: 'vibe / category', done: 'done', stars: 'rating' } },
+    cols: { no: 'no', name: 'date experience', area: 'area / location', price: 'est. price (rm)', what: 'vibe / category', done: 'done', stars: 'rating', date: 'date planned' } },
 ];
 
 var MAX_TEXT = 1000;
@@ -52,6 +53,7 @@ function setup() {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Dekat')
     .addItem('Connect a phone', 'connectPhone')
+    .addItem('Find trending places', 'turnOnTrending')
     .addItem('Disconnect every phone', 'resetKey')
     .addToUi();
 }
@@ -139,6 +141,7 @@ var ACTIONS = {
   lookup: function (req) { return lookup_(String(req.query || ''), req.near); },
   tiktok: function (req) { return tiktok_(String(req.url || '')); },
   mapslink: function (req) { return expandMaps_(String(req.url || '')); },
+  trending: function (req) { return trending_(req); },
 };
 
 function reply_(body) {
@@ -255,12 +258,19 @@ function safe_(v) {
   return /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
 }
 
+function addColumns_(s, row) {
+  ADDABLE.forEach(function (name) {
+    if (name in row && !columns_(s)[name]) s.getRange(1, s.getLastColumn() + 1).setValue(name);
+  });
+}
+
 function add_(row, from) {
   var id = String(row.id || '');
   if (!/^[a-z]{2}-[0-9a-f]{8}$/.test(id) || !String(row.name || '').trim()) {
     fail_('bad_request', 'A new place needs an id and a name.');
   }
   var s = sheet_();
+  addColumns_(s, row);
   var cols = columns_(s);
   // The phone resends when a reply is lost. The same id again means it already worked.
   if (rowsById_(s, cols.id)[id]) return { id: id, already: true };
@@ -290,9 +300,7 @@ function update_(ids, patch) {
     if (EDITABLE.indexOf(name) < 0) fail_('bad_request', 'The app may not change "' + name + '".');
   });
   var s = sheet_();
-  ADDABLE.forEach(function (name) {
-    if (name in patch && !columns_(s)[name]) s.getRange(1, s.getLastColumn() + 1).setValue(name);
-  });
+  addColumns_(s, patch);
   var cols = columns_(s);
   var rows = rowsById_(s, cols.id);
   var found = ids.map(function (id) { return rows[String(id)]; }).filter(Boolean);
@@ -439,6 +447,10 @@ function placesOf_(rows) {
 /** The app's table with your own tabs laid over it, and the names in your tabs it does not have yet. */
 function sync_() {
   var rows = readAll_();
+  // Shown to the phone even before the table has this column of its own.
+  if (rows[0].map(function (h) { return String(h).trim().toLowerCase(); }).indexOf('plan_at') < 0) {
+    rows.forEach(function (r, i) { r.push(i ? '' : 'plan_at'); });
+  }
   var places = placesOf_(rows);
   var at = function (name) { return places.head.indexOf(name); };
   var byId = {};
@@ -467,6 +479,8 @@ function sync_() {
       });
       var stars = (o.item.stars.match(/★/g) || []).length || parseInt(o.item.stars, 10) || 0;
       if (at('rating') >= 0 && stars > 0 && stars <= 5) row[at('rating')] = stars;
+      var day = isDay_(o.item.date) ? at(o.item.done ? 'visited_at' : 'plan_at') : -1;
+      if (day >= 0) row[day] = o.item.date;
     });
   });
   if (at('visited') >= 0) Object.keys(done).forEach(function (id) { byId[id][at('visited')] = done[id]; });
@@ -488,6 +502,10 @@ function ownRowsOf_(ids) {
   return out;
 }
 
+function isDay_(text) {
+  return /^\d{4}-\d{1,2}-\d{1,2}$|^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}$/.test(text);
+}
+
 function stars_(n) {
   n = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
   return n ? '★★★★★☆☆☆☆☆'.slice(5 - n, 10 - n) : '';
@@ -499,10 +517,14 @@ function changeOwn_(o, patch) {
   var set = function (k, v) {
     if (at[k] !== undefined) o.opened.sheet.getRange(o.item.row, at[k] + 1).setValue(safe_(v));
   };
-  if ('visited' in patch) {
-    set('done', patch.visited === true);
-    if (patch.visited === true && patch.visited_at && !o.item.date) set('date', patch.visited_at);
-  }
+  if ('visited' in patch) set('done', patch.visited === true);
+  // One date column does for both: the day you went, or until then the day you plan to go.
+  var been = 'visited' in patch ? patch.visited === true : o.item.done;
+  var day = been ? patch.visited_at : patch.plan_at;
+  // A link pasted into the date column is left where it is.
+  if (o.item.date && !isDay_(o.item.date)) day = undefined;
+  if (day !== undefined && day !== o.item.date) set('date', day);
+  else if ('visited' in patch && !been && o.item.done && isDay_(o.item.date)) set('date', '');
   if ('rating' in patch) set('stars', stars_(patch.rating));
   if ('source_link' in patch && patch.source_link && !o.item.link) set('link', patch.source_link);
   if ('price_raw' in patch && patch.price_raw && patch.price_raw !== o.item.price) set('price', patch.price_raw);
@@ -536,6 +558,7 @@ function writeOwn_(row) {
   set('price', row.price_raw);
   set('link', row.source_link);
   set('done', row.visited === true);
+  set('date', row.visited === true ? row.visited_at : row.plan_at);
 }
 
 /** Empties the row the app wrote. The row itself stays, so nothing below it moves. */
@@ -706,4 +729,208 @@ function subtitles_(infos) {
 /** Turns a short Google Maps share link into the full one, which holds the coordinates. */
 function expandMaps_(url) {
   return { url: follow_(url, GOOGLE_MAPS).url };
+}
+
+// ---------------------------------------------------------------- what is trending
+
+/**
+ * Claude Haiku searches the web for places people are talking about. It uses your own
+ * key from the Claude Console, kept in your private properties: other people who can
+ * edit the sheet cannot read it. The only things sent are the topic, the name of the
+ * area and today's date. Your list is not.
+ */
+var CLAUDE = 'https://api.anthropic.com/v1/';
+var MODEL = 'claude-haiku-5-5';
+/** Searches cost a cent each, so both of these limit what a day can cost. */
+var SEARCHES = 5;
+var LOOKS_A_DAY = 20;
+
+var TOPICS = {
+  food: 'restaurants, stalls and other places to eat a meal (not cafes)',
+  cafe: 'cafes, bakeries, coffee and dessert places',
+  activity: 'things to do: attractions, exhibitions, pop-ups, sports, workshops, nature and markets',
+  date: 'places for two people to go on a date: something to do together, a view, or a special meal',
+};
+
+function turnOnTrending() {
+  var ui = SpreadsheetApp.getUi();
+  var mine = PropertiesService.getUserProperties();
+  var asked = ui.prompt('Find trending places', (mine.getProperty('CLAUDE_KEY') ? 'This is on. Paste a new key to replace yours, or type OFF to turn it off.' :
+    'Claude Haiku can search the web for places people are talking about near you.\n\nIt needs your own key from platform.claude.com, under API keys. ' +
+    'Each look costs you about 5 cents (US), and there are at most ' + LOOKS_A_DAY + ' a day.') + '\n\nKey:', ui.ButtonSet.OK_CANCEL);
+  if (asked.getSelectedButton() !== ui.Button.OK) return;
+  var key = asked.getResponseText().trim();
+  if (/^off$/i.test(key)) {
+    mine.deleteProperty('CLAUDE_KEY');
+    ui.alert('Turned off', 'The key is deleted from this sheet. You can also delete it at platform.claude.com.', ui.ButtonSet.OK);
+    return;
+  }
+  // Asking about the model is free, and shows whether the key works.
+  var res = /^sk-ant-[\w-]{20,}$/.test(key) && UrlFetchApp.fetch(CLAUDE + 'models/' + MODEL, { headers: claudeHeaders_(key), muteHttpExceptions: true });
+  if (!res || res.getResponseCode() !== 200) {
+    ui.alert('That key did not work', 'Copy the whole key again. It starts with sk-ant-.', ui.ButtonSet.OK);
+    return;
+  }
+  mine.setProperty('CLAUDE_KEY', key);
+  ui.alert('It is on', 'In the app, open Discover and tap “See what’s trending”.', ui.ButtonSet.OK);
+}
+
+function claudeHeaders_(key) {
+  return { 'x-api-key': key, 'anthropic-version': '2026-10-21' };
+}
+
+/**
+ * A look takes up to a few minutes, and a phone may lose the connection while it
+ * waits. So the answer is also kept here for six hours, and the phone can ask for it
+ * again with `peek`, which never starts a new look.
+ */
+function trending_(req) {
+  var topic = String(req.topic || '');
+  var area = String(req.area || '').replace(/[^\p{L}\p{N} ,.'()\/-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if (!Object.prototype.hasOwnProperty.call(TOPICS, topic) || !area) fail_('bad_request', 'Unknown topic or area.');
+  var key = PropertiesService.getUserProperties().getProperty('CLAUDE_KEY');
+  if (!key) return { state: 'off' };
+  var cache = CacheService.getScriptCache();
+  var id = topic + ':' + plain_(area);
+  if (cache.get('BUSY:' + id)) return { state: 'busy' };
+  var kept = req.again ? null : cache.get('DONE:' + id);
+  if (kept) return JSON.parse(kept);
+  if (req.peek) {
+    var why = cache.get('WHY:' + id);
+    if (why) fail_('no_trends', why);
+    return { state: 'none' };
+  }
+  countLook_();
+  cache.removeAll(['DONE:' + id, 'WHY:' + id]);
+  cache.put('BUSY:' + id, '1', 330);
+  try {
+    var out = look_(topic, area, key);
+    cache.put('DONE:' + id, JSON.stringify(out), 21600);
+    return out;
+  } catch (err) {
+    var word = err && err.code === 'no_trends' ? err.message : 'Claude did not answer. Try again in a moment.';
+    cache.put('WHY:' + id, word, 600);
+    fail_('no_trends', word);
+  } finally {
+    cache.remove('BUSY:' + id);
+  }
+}
+
+function countLook_() {
+  var props = PropertiesService.getScriptProperties();
+  var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var was = String(props.getProperty('LOOKS') || '').split(' ');
+  var n = was[0] === today ? Number(was[1]) || 0 : 0;
+  if (n >= LOOKS_A_DAY) fail_('no_trends', 'That was ' + LOOKS_A_DAY + ' looks today, which is the most in a day. It works again tomorrow.');
+  props.setProperty('LOOKS', today + ' ' + (n + 1));
+}
+
+function look_(topic, area, key) {
+  var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  var text = { type: 'string' };
+  var fields = { name: text, area: text, city: text, what: text, why: text, get: text, price: text, until: text, source: text };
+  var body = {
+    model: MODEL,
+    max_tokens: 16000,
+    output_config: {
+      effort: 'medium',
+      format: {
+        type: 'json_schema',
+        schema: {
+          type: 'object', additionalProperties: false, required: ['places'],
+          properties: { places: { type: 'array', items: { type: 'object', additionalProperties: false, required: Object.keys(fields), properties: fields } } },
+        },
+      },
+    },
+    tools: [{
+      type: 'web_search_20260318', name: 'web_search', max_uses: SEARCHES, allowed_callers: ['direct'],
+      user_location: { type: 'approximate', country: 'MY', timezone: 'Asia/Kuala_Lumpur' },
+    }],
+    system: 'You research places to go in Malaysia for a personal wishlist app. The person reads your answer on a phone and decides where to go this week, so every place must be real, open to the public now, and one you read about in your search results.',
+    messages: [{
+      role: 'user',
+      content: 'Today is ' + today + '. Find what is trending near ' + area + ', Malaysia, for this topic: ' + TOPICS[topic] + '.\n\n' +
+        'Search the web before you answer, with ' + SEARCHES + ' searches at most. Search in English and in Malay ("viral", "terbaru", "wajib cuba"), and look for new openings, viral posts, food guides and event listings from the last few months. ' +
+        'Prefer places within about 20 km of ' + area + '. Leave out places that have closed and events that are over.\n\n' +
+        'Give 8 to 12 places, the most talked about first. For each one:\n' +
+        '- name: exactly as it is written on its sign or on Google Maps, without the area\n' +
+        '- area: the neighbourhood or mall, and city: the town\n' +
+        '- what: the kind of food or activity in one to three words\n' +
+        '- why: one or two short plain sentences on why people are talking about it now, with the month if you know it\n' +
+        '- get: what to order or do there\n' +
+        '- price: for one person, such as "RM15-30"\n' +
+        '- until: the last day, only if it is temporary\n' +
+        '- source: the full address of the search result you read this in\n' +
+        'Leave a field as an empty string when the pages do not say. Do not guess.',
+    }],
+  };
+  var seen = {};
+  var searches = 0;
+  var said = '';
+  for (var turn = 0; turn < 5; turn++) {
+    var res = claude_(body, key);
+    (res.content || []).forEach(function (b) {
+      if (b.type === 'web_search_tool_result' && Array.isArray(b.content)) {
+        searches++;
+        b.content.forEach(function (r) { if (/^https:\/\//i.test(r.url)) seen[bareUrl_(r.url)] = { url: r.url, title: String(r.title || '') }; });
+      }
+      // With a search in the answer, the last text is the one that holds the places.
+      if (b.type === 'text' && b.text) said = b.text;
+    });
+    if (res.stop_reason !== 'pause_turn') break;
+    body.messages.push({ role: 'assistant', content: res.content });
+  }
+  if (!searches) fail_('no_trends', 'The web search did not work this time. Try again in a moment.');
+  var found = [];
+  try {
+    found = JSON.parse(said).places;
+  } catch (err) {
+    fail_('no_trends', 'Claude’s answer was cut short. Try again.');
+  }
+  var word = function (v, max) { return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : ''; };
+  var places = found.map(function (p) {
+    // Only pages the search really returned are linked to.
+    var from = seen[bareUrl_(String(p.source || ''))];
+    return {
+      name: word(p.name, 120), area: word(p.area, 80), city: word(p.city, 60), what: word(p.what, 40), why: word(p.why, 400), get: word(p.get, 200),
+      price: word(p.price, 40), until: word(p.until, 40), source: from ? from.url : '', title: from ? word(from.title, 140) : '',
+    };
+  }).filter(function (p) { return p.name && p.source; }).slice(0, 12);
+  if (!places.length) fail_('no_trends', 'Nothing trending turned up for ' + area + '. Try a bigger area.');
+  return { state: 'done', topic: topic, area: area, at: Date.now(), places: places };
+}
+
+function bareUrl_(url) {
+  return url.trim().toLowerCase().replace(/^https?:\/\/(www\.)?/, '').replace(/[#?].*$/, '').replace(/\/+$/, '');
+}
+
+function claude_(body, key) {
+  for (var tries = 0; ; tries++) {
+    var res = UrlFetchApp.fetch(CLAUDE + 'messages', {
+      method: 'post', contentType: 'application/json', headers: claudeHeaders_(key), payload: JSON.stringify(body), muteHttpExceptions: true,
+    });
+    var code = res.getResponseCode();
+    var said = {};
+    try { said = JSON.parse(res.getContentText()); } catch (err) { /* not JSON */ }
+    if (code === 200) {
+      if (said.stop_reason === 'refusal') fail_('no_trends', 'Claude would not answer that. Try another topic.');
+      return said;
+    }
+    var why = String((said.error && said.error.message) || '');
+    // Search does not know every country. It still works without one.
+    if (code === 400 && body.tools[0].user_location.country && /user_location|country/i.test(why)) {
+      delete body.tools[0].user_location.country;
+      continue;
+    }
+    if ((code === 429 || code >= 500) && tries < 2) {
+      Utilities.sleep(4000 * (tries + 1));
+      continue;
+    }
+    console.log('Claude answered ' + code + ': ' + why);
+    fail_('no_trends', code === 401 || code === 403 ? 'Claude did not accept your key. In your sheet, choose Dekat, then Find trending places, and paste a new one.'
+      : /credit|billing/i.test(why) ? 'Your Claude Console account is out of credit. Add some at platform.claude.com.'
+      : /web search/i.test(why) ? 'Web search is turned off in your Claude Console. Turn it on under Settings, Capabilities.'
+      : code === 429 || code >= 500 ? 'Claude is busy. Try again in a few minutes.'
+      : 'Claude could not do that search.');
+  }
 }

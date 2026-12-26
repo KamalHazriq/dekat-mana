@@ -1,4 +1,4 @@
-import { Camera, Check, ExternalLink, MapPin, Navigation, Pencil, Play, Trash2, X } from 'lucide-react'
+import { CalendarDays, Camera, Check, ExternalLink, MapPin, Navigation, Pencil, Play, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Backend, Candidate, Patch } from '../data/backend'
 import { googleKey, loadGoogle, refused } from '../data/google'
@@ -9,14 +9,16 @@ import { load } from '../lib/device'
 import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { describe, hasLocation, type Place } from '../lib/places'
+import { sayDay } from '../lib/visits'
 import { LocationFinder } from './LocationFinder'
 import { useSeen } from './Picture'
 import { priceOf, Rating, walks } from './PlaceCard'
-import { EditSheet, Stars } from './PlaceForm'
+import { OwnStars } from './BeenRow'
+import { EditSheet } from './PlaceForm'
 import { Button, LinkButton, RoundButton } from './ui'
 
 export function PlacePanel({
-  place, backend, origin, areaName, here, drive, onPatch, onRemove, onClose, onSay,
+  place, backend, origin, areaName, here, drive, onPatch, onRemove, onVisit, onPlan, onClose, onSay,
 }: {
   place: Place
   backend: Backend
@@ -27,6 +29,9 @@ export function PlacePanel({
   drive: Drive | undefined
   onPatch: (patch: Patch, done: string, undo: Patch | null) => void
   onRemove: () => void
+  /** Opens the form for how it was. */
+  onVisit: () => void
+  onPlan: () => void
   onClose: () => void
   onSay: (text: string) => void
 }) {
@@ -131,6 +136,7 @@ export function PlacePanel({
             <span className="ml-auto max-w-[48%] text-right leading-snug">
               {place.price && <span className="block font-bold">{place.price}</span>}
               <Rating place={place} count />
+              {place.googleRating !== null && <span className="block text-[0.9375rem] text-muted">on Google</span>}
             </span>
           </div>
 
@@ -173,27 +179,24 @@ export function PlacePanel({
           </div>
         )}
 
-        <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <Button
-            aria-pressed={place.visited}
-            className={place.visited ? '!bg-ink !text-bg' : ''}
-            onClick={() =>
-              onPatch(
-                place.visited ? { visited: false, visited_at: '' } : { visited: true, visited_at: new Date().toLocaleDateString('en-CA') },
-                place.visited ? 'Back on your wishlist' : 'Marked as been',
-                { visited: place.visited, visited_at: place.visitedAt },
-              )
-            }
-          >
-            <Check className="size-5" strokeWidth={3} aria-hidden="true" /> {place.visited ? 'Been here' : 'I’ve been'}
-          </Button>
-          <Button onClick={() => setEditing(true)}><Pencil className="size-4.5" aria-hidden="true" /> Edit</Button>
-        </div>
-
-        {place.visited && (
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <span className="font-bold">{place.stars ? 'Your rating' : 'How was it?'}</span>
-            <Stars value={place.stars} onChange={(n) => onPatch({ rating: n || '' }, n ? 'Rating saved' : 'Rating removed', { rating: place.stars || '' })} />
+        {place.visited ? (
+          <button type="button" onClick={onVisit} aria-label="Change your visit" className="mt-4 flex w-full items-center gap-4 rounded-ui bg-panel px-4 py-3 text-left hover:bg-press active:bg-press">
+            <span className="min-w-0 flex-1">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <b>{place.visitedAt ? `You went ${sayDay(place.visitedAt)}` : 'You have been here'}</b>
+                {place.stars > 0 && <OwnStars n={place.stars} className="size-5" />}
+              </span>
+              {place.review && <span className="mt-1 block text-[1.0625rem] leading-snug whitespace-pre-wrap">{place.review}</span>}
+              {!place.stars && <span className="mt-0.5 block font-bold underline decoration-current/35 decoration-2 underline-offset-4">How was it?</span>}
+            </span>
+            <Pencil className="size-4.5 shrink-0 text-muted" aria-hidden="true" />
+          </button>
+        ) : (
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <Button onClick={onVisit}><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I’ve been</Button>
+            <Button onClick={onPlan} className={place.planAt ? '!bg-ink !text-bg' : ''}>
+              <CalendarDays className="size-5 shrink-0" aria-hidden="true" /> {place.planAt ? sayDay(place.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Plan a day'}
+            </Button>
           </div>
         )}
 
@@ -214,6 +217,7 @@ export function PlacePanel({
             </Line>
           )}
           {!photo && <Line icon={<Camera className="size-5" />} onClick={() => file.current?.click()}>Add a photo of your own</Line>}
+          <Line icon={<Pencil className="size-5" />} onClick={() => setEditing(true)}>Edit or remove</Line>
         </ul>
       </div>
       {editing && (
@@ -228,7 +232,7 @@ export function PlacePanel({
   )
 }
 
-const hostOf = (url: string) => {
+export const hostOf = (url: string) => {
   try {
     return new URL(url).hostname.replace(/^www\./, '')
   } catch {
@@ -236,7 +240,7 @@ const hostOf = (url: string) => {
   }
 }
 
-function Line({ icon, children, onClick, href }: { icon: ReactNode; children: ReactNode; onClick?: () => void; href?: string }) {
+export function Line({ icon, children, onClick, href }: { icon: ReactNode; children: ReactNode; onClick?: () => void; href?: string }) {
   const look = 'flex min-h-14 w-full items-center gap-3.5 py-3 text-left hover:opacity-80 active:opacity-60'
   const inside = (
     <>
@@ -280,7 +284,7 @@ function TikTok({ place }: { place: Place }) {
 }
 
 /** Google's own card, drawn by Google. Only when a key has been added in settings. */
-function GoogleCard({ placeId }: { placeId: string }) {
+export function GoogleCard({ placeId }: { placeId: string }) {
   const box = useRef<HTMLDivElement>(null)
   const [trouble, setTrouble] = useState('')
   const on = googleKey() !== ''

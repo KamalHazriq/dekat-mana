@@ -1,0 +1,38 @@
+import { isFind } from '../data/finds'
+import { DOT, sortOf } from '../lib/kinds'
+import { describe, type Place } from '../lib/places'
+import { useSeen } from './Picture'
+import { priceOf, Rating, type Away } from './PlaceCard'
+
+/** One place on a card: the minutes on a signboard in the colour of its kind, then the name and the reason to go. */
+export function DeckCard({ place, away }: { place: Place; away: Away | null }) {
+  const pic = useSeen(place)
+  const price = away && priceOf(away)
+  const photo = pic?.fit === 'photo'
+  const find = isFind(place) ? place : null
+  const words = find ? find.why : place.notes
+  const small = price && price.figure.length > 3
+  return (
+    <article className="flex h-full flex-col overflow-hidden rounded-sheet border border-rule bg-bg [overflow-wrap:anywhere]">
+      <div className={`relative flex min-h-28 flex-1 items-end justify-between gap-3 px-5 pt-5 pb-4 text-on-kind ${DOT[sortOf(place)]}`}>
+        {photo && <img src={pic.src} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" />}
+        {price ? (
+          <p className={`tnum relative flex min-w-0 flex-wrap items-baseline gap-x-2 ${photo ? '-mb-1 -ml-2 rounded-thumb bg-bg px-3 py-2 text-ink' : ''}`}>
+            {price.figure && <b className={`font-extrabold tracking-[-0.03em] ${photo ? 'text-[2.25rem] leading-[0.86]' : small ? 'text-[4.25rem] leading-[0.76]' : 'text-[6.25rem] leading-[0.74]'}`}>{price.figure}</b>}
+            <b className={photo ? 'text-[1.125rem] leading-none' : 'text-[1.5rem] leading-none'}>{price.unit}</b>
+          </p>
+        ) : <p className="relative text-[1.25rem] font-bold">{place.lat === null ? 'No pin yet' : ''}</p>}
+        {pic && !photo && <img src={pic.src} alt="" draggable={false} referrerPolicy="no-referrer" className="size-16 shrink-0 self-start rounded-thumb bg-white object-cover" />}
+      </div>
+      <div className="flex-none px-5 pt-4 pb-5">
+        <h3 className={`line-clamp-2 font-extrabold text-balance ${place.name.length > 26 ? 'text-[1.5rem] leading-[1.1]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h3>
+        <p className="mt-1.5 line-clamp-2 text-muted">
+          {describe(place)} <span className="ml-1.5 text-ink"><Rating place={place} /></span>
+          {place.price && <span className="ml-2 font-bold whitespace-nowrap text-ink">{place.price}</span>}
+        </p>
+        {words && <p className="mt-2.5 line-clamp-3 text-[1.125rem] leading-snug whitespace-pre-line">{words}</p>}
+        {find?.get && <p className="mt-2 line-clamp-2 text-[1.0625rem] leading-snug"><b>Try</b> {find.get}</p>}
+      </div>
+    </article>
+  )
+}
