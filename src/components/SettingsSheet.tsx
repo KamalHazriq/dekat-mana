@@ -103,7 +103,7 @@ export function ImportButton({ main = false, quiet = false, onImport }: { main?:
       <Button look={main ? 'main' : quiet ? 'quiet' : 'plain'} className={quiet ? '' : 'w-full'} disabled={busy} onClick={() => input.current?.click()}>
         {busy ? 'Opening…' : 'Open my list file'}
       </Button>
-      {wrong && <p role="alert" className="text-[0.9375rem] text-warn">{wrong}</p>}
+      {wrong && <p role="alert" className="basis-full text-[0.9375rem] text-warn">{wrong}</p>}
     </>
   )
 }
