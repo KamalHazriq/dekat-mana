@@ -32,6 +32,7 @@ import { ago, load, save } from './lib/device'
 import { BANDS, bandOf, distance, formatDistance, type Point } from './lib/geo'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
+import { endTrip, tripsToAsk } from './lib/trips'
 import { byMonth, dayKey, sayDay } from './lib/visits'
 
 const MapView = lazy(() => import('./map/MapView'))
@@ -104,6 +105,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const [route, setRoute] = useState<{ id: string; route: Route } | null>(null)
   const [times, setTimes] = useState(0)
   /** The place whose visit or plan is being written down. */
+  const [, wakeUp] = useState(0)
   const [visiting, setVisiting] = useState<string | null>(null)
   const [planning, setPlanning] = useState<string | null>(null)
   /** Results of a search that are not on the list. */
@@ -124,6 +126,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   useEffect(() => {
     void store.sync()
     const wake = () => {
+      // A trip may have become old enough to ask about.
+      wakeUp((n) => n + 1)
       const { readAt, waiting } = store.get()
       if (document.visibilityState === 'visible' && (waiting > 0 || Date.now() - (readAt ?? 0) > 60_000)) void store.sync()
     }
@@ -209,14 +213,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const askFor = visible.map((n) => n.place.ids[0]).join()
   useEffect(() => {
     if (!origin || !visible.length || mode === 'preview') return
-    let off = false
-    const t = setTimeout(() => {
-      void fetchDrives(origin, visible.map((n) => n.place)).then(() => off || setTimes((n) => n + 1), () => {})
-    }, 250)
-    return () => {
-      off = true
-      clearTimeout(t)
-    }
+    // The answer counts even if the list has moved on by then: it will not be asked for twice.
+    const t = setTimeout(() => void fetchDrives(origin, visible.map((n) => n.place)).then(() => setTimes((n) => n + 1), () => {}), 250)
+    return () => clearTimeout(t)
   }, [askFor, origin?.lat.toFixed(3), origin?.lng.toFixed(3)])
 
   useEffect(() => {
@@ -238,6 +237,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }, [])
 
   const openId = useCallback((id: string) => {
+    if (document.activeElement !== document.body) opener.current ??= document.activeElement
     input.current?.blur()
     setPickedId((old) => {
       if (old === null) {
@@ -250,6 +250,21 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       return id
     })
   }, [])
+  // Focus goes to the place that opened, and back to where it was, for anyone using keys or a screen reader.
+  const opener = useRef<Element | null>(null)
+  useEffect(() => {
+    if (pickedId === null) {
+      if (document.activeElement === document.body && opener.current?.isConnected) (opener.current as HTMLElement).focus({ preventScroll: true })
+      opener.current = null
+      return
+    }
+    detail.ref.current?.querySelector('h2')?.focus({ preventScroll: true })
+    const press = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) closePlace()
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [pickedId])
   const openPlace = useCallback((p: Place) => openId(p.ids[0]), [openId])
   const closePlace = useCallback(() => {
     if ((history.state as { dekat?: number } | null)?.dekat) history.back()
@@ -303,7 +318,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, drive: origin ? knownDrive(origin, p) : undefined })
   const awayOf = (p: Place): Away | null => (origin && hasLocation(p) ? away(p, distance(origin, p)) : null)
   const minutesOf = (a: Away) => (walks(a.metres, a.rough) ? walkMinutes(a.metres) : a.drive ? Math.round(a.drive.seconds / 60) : Math.round(guessMinutes(a.metres)))
-  const options = (): Option[] => near.flatMap(({ place, metres }) => {
+  const options = (): Option[] => (origin ? nearestFirst(snap.places.filter(PASS.all), origin) : []).flatMap(({ place, metres }) => {
     const a = away(place, metres)
     return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesOf(a) }]
   })
@@ -462,6 +477,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         <DecideSheet
           options={options()}
           kind={filter}
+          onAhead={(places) => { if (origin && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {}) }}
           onOpen={(p) => { closeForm(); openPlace(p) }}
           onPlan={(p) => { closeForm(); setPlanning(p.ids[0]) }}
           onClose={closeForm}
@@ -745,18 +761,23 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** What is planned, and once the day has passed, how it was. */
   function plans() {
     const today = dayKey()
+    // Directions were opened a while ago, so they have probably been.
+    const trips = tripsToAsk().flatMap((t) => {
+      const p = byId(t.id)
+      return p && !p.visited && !(p.planAt && p.planAt < today) ? [{ p, day: dayKey(new Date(t.at)) }] : []
+    }).slice(0, 2)
     const all = snap.places.filter((p) => p.planAt && !p.visited).sort((a, b) => a.planAt.localeCompare(b.planAt))
     const over = all.filter((p) => p.planAt < today).slice(-2)
-    const next = all.filter((p) => p.planAt >= today).slice(0, 3)
-    if (!over.length && !next.length) return null
+    const next = all.filter((p) => p.planAt >= today && !trips.some((t) => t.p === p)).slice(0, 3)
+    if (!over.length && !next.length && !trips.length) return null
     return (
       <section aria-label="Your plans" className="border-b border-rule bg-panel py-1.5">
-        {over.map((p) => (
+        {[...trips, ...over.map((p) => ({ p, day: p.planAt }))].map(({ p, day }) => (
           <div key={p.ids[0]} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2">
-            <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {sayDay(p.planAt)}?</p>
+            <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {sayDay(day)}?</p>
             <span className="flex gap-2">
               <Button className="min-h-11 !bg-ink !text-bg" onClick={() => setVisiting(p.ids[0])}>Yes</Button>
-              <Button className="min-h-11 !bg-press" onClick={() => patch(p, { plan_at: '' }, 'Back on your wishlist', { plan_at: p.planAt })}>No</Button>
+              <Button className="min-h-11 !bg-press" onClick={() => { endTrip(p.ids); if (p.planAt === day) patch(p, { plan_at: '' }, 'Back on your wishlist', { plan_at: p.planAt }); else wakeUp((n) => n + 1) }}>No</Button>
             </span>
           </div>
         ))}
@@ -874,8 +895,9 @@ function Visit({ place, onDone, onPatch, onSay }: { place: Place; onDone: () => 
   return (
     <VisitSheet
       place={place}
+      went={tripsToAsk().filter((t) => place.ids.includes(t.id)).map((t) => dayKey(new Date(t.at)))[0]}
       photo={pic?.own ? pic.src : ''}
-      onSave={(change, undo) => onPatch(place, change, place.visited ? 'Saved' : 'In your diary', undo)}
+      onSave={(change, undo) => { endTrip(place.ids); onPatch(place, change, place.visited ? 'Saved' : 'In your diary', undo) }}
       onPhoto={(f) => void ownPhoto(place.ids[0], f).catch(() => onSay('That photo could not be saved'))}
       onNever={() => onPatch(place, { visited: false, visited_at: '', rating: '' }, 'Back on your wishlist', { visited: true, visited_at: place.visitedAt, rating: place.stars || '' })}
       onClose={onDone}

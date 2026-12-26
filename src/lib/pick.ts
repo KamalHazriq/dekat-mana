@@ -6,6 +6,13 @@ export function shuffled<T>(items: T[], weight: (item: T) => number, random = Ma
     .map((x) => x.item)
 }
 
+/** What people look for at this hour, by the clock of the phone. Everything else keeps its ordinary chance. */
+export function hourly(category: string, hour: number): number {
+  if (category === 'food') return (hour >= 11 && hour < 14) || (hour >= 18 && hour < 22) ? 2.5 : 1
+  if (category === 'cafe') return (hour >= 8 && hour < 11) || (hour >= 14 && hour < 18) ? 2 : 1
+  return 1
+}
+
 /** Close beats far, and a good rating with many reviews behind it beats an unknown one. */
 export function appeal(minutes: number, rating: number | null, reviews: number | null): number {
   const near = 1 / (1 + minutes / 15)

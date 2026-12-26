@@ -15,13 +15,14 @@ interface Directory {
   towns: string[]
 }
 
+const FILE = './places/klang-valley.txt'
 let loading: Promise<Directory> | null = null
 const n36 = (s: string) => parseInt(s, 36)
 /** Base 36 numbers longer than 10 digits do not fit in a plain number. */
 const big36 = (s: string) => [...s].reduce((t, c) => t * 36n + BigInt(parseInt(c, 36)), 0n).toString()
 
 export function loadDirectory(): Promise<Directory> {
-  loading ??= fetch('./places/klang-valley.txt')
+  loading ??= fetch(FILE)
     .then((r) => {
       if (!r.ok) throw new Error(`directory ${r.status}`)
       return r.text()
@@ -66,6 +67,16 @@ export function findIn(d: Directory, query: string, near: Point | null, limit = 
     hits.push({ i, score: (name === whole ? 0 : name.startsWith(whole) ? 6 : 14) + Math.min(away, 60) + (d.rows[i][4] ? 0 : 3) })
   }
   return hits.sort((a, b) => a.score - b.score).slice(0, limit).map((h) => candidate(d, h.i))
+}
+
+/**
+ * Fetches the directory once in a quiet moment, so a search with no signal has something to look in.
+ * The service worker keeps it. Not done on a phone set to save data.
+ */
+export async function keepDirectory() {
+  const link = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
+  if (loading || !navigator.onLine || link?.saveData || !navigator.serviceWorker?.controller || !('caches' in window)) return
+  if (!(await caches.match(FILE))) await fetch(FILE)
 }
 
 export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadDirectory(), query, near)

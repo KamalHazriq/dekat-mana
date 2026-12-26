@@ -35,7 +35,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onPass, onSay, o
         <div className="flex items-start gap-3.5">
           {pic && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
           <div className="min-w-0 flex-1">
-            <h2 className={`font-extrabold text-balance ${find.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{find.name}</h2>
+            <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance ${find.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{find.name}</h2>
             <p className="mt-1.5 text-muted">
               <span className={`mr-2 inline-block size-2.5 rounded-[2px] ${DOT[sortOf(find)]}`} aria-hidden="true" />{describe(find)}
             </p>

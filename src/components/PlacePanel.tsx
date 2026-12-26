@@ -10,6 +10,7 @@ import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { describe, hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
+import { startTrip } from '../lib/trips'
 import { sayDay } from '../lib/visits'
 import { LocationFinder } from './LocationFinder'
 import { useSeen } from './Picture'
@@ -109,7 +110,7 @@ export function PlacePanel({
           <div className="flex items-start gap-3.5">
             {pic && !photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
             <div className="min-w-0 flex-1">
-              <h2 className={`font-extrabold text-balance ${place.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h2>
+              <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance ${place.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h2>
               <p className="mt-1.5 flex items-baseline gap-2 text-muted">
                 <span className={`size-2.5 shrink-0 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
                 <span>{describe(place)}</span>
@@ -143,10 +144,10 @@ export function PlacePanel({
 
           {located && (
             <div className="mt-4 flex flex-wrap gap-2.5">
-              <LinkButton look="main" href={directionsUrl(place)} className="flex-1 basis-40 text-[1.1875rem]">
+              <LinkButton look="main" href={directionsUrl(place)} onClick={() => !place.visited && startTrip(place.ids[0])} className="flex-1 basis-40 text-[1.1875rem]">
                 <Navigation className="size-5 fill-current" aria-hidden="true" /> Directions
               </LinkButton>
-              <LinkButton href={wazeUrl(place)} className="px-6 text-[1.1875rem]">Waze</LinkButton>
+              <LinkButton href={wazeUrl(place)} onClick={() => !place.visited && startTrip(place.ids[0])} className="px-6 text-[1.1875rem]">Waze</LinkButton>
             </div>
           )}
         </div>

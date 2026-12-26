@@ -2,9 +2,29 @@ import { describe, expect, it } from 'vitest'
 import { fromCandidate, isFind, locateFinds, lookFor, rowOf, toFind, type RawFind } from '../src/data/finds'
 import { STARTER } from '../src/data/starter'
 import { BackendError, type Backend, type Candidate } from '../src/data/backend'
-import { appeal, shuffled } from '../src/lib/pick'
+import { appeal, hourly, shuffled } from '../src/lib/pick'
 import type { Place } from '../src/lib/places'
+import { ripe, withTrip } from '../src/lib/trips'
 import { byMonth, cleanDay, dayKey, parseDay, sayDay, soon } from '../src/lib/visits'
+
+describe('trips', () => {
+  const hour = 3_600_000
+  it('asks an hour after directions were opened, and stops after five days', () => {
+    const trips = [{ id: 'a', at: 0 }]
+    expect(ripe(trips, 0.9 * hour)).toEqual([])
+    expect(ripe(trips, hour)).toHaveLength(1)
+    expect(ripe(trips, 119 * hour)).toHaveLength(1)
+    expect(ripe(trips, 120 * hour)).toEqual([])
+  })
+  it('keeps one trip for each place, the newest first', () => {
+    const t = withTrip(withTrip(withTrip([], 'a', 1), 'b', 2), 'a', 3)
+    expect(t).toEqual([{ id: 'a', at: 3 }, { id: 'b', at: 2 }])
+    let many = t
+    for (let i = 0; i < 20; i++) many = withTrip(many, `p${i}`, 10 + i)
+    expect(many).toHaveLength(8)
+    expect(many[0].id).toBe('p19')
+  })
+})
 
 // A Saturday.
 const NOW = new Date(2026, 11, 26, 23, 30)
@@ -50,6 +70,11 @@ describe('picking for someone', () => {
     expect(appeal(10, 4.6, 2000)).toBeGreaterThan(appeal(10, 3.2, 2000))
     expect(appeal(10, null, null)).toBeGreaterThan(0)
     expect(appeal(0, 1, 1)).toBeGreaterThan(0)
+  })
+  it('leans towards a meal at mealtimes and a cafe in between, and never rules anything out', () => {
+    expect(hourly('food', 12)).toBeGreaterThan(hourly('food', 15))
+    expect(hourly('cafe', 15)).toBeGreaterThan(hourly('cafe', 12))
+    for (let h = 0; h < 24; h++) for (const c of ['food', 'cafe', 'activity', 'date', 'travel', '']) expect(hourly(c, h)).toBeGreaterThanOrEqual(1)
   })
   it('keeps every place, once', () => {
     const all = Array.from({ length: 50 }, (_, i) => i)

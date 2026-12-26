@@ -9,7 +9,14 @@ import { Button, Field, field, LinkButton, Sheet } from './ui'
 export function BigStars({ value, onChange }: { value: number; onChange: (n: number) => void }) {
   return (
     <div>
-      <div role="radiogroup" aria-label="Your rating" className="-mx-1 flex justify-between">
+      {/* The arrows only move between the stars. In a run of ratings, a star chosen is a star given. */}
+      <div role="radiogroup" aria-label="Your rating" className="-mx-1 flex justify-between" onKeyDown={(e) => {
+        const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]
+        if (!step) return
+        e.preventDefault()
+        const all = [...e.currentTarget.children] as HTMLElement[]
+        all[Math.max(0, Math.min(4, all.indexOf(e.target as HTMLElement) + step))]?.focus()
+      }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
             key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} ${n === 1 ? 'star' : 'stars'}, ${WORDS[n].toLowerCase()}`}
@@ -68,8 +75,10 @@ export function DayPick({ label, value, quick, max, min, unsure, onChange }: {
 }
 
 /** After a visit: how it was, when, and anything worth remembering. One tap on a star is enough. */
-export function VisitSheet({ place, photo, onSave, onPhoto, onNever, onClose }: {
+export function VisitSheet({ place, went, photo, onSave, onPhoto, onNever, onClose }: {
   place: Place
+  /** The day directions were opened, if they were. */
+  went?: string
   /** The person's own photo of it, if there is one. */
   photo: string
   onSave: (change: Patch, undo: Patch) => void
@@ -81,7 +90,7 @@ export function VisitSheet({ place, photo, onSave, onPhoto, onNever, onClose }: 
   const id = useId()
   const [stars, setStars] = useState(place.stars)
   // A visit saved without a day stays that way until one is chosen.
-  const [day, setDay] = useState(place.visited ? place.visitedAt : place.planAt && place.planAt <= dayKey() ? place.planAt : dayKey())
+  const [day, setDay] = useState(place.visited ? place.visitedAt : went ? went : place.planAt && place.planAt <= dayKey() ? place.planAt : dayKey())
   const [review, setReview] = useState(place.review)
   const file = useRef<HTMLInputElement>(null)
   const [shot, setShot] = useState<{ file: File; src: string } | null>(null)

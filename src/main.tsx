@@ -6,6 +6,7 @@ import { UpdateNotice } from './components/UpdateNotice'
 import { artifactSheet } from './data/artifact'
 import type { Backend } from './data/backend'
 import { bridge, takeConnectLink, type Connection } from './data/bridge'
+import { keepDirectory } from './data/directory'
 import { loadPictures, useTikTokCovers } from './data/pictures'
 import { fileBackend, SAMPLE, sampleBackend } from './data/sample'
 import { clearSaved, ListStore, replaceSaved } from './data/store'
@@ -97,6 +98,7 @@ async function start() {
     starter = await fetch('./places.json').then((r) => r.json()).catch(() => [])
   }
   void loadPictures()
+  if (!starter) setTimeout(() => void keepDirectory().catch(() => {}), 8_000)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Root starter={starter} />

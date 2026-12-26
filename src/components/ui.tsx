@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 /** A form that slides up over everything. The browser's own dialog handles focus, Escape and screen readers. */
@@ -54,11 +54,24 @@ export function Button({
   return <button type="button" {...props} className={`${BASE} disabled:pointer-events-none disabled:bg-panel disabled:text-muted ${LOOK[look]} ${className}`} />
 }
 
-export function LinkButton({ href, children, look = 'plain', className = '' }: { href: string; children: ReactNode; look?: keyof typeof LOOK; className?: string }) {
+export function LinkButton({ href, children, look = 'plain', className = '', onClick }: { href: string; children: ReactNode; look?: keyof typeof LOOK; className?: string; onClick?: () => void }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className={`${BASE} ${LOOK[look]} ${className}`}>
+    <a href={href} onClick={onClick} target="_blank" rel="noopener noreferrer" className={`${BASE} ${LOOK[look]} ${className}`}>
       {children}
     </a>
+  )
+}
+
+/** One choice out of a few, drawn as words in a sentence. The phone's own menu does the choosing. */
+export function Pill<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  return (
+    <span className="relative inline-flex min-h-12 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-ui bg-panel pr-3 pl-4 font-bold hover:bg-press has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me">
+      <span className="truncate" aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
+      <ChevronDown className="size-5 shrink-0 text-muted" strokeWidth={2.5} aria-hidden="true" />
+      <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="absolute inset-0 size-full cursor-pointer appearance-none bg-bg text-ink opacity-0">
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </span>
   )
 }
 
