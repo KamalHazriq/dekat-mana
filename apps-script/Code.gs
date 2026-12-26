@@ -909,7 +909,7 @@ function question_(topic, area, angle) {
         '- name: exactly as it is written on its sign or on Google Maps, without the area\n' +
         '- area: the neighbourhood or mall, and city: the town\n' +
         '- what: the kind of food or activity in one to three words\n' +
-        '- why: one or two short plain sentences on why people are talking about it now, with the month if you know it\n' +
+        '- why: one or two short plain sentences on why people are talking about it now, with the month if you know it. For food, add what the page says about it being halal or not, only if it says so\n' +
         '- get: what to order or do there\n' +
         '- price: for one person, such as "RM15-30"\n' +
         '- until: the last day, only if it is temporary. Write it like 2027-01-31 when the pages give a day\n' +
