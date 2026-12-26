@@ -107,6 +107,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** The place whose visit or plan is being written down. */
   const [, wakeUp] = useState(0)
   const [visiting, setVisiting] = useState<string | null>(null)
+  const [allPlans, setAllPlans] = useState(false)
   const [planning, setPlanning] = useState<string | null>(null)
   /** Results of a search that are not on the list. */
   const [extra, setExtra] = useState<Find[]>([])
@@ -765,14 +766,19 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const trips = tripsToAsk().flatMap((t) => {
       const p = byId(t.id)
       return p && !p.visited && !(p.planAt && p.planAt < today) ? [{ p, day: dayKey(new Date(t.at)) }] : []
-    }).slice(0, 2)
+    })
     const all = snap.places.filter((p) => p.planAt && !p.visited).sort((a, b) => a.planAt.localeCompare(b.planAt))
-    const over = all.filter((p) => p.planAt < today).slice(-2)
-    const next = all.filter((p) => p.planAt >= today && !trips.some((t) => t.p === p)).slice(0, 3)
-    if (!over.length && !next.length && !trips.length) return null
+    const over = all.filter((p) => p.planAt < today).reverse()
+    // One question at a time, so the list itself stays on the first screen. Answering brings the next.
+    const asks = [...trips, ...over.map((p) => ({ p, day: p.planAt }))].slice(0, 1)
+    const next = all.filter((p) => p.planAt >= today && !trips.some((t) => t.p === p))
+    const room = asks.length ? 1 : 2
+    // A line saying there is one more takes as much room as the one more.
+    const shown = allPlans || next.length === room + 1 ? next : next.slice(0, room)
+    if (!asks.length && !next.length) return null
     return (
       <section aria-label="Your plans" className="border-b border-rule bg-panel py-1.5">
-        {[...trips, ...over.map((p) => ({ p, day: p.planAt }))].map(({ p, day }) => (
+        {asks.map(({ p, day }) => (
           <div key={p.ids[0]} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2">
             <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {sayDay(day)}?</p>
             <span className="flex gap-2">
@@ -781,12 +787,17 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             </span>
           </div>
         ))}
-        {next.map((p) => (
+        {shown.map((p) => (
           <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full items-center gap-3 px-5 text-left active:opacity-60">
             <b className="shrink-0">{sayDay(p.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}</b>
             <span className="line-clamp-1 min-w-0">{p.name}</span>
           </button>
         ))}
+        {next.length > room + 1 && (
+          <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)} className="min-h-11 px-5 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
+            {allPlans ? 'Show fewer plans' : `${next.length - room} more plans`}
+          </button>
+        )}
       </section>
     )
   }
