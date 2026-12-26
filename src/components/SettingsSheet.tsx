@@ -2,6 +2,7 @@ import { Moon, Smartphone, Sun } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { googleKey, looksLikeKey, saveGoogleKey } from '../data/google'
 import { readListFile } from '../data/listFile'
+import { hasOwnPhotos } from '../data/pictures'
 import type { Theme } from '../lib/theme'
 import type { Cell } from '../lib/places'
 import type { Search } from '../hooks/useTrending'
@@ -63,7 +64,7 @@ export function SettingsSheet({
               </Button>
               {sure && (
                 <p className="text-[0.9375rem] text-muted">
-                  Your Google Sheet is not changed.
+                  Your Google Sheet is not changed.{hasOwnPhotos() && ' The photos you took stay on this phone, and come back if you connect again.'}
                   {waiting > 0 && ` ${waiting} ${waiting === 1 ? 'change has' : 'changes have'} not reached it and will be lost.`}
                 </p>
               )}
