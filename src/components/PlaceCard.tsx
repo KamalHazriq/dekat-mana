@@ -9,6 +9,8 @@ export interface Away {
   metres: number
   rough: boolean
   drive?: Drive
+  /** Which way it is, in degrees from north. */
+  bearing?: number
 }
 
 /** Under about a kilometre people walk, so the walk is what is shown. */

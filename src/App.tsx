@@ -10,6 +10,7 @@ import { FindPanel } from './components/FindPanel'
 import { Grabber, hiddenBelow, Panel, usePanel } from './components/Panel'
 import { RateRun } from './components/RateRun'
 import { SearchIdeas } from './components/SearchIdeas'
+import { Compass } from './components/Way'
 import { Tabs, type Tab } from './components/Tabs'
 import { PlanSheet, VisitSheet } from './components/VisitSheet'
 import { ConnectForm } from './components/ConnectForm'
@@ -30,7 +31,7 @@ import { useCompass } from './hooks/useCompass'
 import { useLocation } from './hooks/useLocation'
 import { useTrending } from './hooks/useTrending'
 import { ago, keepStorage, load, save } from './lib/device'
-import { BANDS, bandOf, distance, formatDistance, type Point } from './lib/geo'
+import { BANDS, bandOf, bearing, distance, formatDistance, type Point } from './lib/geo'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
@@ -340,7 +341,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     setToast({ text: done, undo: undo ? () => store.change({ type: 'update', ids: p.ids, patch: undo }) : undefined })
   }
 
-  const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, drive: origin ? knownDrive(origin, p) : undefined })
+  const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, ...(origin && { drive: knownDrive(origin, p), bearing: bearing(origin, p) }) })
   const awayOf = (p: Place): Away | null => (origin && hasLocation(p) ? away(p, distance(origin, p)) : null)
   const minutesOf = (a: Away) => (walks(a.metres, a.rough) ? walkMinutes(a.metres) : a.drive ? Math.round(a.drive.seconds / 60) : Math.round(guessMinutes(a.metres)))
   const options = (): Option[] => (origin ? nearestFirst(snap.places.filter(PASS.all), origin) : []).flatMap(({ place, metres }) => {
@@ -387,6 +388,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const head = whereText()
 
   return (
+    // Left and right only mean something from where the phone really is.
+    <Compass.Provider value={here && !area ? compass : null}>
     <div className={`shell fixed inset-0 overflow-hidden bg-panel ${noMap ? 'no-map' : ''}`}>
       {map && (
         <MapGuard onFail={() => setMap(false)}>
@@ -654,6 +657,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         )}
       </div>
     </div>
+    </Compass.Provider>
   )
 
   // ---------------------------------------------------------------- pieces that read the state above

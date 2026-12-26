@@ -383,6 +383,13 @@ dialog[open] {
   height: clamp(13rem, calc(94dvh - 16.25rem), 26rem);
   container: deck / size;
 }
+/* Which way it is, where there is room for it above the minutes. */
+.card-board {
+  container: board / size;
+}
+@container board (max-height: 12.5rem) {
+  .card-way { display: none; }
+}
 /* A shorter card says less, rather than cutting a line in half. */
 @container deck (max-height: 24rem) {
   .card-words { -webkit-line-clamp: 2; }

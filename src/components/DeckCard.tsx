@@ -4,6 +4,7 @@ import { describe, type Place } from '../lib/places'
 import { sayUntil } from '../lib/visits'
 import { useSeen } from './Picture'
 import { priceOf, Rating, type Away } from './PlaceCard'
+import { Way } from './Way'
 
 /** One place on a card: the minutes on a signboard in the colour of its kind, then the name and the reason to go. */
 export function DeckCard({ place, away, because }: { place: Place; away: Away | null; /** Why this one was picked. */ because?: string }) {
@@ -16,6 +17,7 @@ export function DeckCard({ place, away, because }: { place: Place; away: Away | 
   return (
     <article className="card flex h-full flex-col overflow-hidden rounded-sheet border border-rule bg-bg [overflow-wrap:anywhere]">
       <div className={`card-board relative flex min-h-28 flex-1 items-end justify-between gap-3 px-5 pt-5 pb-4 text-on-kind ${DOT[sortOf(place)]}`}>
+        {!photo && away?.bearing !== undefined && !away.rough && away.metres >= 30 && <Way bearing={away.bearing} />}
         {photo && <img src={pic.src} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" />}
         {price ? (
           <p className={`tnum relative flex min-w-0 flex-wrap items-baseline gap-x-2 ${photo ? '-mb-1 -ml-2 rounded-thumb bg-bg px-3 py-2 text-ink' : ''}`}>
