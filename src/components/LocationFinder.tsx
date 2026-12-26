@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import type { Backend, Candidate } from '../data/backend'
+import { readMapsLink } from '../data/fromMaps'
 import { distance, formatDistance, type Point } from '../lib/geo'
 import { mapsSearchUrl, pointFromText } from '../lib/maps'
 import { Button, field } from './ui'
@@ -41,8 +42,8 @@ export function LocationFinder({
           setMessage('This link cannot be opened here. In Google Maps, press and hold the pin and paste the numbers it shows instead.')
           return
         }
-        const point = pointFromText(await backend.expandMapsLink(link))
-        if (point) onChoose(pin(point, ''))
+        const { spot } = await readMapsLink(backend, link, near)
+        if (spot) onChoose(spot)
         else setMessage('That link has no location in it. Try searching by name.')
         return
       }

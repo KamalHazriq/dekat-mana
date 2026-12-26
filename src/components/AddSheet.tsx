@@ -1,7 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Backend, Candidate, NewRow } from '../data/backend'
+import { readMapsLink } from '../data/fromMaps'
 import { findTikTokLink, guessCategory, guessPlace } from '../lib/caption'
 import { load, save as keep } from '../lib/device'
+import { findMapsLink } from '../lib/maps'
 import type { Point } from '../lib/geo'
 import { findDuplicate, newId, type Category, type Place } from '../lib/places'
 import { LocationFinder } from './LocationFinder'
@@ -83,6 +85,8 @@ export function AddSheet({
   }
 
   async function onText(text: string) {
+    const maps = findMapsLink(text)
+    if (maps && (backend.expandMapsLink || maps.length > 60)) return onMapsLink(maps)
     const tiktok = findTikTokLink(text)
     if (!tiktok) {
       // A pasted caption, not a name.
@@ -108,6 +112,30 @@ export function AddSheet({
       else setMessage('Link kept, but its caption could not be read. Type the name or paste the caption.')
     } catch {
       if (turn === latest.current) setMessage('Link kept, but TikTok did not answer. Type the name.')
+    } finally {
+      if (turn === latest.current) setReading(false)
+    }
+  }
+
+  async function onMapsLink(maps: string) {
+    const turn = ++latest.current
+    setName('')
+    setReading(true)
+    setMessage('Opening the Maps link…')
+    try {
+      const got = await readMapsLink(backend, maps, near)
+      if (turn !== latest.current) return
+      setName(got.name)
+      setSpot(got.spot)
+      const kind = guessCategory(got.name)
+      if (kind) setCategory(kind)
+      setMessage(
+        !got.name ? 'The link does not say what the place is called. Type the name.'
+        : got.spot ? 'Taken from Google Maps. Check that it is right.'
+        : 'Name taken from Google Maps, but not the location.',
+      )
+    } catch {
+      if (turn === latest.current) setMessage('That Maps link could not be opened. Type the name.')
     } finally {
       if (turn === latest.current) setReading(false)
     }
@@ -149,7 +177,7 @@ export function AddSheet({
         }}
       >
         <div>
-          <label htmlFor={`${id}-name`} className="mb-1.5 block">Name, or a TikTok link</label>
+          <label htmlFor={`${id}-name`} className="mb-1.5 block">Name, or a TikTok or Maps link</label>
           <div className="flex gap-2">
             <input
               id={`${id}-name`}

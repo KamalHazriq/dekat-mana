@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { bandOf, bearing, compassWord, distance, formatDistance } from '../src/lib/geo'
 import { areasOf, areaFromAddress, matches, nearestFirst, parseSheet, tidyName, type Cell } from '../src/lib/places'
 import { findTikTokLink, guessPlace } from '../src/lib/caption'
-import { mapsUrl, pointFromText } from '../src/lib/maps'
+import { findMapsLink, mapsUrl, nameFromMapsUrl, pointFromText } from '../src/lib/maps'
 
 const KLCC = { lat: 3.1579, lng: 101.7116 }
 const TIMES_SQUARE = { lat: 3.1424, lng: 101.7107 }
@@ -150,6 +150,18 @@ describe('captions', () => {
 })
 
 describe('map links', () => {
+  it('finds a Maps link in shared text, and nothing that only looks like one', () => {
+    expect(findMapsLink('Warung Senja\nhttps://maps.app.goo.gl/aB3?g_st=ic')).toBe('https://maps.app.goo.gl/aB3?g_st=ic')
+    expect(findMapsLink('https://www.google.com/maps/place/X/')).toBe('https://www.google.com/maps/place/X/')
+    expect(findMapsLink('https://evil.com/google.com/maps')).toBe('')
+    expect(findMapsLink('https://www.google.com/search?q=maps')).toBe('')
+  })
+  it('reads the name from both kinds of full link', () => {
+    expect(nameFromMapsUrl('https://www.google.com/maps/place/Warung+Senja,+Jalan+SS4/data=!4m2!3m1!1s0x1:0x2')).toBe('Warung Senja, Jalan SS4')
+    expect(nameFromMapsUrl('https://maps.google.com?q=Caf%C3%A9%20Senja,%20Gombak&ftid=0x1:0x2')).toBe('Café Senja, Gombak')
+    expect(nameFromMapsUrl('https://maps.google.com?q=3.1,101.7')).toBe('')
+    expect(nameFromMapsUrl('https://maps.app.goo.gl/aB3')).toBe('')
+  })
   it('prefers the pin over the screen centre', () => {
     expect(
       pointFromText('https://www.google.com/maps/place/X/@3.10,101.60,17z/data=!3m1!4b1!4m6!3d3.1579!4d101.7116'),

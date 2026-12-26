@@ -27,8 +27,15 @@ export function PlaceSheet({
 
   function relocate(c: Candidate | null) {
     if (!c) return
+    const same = c.placeId !== '' && c.placeId === place.placeId
     onPatch(
-      { lat: c.lat, lng: c.lng, address: c.address, google_name: c.name, place_id: c.placeId, geo_confidence: 'high' },
+      {
+        lat: c.lat, lng: c.lng, address: c.address, google_name: c.name, place_id: c.placeId, geo_confidence: 'high',
+        // The rating and type belonged to the old, wrong match.
+        ...(same ? {} : { google_rating: '' as const, google_reviews: '' as const, primary_type: '' }),
+        ...(c.area ? { area: c.area } : {}),
+        ...(c.city ? { city: c.city } : {}),
+      },
       'Location saved',
       null,
     )

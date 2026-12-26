@@ -32,8 +32,8 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   const parts = useMemo(() => setup(connection, starter), [connection, starter])
 
   function change(next: Connection | null) {
-    // The same sheet with a new key keeps its list and any unsent changes. Another sheet starts clean.
-    if (storage && next?.url !== connection?.url) clearSaved(storage)
+    // A new code keeps the list and any unsent changes: the script's address changes when it is deployed again.
+    if (storage && !next) clearSaved(storage)
     save('connection', next)
     setConnection(next)
   }

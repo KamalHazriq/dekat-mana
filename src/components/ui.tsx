@@ -93,7 +93,7 @@ export function Choice<T extends string>({
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`min-h-10 flex-1 rounded-[5px] px-2 pt-0.5 ${o.value === value ? 'bg-sign font-semibold text-sign-ink' : 'text-muted'}`}
+          className={`min-h-11 flex-1 rounded-[5px] px-2 pt-0.5 ${o.value === value ? 'bg-sign font-semibold text-sign-ink' : 'text-muted'}`}
         >
           {o.label}
         </button>

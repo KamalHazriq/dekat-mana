@@ -14,7 +14,8 @@ var TAB = 'places (1)';
 
 /** The only columns the app may change. */
 var EDITABLE = ['visited', 'visited_at', 'lat', 'lng', 'address', 'geo_confidence',
-  'google_name', 'place_id', 'notes', 'source_link'];
+  'google_name', 'place_id', 'google_rating', 'google_reviews', 'primary_type', 'area', 'city',
+  'notes', 'source_link'];
 
 var MAX_TEXT = 1000;
 

@@ -112,6 +112,7 @@ export class ListStore {
 
   private async run(backend: Backend) {
     this.publish({ loading: true })
+    // A change the sheet would not take. The list is still read, so it never goes stale behind it.
     let refused: BackendError | null = null
     try {
       while (this.saved.queue.length) {
@@ -121,8 +122,12 @@ export class ListStore {
           this.saved.values = applyOps(this.saved.values, [op])
         } catch (e) {
           const err = asError(e)
-          if (err.retry) throw err
-          // The sheet said no for good. Drop it, or it would block everything behind it.
+          if (err.code === 'offline') throw err
+          if (err.retry) {
+            refused = err
+            break
+          }
+          // It said no for good. Drop it, or it would block everything behind it.
           refused = err
         }
         this.saved.queue.shift()

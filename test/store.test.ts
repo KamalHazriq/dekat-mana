@@ -80,6 +80,16 @@ describe('the list on the phone', () => {
     expect(names(s)).toEqual(['Senja', 'Good'])
     expect(s.get().waiting).toBe(0)
   })
+  it('still reads the list when the sheet keeps failing to take a change', async () => {
+    const { f, backend } = fakeSheet()
+    const stuck: Backend = { ...backend, send: async () => { throw new BackendError('failed', 'protected cell', true) } }
+    const s = new ListStore(stuck, memory())
+    s.change(add('fo-7', 'Mine'))
+    f.values = [...f.values, ['fo-8', 'Added in the sheet', 3, 101, false, '']]
+    await s.sync()
+    expect(names(s)).toEqual(['Senja', 'Added in the sheet', 'Mine'])
+    expect(s.get()).toMatchObject({ waiting: 1, problem: { message: 'protected cell' } })
+  })
   it('sends a change made while another is on its way', async () => {
     const { f, backend } = fakeSheet()
     const s = new ListStore(backend, memory())

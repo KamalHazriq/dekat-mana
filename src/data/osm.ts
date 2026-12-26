@@ -20,8 +20,9 @@ export async function searchOpenStreetMap(query: string, near: Point | null): Pr
     q: query, format: 'jsonv2', addressdetails: '1', limit: '5', countrycodes: 'my', 'accept-language': 'en',
   })
   if (near) {
-    const d = 0.45
-    q.set('viewbox', `${near.lng - d},${near.lat + d},${near.lng + d},${near.lat - d}`)
+    // Only roughly where the phone is, to about 10 km. The search does not need more.
+    const [lat, lng] = [near.lat, near.lng].map((x) => Math.round(x * 10) / 10)
+    q.set('viewbox', [lng - 0.5, lat + 0.5, lng + 0.5, lat - 0.5].map((x) => x.toFixed(1)).join())
   }
   const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { signal: AbortSignal.timeout(12_000) })
   if (!res.ok) throw new Error(`map search ${res.status}`)

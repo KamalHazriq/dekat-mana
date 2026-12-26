@@ -28,6 +28,11 @@ export type Patch = Partial<{
   geo_confidence: string
   google_name: string
   place_id: string
+  google_rating: number | ''
+  google_reviews: number | ''
+  primary_type: string
+  area: string
+  city: string
   notes: string
 }>
 

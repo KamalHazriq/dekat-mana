@@ -21,6 +21,23 @@ export function mapsSearchUrl(text: string): string {
   return `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: text })}`
 }
 
+export function findMapsLink(text: string): string {
+  const m = text.match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+|(?:www\.)?google\.[a-z.]+\/maps)[^\s"'<>]*/i)
+  return m ? m[0] : ''
+}
+
+/** The place's name in a full Google Maps link. Links shared from iPhones often have a name and no coordinates. */
+export function nameFromMapsUrl(url: string): string {
+  try {
+    const u = new URL(url)
+    const raw = u.pathname.match(/\/maps\/(?:place|search)\/([^/@]+)/)?.[1]
+    const text = raw ? decodeURIComponent(raw.replace(/\+/g, ' ')) : (u.searchParams.get('q') ?? u.searchParams.get('query') ?? '')
+    return pointFromText(text) ? '' : text.replace(/\s+/g, ' ').trim()
+  } catch {
+    return ''
+  }
+}
+
 /**
  * Coordinates from a pasted Google Maps link or a plain "3.15, 101.71".
  * The !3d!4d pair is the place itself; the @ pair is only the middle of the
