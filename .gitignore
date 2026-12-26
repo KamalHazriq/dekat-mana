@@ -5,3 +5,8 @@ dist-preview
 .env
 # The real list lives in the Google Sheet and must never be committed.
 private/
+connect/node_modules/
+connect/.work/
+connect/state.json
+connect/google-sign-in.json
+connect/package-lock.json

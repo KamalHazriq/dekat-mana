@@ -97,19 +97,45 @@ describe('changing and removing', () => {
 describe('TikTok and map links', () => {
   const short = 'https://vt.tiktok.com/ZSabc/'
   const video = 'https://www.tiktok.com/@/video/123?_r=1'
-  it('expands a short link and reads the caption', () => {
+  const page = (item: object) =>
+    `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.video-detail': { itemInfo: { itemStruct: item } } } })}</script>`
+  const cover = 'https://p16-common-sign.tiktokcdn-us.com/a.jpeg'
+  it('expands a short link and reads the caption, the tagged place, the text on screen and the spoken words', () => {
+    const subs = 'https://v16m-webapp.tiktokcdn-us.com/s'
     const w = loadBridge(fresh(), {
       web: {
         [short]: { code: 301, to: video },
-        [video]: { code: 200, body: '{"desc":""},{"desc":"sedap \\ud83d\\udccdKucing Cafe, Gombak\\n#food \\"yum\\""}' },
+        [video]: {
+          code: 200,
+          body: page({
+            desc: 'sedap 📍Kucing Cafe, Gombak\n#food "yum"', author: { uniqueId: 'makan' }, poi: { name: 'Kucing Cafe', address: 'Jalan 1, Gombak', ttTypeNameTiny: 'Cafe' },
+            stickersOnItem: [{ stickerText: ['best roti', ''] }], textExtra: [{ hashtagName: 'food' }, { userUniqueId: 'kucing.cafe' }],
+            video: { cover, subtitleInfos: [{ Source: 'MT', Url: 'https://evil.com/x' }, { Source: 'ASR', Url: subs }] },
+          }),
+        },
+        [subs]: { code: 200, body: 'WEBVTT\n\n00:00:00.1 --> 00:00:01.0\nJom makan\n\n00:00:01.0 --> 00:00:02.0\ndi Kucing Cafe' },
       },
     })
-    expect(w.call('tiktok', { url: short }).data).toEqual({ kind: 'video', caption: 'sedap 📍Kucing Cafe, Gombak\n#food "yum"' })
+    expect(w.call('tiktok', { url: short }).data).toEqual({
+      kind: 'video', id: '123', caption: 'sedap 📍Kucing Cafe, Gombak\n#food "yum"', author: 'makan',
+      place: { name: 'Kucing Cafe', address: 'Jalan 1, Gombak', type: 'Cafe' }, onScreen: ['best roti'], spoken: 'Jom makan di Kucing Cafe', handles: ['kucing.cafe'], cover,
+    })
   })
-  it('says a photo post has no caption', () => {
+  it('reads a photo post by asking for it as a video', () => {
     const photo = 'https://www.tiktok.com/@/photo/9'
-    const w = loadBridge(fresh(), { web: { [short]: { code: 302, to: photo }, [photo]: { code: 200, body: '"desc":"unrelated"' } } })
-    expect(w.call('tiktok', { url: short }).data).toEqual({ kind: 'photo', caption: '' })
+    const w = loadBridge(fresh(), {
+      web: {
+        [short]: { code: 302, to: photo }, [photo]: { code: 200, body: 'nothing here' },
+        'https://www.tiktok.com/@x/video/9': { code: 200, body: page({ desc: 'new cafe', imagePost: { images: [{ imageURL: { urlList: [cover] } }] } }) },
+      },
+    })
+    expect(w.call('tiktok', { url: short }).data).toMatchObject({ kind: 'photo', id: '9', caption: 'new cafe', cover, place: null })
+  })
+  it('comes back empty when TikTok changes its page, and never passes on a picture from another site', () => {
+    const w = loadBridge(fresh(), { web: { [video]: { code: 200, body: '<html>' } } })
+    expect(w.call('tiktok', { url: video }).data).toMatchObject({ kind: 'video', caption: '', cover: '' })
+    const odd = loadBridge(fresh(), { web: { [video]: { code: 200, body: page({ desc: 'x', video: { cover: 'https://evil.com/tiktokcdn.com/a.jpg' } }) } } })
+    expect(odd.call('tiktok', { url: video }).data.cover).toBe('')
   })
   it('never fetches other sites, even through a redirect', () => {
     const w = loadBridge(fresh(), { web: { [short]: { code: 302, to: 'http://169.254.169.254/x' } } })

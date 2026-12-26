@@ -1,0 +1,8 @@
+{
+  "name": "dekat-connect",
+  "private": true,
+  "type": "module",
+  "description": "Puts the Dekat script into your Google Sheet and publishes it. You only sign in.",
+  "scripts": { "start": "node connect.mjs" },
+  "dependencies": { "@google/clasp": "3.4.1" }
+}

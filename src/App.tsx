@@ -3,10 +3,11 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { AddSheet, hasDraft } from './components/AddSheet'
 import { AreaSheet, type PickedArea } from './components/AreaSheet'
 import { Grabber, hiddenBelow, Panel, usePanel } from './components/Panel'
+import { ConnectForm } from './components/ConnectForm'
 import { NearestCard, PlaceRow, walks, type Away } from './components/PlaceCard'
 import { PlacePanel } from './components/PlacePanel'
 import { ImportButton, SettingsSheet } from './components/SettingsSheet'
-import { Button, RoundButton } from './components/ui'
+import { Button, RoundButton, Sheet } from './components/ui'
 import type { Backend, Patch } from './data/backend'
 import type { Connection } from './data/bridge'
 import { fetchDrives, fetchRoute, knownDrive, type Route } from './data/routes'
@@ -29,6 +30,8 @@ interface Props {
   onConnect: (c: Connection) => void
   onDisconnect: () => void
   onImport: (values: Cell[][], count: number) => void
+  /** Shows the code that connects another phone. */
+  onPhone: () => void
   /** Said once when the app starts, such as after opening a list file. */
   hello: string
 }
@@ -58,7 +61,7 @@ const PASS: Record<Filter, (p: Place) => boolean> = {
 const PAGE = 30
 const OLD_FIX = 6 * 3600_000
 
-export function App({ mode, backend, store, onConnect, onDisconnect, onImport, hello }: Props) {
+export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello }: Props) {
   const snap = useSyncExternalStore(store.subscribe, store.get)
   const gps = mode !== 'preview'
   const { state: loc, retry } = useLocation(gps)
@@ -70,7 +73,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, h
   const [query, setQuery] = useState('')
   const [count, setCount] = useState(PAGE)
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [form, setForm] = useState<'add' | 'area' | 'settings' | null>(() => (hasDraft() ? 'add' : null))
+  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | null>(() => (hasDraft() ? 'add' : null))
   const [toast, setToast] = useState<Toast | null>(() => (hello ? { text: hello } : null))
   const [map, setMap] = useState(mode !== 'preview')
   const [recentre, setRecentre] = useState(0)
@@ -382,6 +385,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, h
           onClose={closeForm}
         />
       )}
+      {form === 'connect' && (
+        <Sheet title="Connect my Google Sheet" onClose={closeForm}>
+          <ConnectForm onConnect={onConnect} />
+        </Sheet>
+      )}
       {form === 'settings' && (
         <SettingsSheet
           mode={mode}
@@ -392,7 +400,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, h
           loading={snap.loading}
           onRead={() => void store.sync()}
           onImport={onImport}
-          onConnect={onConnect}
+          onConnect={() => setForm('connect')}
+          onPhone={onPhone}
           onDisconnect={onDisconnect}
           onClose={closeForm}
         />
@@ -484,9 +493,10 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, h
       return (
         <div className="mb-4 rounded-[20px] bg-panel p-4">
           <p className="font-bold">These are sample places</p>
-          <p className="mt-0.5 mb-3 text-[0.9375rem] text-muted">Open your list file to see your own, with pictures.</p>
-          <div className="flex gap-2.5 [&>*]:flex-1">
-            <ImportButton main onImport={onImport} />
+          <p className="mt-0.5 mb-3 text-[0.9375rem] text-muted">Connect your Google Sheet to see your own.</p>
+          <div className="space-y-2.5">
+            <Button look="main" className="w-full" onClick={() => setForm('connect')}>Connect my Google Sheet</Button>
+            <ImportButton main={false} onImport={onImport} />
           </div>
         </div>
       )
@@ -494,7 +504,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, h
     const lines: string[] = []
     if (problem && mode === 'sheet') {
       if (problem.code === 'offline') lines.push(`Could not reach your sheet.${readAt ? ` Last read ${ago(readAt)}.` : ''}`)
-      else if (problem.code === 'bad_key') lines.push('Your connect code no longer works. Get a new one from the Dekat menu in your sheet, then enter it in settings.')
+      else if (problem.code === 'bad_key') lines.push('Your connect code no longer works. In your sheet, choose Dekat, then Connect a phone, for a new one.')
       else lines.push(problem.message)
     }
     if (problem && mode === 'preview') {
