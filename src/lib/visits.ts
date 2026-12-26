@@ -41,6 +41,20 @@ export function sayDay(text: string, now = new Date()): string {
   return `on ${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === now.getFullYear() || (n > 0 && n < 180) ? '' : ` ${d.getFullYear()}`}`
 }
 
+/** The last day of something that ends: "today", "4 January", or the words as they came when they are not a date. */
+export function sayUntil(text: string, now = new Date()): string {
+  const d = parseDay(text)
+  if (!d) return text
+  const n = apart(d, now)
+  return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `${d.getDate()} ${MONTHS[d.getMonth()]}${n > 0 && n < 300 ? '' : ` ${d.getFullYear()}`}`
+}
+
+/** Whether it ended before today. Words that are not a date have not ended. */
+export const isOver = (text: string, now = new Date()): boolean => {
+  const d = parseDay(text)
+  return d !== null && apart(d, now) < 0
+}
+
 /** Today, tomorrow and the coming weekend, for choosing a day to go. */
 export function soon(now = new Date()): { label: string; day: string }[] {
   const at = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n)

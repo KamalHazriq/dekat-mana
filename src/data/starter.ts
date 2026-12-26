@@ -24,8 +24,8 @@ const PAGES = {
 
 const read = (lines: Line[]): RawFind[] => {
   const today = dayKey()
-  return lines.filter((l) => !l[10] || l[10] >= today).map(([name, area, city, what, why, get, price, at, page, until = '']) => ({
-    name, area, city, what, why, get, price, until, source: PAGES[page][0], title: PAGES[page][1], ...(at ? { lat: at[0], lng: at[1], exact: true } : {}),
+  return lines.filter((l) => !l[10] || l[10] >= today).map(([name, area, city, what, why, get, price, at, page, words = '', last]) => ({
+    name, area, city, what, why, get, price, until: last ?? words, source: PAGES[page][0], title: PAGES[page][1], ...(at ? { lat: at[0], lng: at[1], exact: true } : {}),
   }))
 }
 const KL = 'Kuala Lumpur'

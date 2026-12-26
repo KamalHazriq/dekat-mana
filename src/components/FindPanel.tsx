@@ -6,6 +6,7 @@ import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl } from '../lib/maps'
 import { describe, hasLocation } from '../lib/places'
 import { GoogleCard, hostOf, Line } from './PlacePanel'
+import { sayUntil } from '../lib/visits'
 import { tell } from '../lib/tell'
 import { priceOf } from './PlaceCard'
 import { useSeen } from './Picture'
@@ -65,7 +66,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onPass, onSay, o
       <div className="px-5">
         {find.why && <p className="mt-5 text-[1.125rem] leading-normal">{find.why}</p>}
         {find.get && <p className="mt-3 text-[1.125rem] leading-normal"><b>Try</b> {find.get}</p>}
-        {find.until && <p className="mt-3 text-[1.125rem]"><b>Until</b> {find.until}</p>}
+        {find.until && <p className="mt-3 text-[1.125rem]"><b>Until</b> {sayUntil(find.until)}</p>}
         {located && !area && find.placeId && <GoogleCard placeId={find.placeId} />}
         <ul className="mt-5 divide-y divide-rule border-t border-rule">
           {find.source && (

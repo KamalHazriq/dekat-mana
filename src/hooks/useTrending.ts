@@ -3,6 +3,7 @@ import type { Backend } from '../data/backend'
 import { keepLook, keptLooks, locateFinds, lookFor, toFind, TOPICS, type Find, type Look, type Topic } from '../data/finds'
 import { load, save } from '../lib/device'
 import type { Point } from '../lib/geo'
+import { isOver } from '../lib/visits'
 
 /** Whether the sheet can search: not asked yet, no key, or ready. */
 export type Search = 'unknown' | 'off' | 'on'
@@ -56,7 +57,7 @@ export function useTrending(backend: Backend, near: Point | null, open: boolean,
     const out = {} as Record<Topic, { look: Look | undefined; mine: boolean; finds: Find[] }>
     for (const t of TOPICS) {
       const look = looks[t] ?? starter.find((l) => l.topic === t)
-      out[t] = { look, mine: Boolean(looks[t]), finds: (look?.places ?? []).map((p) => toFind(p, t)) }
+      out[t] = { look, mine: Boolean(looks[t]), finds: (look?.places ?? []).filter((p) => !isOver(p.until ?? '')).map((p) => toFind(p, t)) }
     }
     return out
   }, [looks, starter])

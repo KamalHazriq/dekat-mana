@@ -1,6 +1,7 @@
 import { isFind } from '../data/finds'
 import { DOT, sortOf } from '../lib/kinds'
 import { describe, type Place } from '../lib/places'
+import { sayUntil } from '../lib/visits'
 import { useSeen } from './Picture'
 import { priceOf, Rating, type Away } from './PlaceCard'
 
@@ -28,8 +29,9 @@ export function DeckCard({ place, away }: { place: Place; away: Away | null }) {
         <h3 className={`line-clamp-2 font-extrabold text-balance ${place.name.length > 26 ? 'text-[1.5rem] leading-[1.1]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h3>
         <p className="card-facts mt-1.5 line-clamp-2 text-muted">
           {describe(place)} <span className="ml-1.5 text-ink"><Rating place={place} /></span>
-          {place.price && <span className="ml-2 font-bold whitespace-nowrap text-ink">{place.price}</span>}
+          {place.price && <span className={`ml-2 font-bold text-ink ${place.price.length > 16 ? '' : 'whitespace-nowrap'}`}>{place.price}</span>}
         </p>
+        {find?.until && <p className="mt-1.5 line-clamp-1 font-bold">Until {sayUntil(find.until)}</p>}
         {words && <p className="card-words mt-2.5 line-clamp-3 text-[1.125rem] leading-snug whitespace-pre-line">{words}</p>}
         {find?.get && <p className="card-try mt-2 line-clamp-2 text-[1.0625rem] leading-snug"><b>Try</b> {find.get}</p>}
       </div>

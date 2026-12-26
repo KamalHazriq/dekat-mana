@@ -63,7 +63,7 @@ const features = (places: Place[], tags: Record<string, string> = {}) => ({
   features: places.filter(hasLocation).map((p, i) => ({
     type: 'Feature' as const,
     geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
-    properties: { id: p.ids[0], name: p.name, sort: sortOf(p), been: p.visited, tag: tags[p.ids[0]] ?? '', order: i },
+    properties: { id: p.ids[0], name: p.name.length > 44 ? `${p.name.slice(0, 42).trimEnd()}…` : p.name, sort: sortOf(p), been: p.visited, tag: tags[p.ids[0]] ?? '', order: i },
   })),
 })
 

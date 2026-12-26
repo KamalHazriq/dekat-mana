@@ -5,7 +5,7 @@ import { BackendError, type Backend, type Candidate } from '../src/data/backend'
 import { appeal, hourly, shuffled } from '../src/lib/pick'
 import type { Place } from '../src/lib/places'
 import { ripe, withTrip } from '../src/lib/trips'
-import { byMonth, cleanDay, dayKey, parseDay, sayDay, soon, taste } from '../src/lib/visits'
+import { byMonth, cleanDay, dayKey, isOver, parseDay, sayDay, sayUntil, soon, taste } from '../src/lib/visits'
 
 describe('trips', () => {
   const hour = 3_600_000
@@ -61,6 +61,14 @@ describe('days', () => {
     expect(byMonth([p('A', ''), p('B', '2026-11-02'), p('C', '2026-12-01'), p('D', '2026-11-20')]).map((m) => [m.label, m.places.map((x) => x.name)])).toEqual([
       ['December 2026', ['C']], ['November 2026', ['D', 'B']], ['No date', ['A']],
     ])
+  })
+})
+
+describe('the last day of something', () => {
+  const now = new Date(2026, 11, 26, 20)
+  it('is said shortly, and only a real date can be over', () => {
+    expect(['2026-12-26', '2026-12-27', '2027-01-04', '2028-01-04', 'end of January', ''].map((t) => sayUntil(t, now))).toEqual(['today', 'tomorrow', '4 January', '4 January 2028', 'end of January', ''])
+    expect(['2026-12-25', '2026-12-26', '2027-01-04', 'end of January', ''].map((t) => isOver(t, now))).toEqual([true, false, false, false, false])
   })
 })
 

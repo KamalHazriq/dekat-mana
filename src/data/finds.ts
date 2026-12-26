@@ -2,6 +2,7 @@ import { distance, type Point } from '../lib/geo'
 import { sameName } from '../lib/match'
 import { load, save } from '../lib/device'
 import { fold, newId, type Category, type Place } from '../lib/places'
+import { MONTHS, parseDay } from '../lib/visits'
 import { BackendError, type Backend, type Candidate, type NewRow } from './backend'
 import { searchDirectory } from './directory'
 
@@ -77,9 +78,15 @@ export function fromCandidate(c: Candidate, fallback: string): Find {
   }
 }
 
+/** Notes are read long after, so a date in them carries its year. */
+const fullDay = (text: string) => {
+  const d = parseDay(text)
+  return d ? `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : text
+}
+
 /** The row a find becomes on the list. Why it was saved goes into the notes, with where that was read. */
 export function rowOf(f: Find): NewRow {
-  const notes = [f.why, f.get && `Try: ${f.get}`, f.until && `Until ${f.until}`].filter(Boolean).join('\n')
+  const notes = [f.why, f.get && `Try: ${f.get}`, f.until && `Until ${fullDay(f.until)}`].filter(Boolean).join('\n')
   return {
     id: newId(f.category), name: f.name, category: f.category, area: f.area, city: f.city, notes, source_link: f.source, visited: false, price_raw: f.price,
     ...(isFood(f.category) ? { cuisine: f.cuisine } : { primary_type: f.type }),
