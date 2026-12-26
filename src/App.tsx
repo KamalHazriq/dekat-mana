@@ -340,7 +340,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   })
   const noMap = !map
 
-  const tags = Object.fromEntries(
+  // Somewhere they have been is worth its stars. Everywhere else it is how long it takes.
+  const diaryMap = tab === 'been' && !searching
+  const tags = diaryMap ? Object.fromEntries(shown.filter((p) => p.stars).sort((a, b) => b.stars - a.stars).map((p) => [p.ids[0], `★ ${p.stars}`])) : Object.fromEntries(
     near.slice(0, TAGS).map(({ place, metres }) => {
       const { figure, unit } = priceOf(away(place, metres))
       return [place.ids[0], figure ? (unit.startsWith('min') || unit === 'drive' ? figure : `${figure} ${unit}`) : 'Here']
@@ -380,6 +382,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               dark={dark}
               places={onMap}
               tags={mapTags}
+              wide={diaryMap}
               me={origin}
               rough={rough}
               heading={compass.on ? compass.heading : null}
