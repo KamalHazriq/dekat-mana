@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest'
+import { BackendError, type Backend, type Op } from '../src/data/backend'
+import { readConnectCode } from '../src/data/bridge'
+import { applyOps, ListStore } from '../src/data/store'
+import type { Cell } from '../src/lib/places'
+
+const HEAD = ['id', 'name', 'lat', 'lng', 'visited', 'source_tabs']
+const add = (id: string, name: string): Op => ({ type: 'add', row: { id, name, category: 'food' } })
+const memory = () => {
+  const m = new Map<string, string>()
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
+}
+const names = (s: ListStore) => s.get().places.map((p) => p.name)
+
+function fakeSheet() {
+  const f = {
+    values: [HEAD, ['fo-1', 'Senja', 3, 101, false, '']] as Cell[][],
+    online: true,
+    sent: [] as Op[],
+    refuse: '' as string,
+    gate: null as Promise<void> | null,
+  }
+  const backend: Backend = {
+    canRemove: true,
+    async list() {
+      if (!f.online) throw new BackendError('offline', 'no signal', true)
+      return f.values
+    },
+    async send(op) {
+      if (f.gate) await f.gate
+      if (!f.online) throw new BackendError('offline', 'no signal', true)
+      if (op.type === 'add' && op.row.id === f.refuse) throw new BackendError('bad_request', 'no', false)
+      f.sent.push(op)
+      f.values = applyOps(f.values, [op])
+    },
+  }
+  return { f, backend }
+}
+
+describe('the list on the phone', () => {
+  it('keeps the last list for when there is no signal', async () => {
+    const { f, backend } = fakeSheet()
+    const disk = memory()
+    await new ListStore(backend, disk).sync()
+    f.online = false
+    const reopened = new ListStore(backend, disk)
+    expect(names(reopened)).toEqual(['Senja'])
+    await reopened.sync()
+    expect(names(reopened)).toEqual(['Senja'])
+    expect(reopened.get().problem?.code).toBe('offline')
+  })
+  it('keeps changes made offline through a restart and sends them once, in order', async () => {
+    const { f, backend } = fakeSheet()
+    const disk = memory()
+    const s = new ListStore(backend, disk)
+    await s.sync()
+    f.online = false
+    s.change(add('fo-2', 'Roti'))
+    s.change({ type: 'update', ids: ['fo-2'], patch: { visited: true } })
+    await s.sync()
+    expect(names(s)).toEqual(['Senja', 'Roti'])
+    expect(s.get().waiting).toBe(2)
+
+    f.online = true
+    const reopened = new ListStore(backend, disk)
+    expect(reopened.get().places[1].visited).toBe(true)
+    await reopened.sync()
+    expect(f.sent.map((o) => o.type)).toEqual(['add', 'update'])
+    expect(reopened.get()).toMatchObject({ waiting: 0, problem: null })
+    expect(names(reopened)).toEqual(['Senja', 'Roti'])
+  })
+  it('does not let one refused change block the rest', async () => {
+    const { f, backend } = fakeSheet()
+    f.refuse = 'fo-bad'
+    const s = new ListStore(backend, memory())
+    s.change(add('fo-bad', 'Bad'))
+    s.change(add('fo-3', 'Good'))
+    await s.sync()
+    await s.sync()
+    expect(names(s)).toEqual(['Senja', 'Good'])
+    expect(s.get().waiting).toBe(0)
+  })
+  it('still reads the list when the sheet keeps failing to take a change', async () => {
+    const { f, backend } = fakeSheet()
+    const stuck: Backend = { ...backend, send: async () => { throw new BackendError('failed', 'protected cell', true) } }
+    const s = new ListStore(stuck, memory())
+    s.change(add('fo-7', 'Mine'))
+    f.values = [...f.values, ['fo-8', 'Added in the sheet', 3, 101, false, '']]
+    await s.sync()
+    expect(names(s)).toEqual(['Senja', 'Added in the sheet', 'Mine'])
+    expect(s.get()).toMatchObject({ waiting: 1, problem: { message: 'protected cell' } })
+  })
+  it('sends a change made while another is on its way', async () => {
+    const { f, backend } = fakeSheet()
+    const s = new ListStore(backend, memory())
+    await s.sync()
+    let open = () => {}
+    f.gate = new Promise((r) => (open = r))
+    s.change(add('fo-4', 'First'))
+    s.change(add('fo-5', 'Second'))
+    s.change({ type: 'remove', id: 'fo-4' })
+    expect(names(s)).toEqual(['Senja', 'Second'])
+    f.gate = null
+    open()
+    await s.sync()
+    await new Promise((r) => setTimeout(r, 5))
+    await s.sync()
+    expect(f.values.slice(1).map((r) => r[1])).toEqual(['Senja', 'Second'])
+    expect(names(s)).toEqual(['Senja', 'Second'])
+  })
+  it('undoing an add that was never sent leaves nothing to send', async () => {
+    const { f, backend } = fakeSheet()
+    const s = new ListStore(backend, memory())
+    await s.sync()
+    f.online = false
+    s.change(add('fo-6', 'Oops'))
+    await s.sync()
+    s.change({ type: 'remove', id: 'fo-6' })
+    expect(s.get().waiting).toBe(0)
+  })
+  it('survives a damaged saved copy', () => {
+    const disk = memory()
+    disk.setItem('dekat.list', '{"values":')
+    expect(names(new ListStore(null, disk))).toEqual([])
+  })
+})
+
+describe('connect code', () => {
+  const make = (u: string, k: string) => `dekat:${btoa(JSON.stringify({ u, k })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+  const good = 'https://script.google.com/macros/s/AKfy-cb_x/exec'
+  const key = 'a'.repeat(64)
+  it('reads a real one, with stray text around it', () => {
+    expect(readConnectCode(` here: ${make(good, key)}\n`)).toEqual({ url: good, key })
+  })
+  it('refuses to send the key anywhere but Apps Script', () => {
+    for (const u of ['https://evil.com/macros/s/x/exec', 'http://script.google.com/macros/s/x/exec', 'https://script.google.com.evil.com/macros/s/x/exec']) {
+      expect(readConnectCode(make(u, key))).toBeNull()
+    }
+    expect(readConnectCode('dekat:%%%')).toBeNull()
+    expect(readConnectCode(make(good, 'short'))).toBeNull()
+  })
+})

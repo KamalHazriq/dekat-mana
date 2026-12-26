@@ -1,0 +1,274 @@
+import { distance, isPoint, type Point } from './geo'
+
+export type Category = 'food' | 'cafe' | 'activity' | 'date' | 'travel'
+export type Confidence = 'high' | 'medium' | 'low' | 'none'
+export type Kind = 'food' | 'activity'
+
+export interface Place {
+  /** First id is the row shown. The rest are rows for the same shop, saved twice under different spellings. */
+  ids: string[]
+  name: string
+  category: Category
+  area: string
+  city: string
+  cuisine: string
+  price: string
+  lat: number | null
+  lng: number | null
+  address: string
+  confidence: Confidence
+  /** What Google Maps called the match, which is how a wrong match is spotted. */
+  matchedName: string
+  placeId: string
+  googleRating: number | null
+  googleReviews: number | null
+  type: string
+  visited: boolean
+  visitedAt: string
+  link: string
+  notes: string
+  addedInApp: boolean
+}
+
+export type Cell = string | number | boolean | null | undefined
+
+const CATEGORIES: Category[] = ['food', 'cafe', 'activity', 'date', 'travel']
+
+/** Cafes are food; date ideas are activities. Travel ideas count as activities too. */
+export function kindOf(p: Pick<Place, 'category'>): Kind {
+  return p.category === 'food' || p.category === 'cafe' ? 'food' : 'activity'
+}
+
+export function hasLocation(p: Place): p is Place & Point {
+  return p.lat !== null && p.lng !== null
+}
+
+const str = (v: Cell): string => (v === null || v === undefined ? '' : String(v).trim())
+const num = (v: Cell): number | null => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null
+  const s = str(v)
+  if (s === '') return null
+  const n = Number(s)
+  return Number.isFinite(n) ? n : null
+}
+
+const KEEP_UPPER = new Set(['KL', 'KLCC', 'PLSC', 'SS', 'USJ', 'TTDI', 'IOI', 'BBCC', 'TRX', 'DIY', 'VR', 'PJ', 'BBQ', 'UK'])
+
+/** Typed in capitals throughout. Short names like "KLXG" are left alone, and so is a lower-case price. */
+function isShouted(name: string): boolean {
+  const letters = name.replace(/\brm\s?\d/gi, '').replace(/[^A-Za-z]/g, '')
+  return letters.length > 8 && letters === letters.toUpperCase()
+}
+
+/**
+ * Some names were typed as adverts: "KAYAK TASIK TITIWANGSA – RM15".
+ * The price moves out of the name, and all-capitals becomes title case.
+ */
+export function tidyName(raw: string): { name: string; price: string } {
+  let name = raw.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim()
+  let price = ''
+  const shouted = isShouted(name)
+  const cut =
+    name.match(/^(.{3,}?)\s*[–—,-]\s*((?:(?:weekday|adult|from)\s+)?RM\s?\d.*|FREE)$/i) ??
+    // In an all-capitals advert, anything with a number after the dash is the price.
+    (shouted ? name.match(/^(.{3,}?)\s*(?:[–—]|-\s)\s*((?=.*\d).+)$/) : null)
+  if (cut) {
+    name = cut[1].trim()
+    price = cut[2]
+      .toLowerCase()
+      .replace(/\brm\s?(?=\d)/g, 'RM')
+      .replace(/\bfrom(?=\d)/g, 'from ')
+      .trim()
+    price = price.charAt(0).toUpperCase() + price.slice(1)
+  }
+  if (shouted) {
+    name = name
+      .split(' ')
+      .map((w) => {
+        const bare = w.replace(/[^A-Z]/g, '')
+        if (KEEP_UPPER.has(bare)) return w
+        return w.toLowerCase().replace(/(^|[^a-z'’])([a-z])/g, (_, a, b) => a + b.toUpperCase())
+      })
+      .join(' ')
+  }
+  return { name: name || raw.trim(), price }
+}
+
+/** Turns the sheet's rows into places. Columns are found by heading, so they can be moved or added to. */
+export function parseSheet(values: Cell[][]): Place[] {
+  if (values.length === 0) return []
+  const head = values[0].map((h) => str(h).toLowerCase())
+  if (!head.includes('id') || !head.includes('name')) {
+    throw new Error('The sheet tab needs "id" and "name" headings in its first row.')
+  }
+  const col = new Map(head.map((h, i) => [h, i]))
+  const out: Place[] = []
+  for (const row of values.slice(1)) {
+    const get = (name: string): Cell => {
+      const i = col.get(name)
+      return i === undefined ? '' : row[i]
+    }
+    const id = str(get('id'))
+    const rawName = str(get('name'))
+    if (!id || !rawName) continue
+    const lat = num(get('lat'))
+    const lng = num(get('lng'))
+    const located = isPoint(lat, lng)
+    const tidy = tidyName(rawName)
+    const category = str(get('category')).toLowerCase() as Category
+    const confidence = str(get('geo_confidence')).toLowerCase()
+    const cuisine = str(get('cuisine'))
+    const link = str(get('source_link'))
+    out.push({
+      ids: [id],
+      name: tidy.name,
+      category: CATEGORIES.includes(category) ? category : 'activity',
+      area: str(get('area')),
+      city: str(get('city')),
+      // A time typed into the cuisine column ("02:00:00") is not a cuisine.
+      cuisine: /\d/.test(cuisine) ? '' : cuisine,
+      price: tidy.price || str(get('price_band')),
+      lat: located ? lat : null,
+      lng: located ? lng : null,
+      address: str(get('address')),
+      confidence: !located
+        ? 'none'
+        : confidence === 'low' || confidence === 'medium'
+          ? confidence
+          : 'high',
+      matchedName: str(get('google_name')),
+      placeId: str(get('place_id')),
+      googleRating: num(get('google_rating')),
+      googleReviews: num(get('google_reviews')),
+      type: str(get('primary_type')),
+      visited: str(get('visited')).toLowerCase() === 'true',
+      visitedAt: str(get('visited_at')),
+      link: /^https:\/\//i.test(link) ? link : '',
+      notes: str(get('notes')),
+      addedInApp: str(get('source_tabs')) === 'App',
+    })
+  }
+  return mergeSameShop(out)
+}
+
+/**
+ * The same shop saved twice ("Senja Cafe", "Senja Kafe") matches one Google
+ * place, so it shows once. Doubtful matches are never merged: those are often
+ * different things that landed on the same wrong pin.
+ */
+export function mergeSameShop(places: Place[]): Place[] {
+  const byPlace = new Map<string, Place>()
+  const out: Place[] = []
+  for (const p of places) {
+    const key = p.placeId && p.confidence !== 'low' ? p.placeId : ''
+    const first = key ? byPlace.get(key) : undefined
+    if (!first) {
+      const copy = { ...p, ids: [...p.ids] }
+      if (key) byPlace.set(key, copy)
+      out.push(copy)
+      continue
+    }
+    first.ids.push(...p.ids)
+    first.visited ||= p.visited
+    first.visitedAt ||= p.visitedAt
+    first.link ||= p.link
+    first.notes ||= p.notes
+    first.price ||= p.price
+  }
+  return out
+}
+
+export interface Near {
+  place: Place & Point
+  metres: number
+}
+
+export function nearestFirst(places: Place[], from: Point): Near[] {
+  return places
+    .filter(hasLocation)
+    .map((place) => ({ place, metres: distance(from, place) }))
+    .sort((a, b) => a.metres - b.metres)
+}
+
+const fold = (s: string) =>
+  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").toLowerCase()
+
+export function matches(p: Place, query: string): boolean {
+  const words = fold(query).split(/\s+/).filter(Boolean)
+  if (words.length === 0) return true
+  const hay = fold([p.name, p.matchedName, p.area, p.city, p.cuisine, p.type, p.notes, p.address].join(' '))
+  return words.every((w) => hay.includes(w))
+}
+
+/** The same shop already in the list, by name or by Google's id for it. */
+export function findDuplicate(places: Place[], name: string, placeId: string): Place | undefined {
+  const plain = (s: string) => fold(s).replace(/[^\p{L}\p{N}]/gu, '')
+  const wanted = plain(name)
+  return places.find(
+    (p) => (placeId !== '' && p.placeId === placeId) || (wanted.length > 2 && (plain(p.name) === wanted || plain(p.matchedName) === wanted)),
+  )
+}
+
+export interface Area extends Point {
+  name: string
+  count: number
+}
+
+/** Areas already in the list, placed at the middle of their places. Used when GPS is off. */
+export function areasOf(places: Place[]): Area[] {
+  const groups = new Map<string, { name: string; pts: Point[] }>()
+  for (const p of places) {
+    if (!hasLocation(p) || p.confidence === 'low') continue
+    // "Seksyen 3" exists in both Shah Alam and Bangi, so the town is part of the name.
+    const name = withTown(p.area, p.city)
+    if (!name) continue
+    const g = groups.get(fold(name)) ?? { name, pts: [] }
+    g.pts.push(p)
+    groups.set(fold(name), g)
+  }
+  const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
+  return [...groups.values()]
+    .map(({ name, pts }) => ({
+      name,
+      count: pts.length,
+      lat: median(pts.map((p) => p.lat)),
+      lng: median(pts.map((p) => p.lng)),
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+}
+
+function withTown(area: string, city: string): string {
+  if (!area) return city
+  if (!city || city === 'Selangor') return area
+  return /^(seksyen|section)\b/i.test(area) ? `${area}, ${city}` : area
+}
+
+/** What to show under the name: the most specific thing known, never a repeat of the name. */
+export function describe(p: Place): string {
+  const what = p.cuisine && p.cuisine !== 'Coffee' ? p.cuisine : p.type || LABEL[p.category]
+  const where = p.area || p.city || areaFromAddress(p.address)
+  return [what, where].filter(Boolean).join(', ')
+}
+
+export const LABEL: Record<Category, string> = {
+  food: 'Food',
+  cafe: 'Cafe',
+  activity: 'Activity',
+  date: 'Date idea',
+  travel: 'Travel idea',
+}
+
+/** "…, Bandar Sunway, 46150 Petaling Jaya, Selangor" gives "Petaling Jaya". */
+export function areaFromAddress(address: string): string {
+  const m = address.match(/\b\d{5}\s+([^,\d][^,]*)/)
+  return m ? m[1].trim() : ''
+}
+
+const PREFIX: Record<Category, string> = {
+  food: 'fo', cafe: 'ca', activity: 'ac', date: 'da', travel: 'tr',
+}
+
+export function newId(category: Category): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(4))
+  return `${PREFIX[category]}-${[...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')}`
+}

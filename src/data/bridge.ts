@@ -1,0 +1,72 @@
+import type { Cell } from '../lib/places'
+import { BackendError, type Backend, type Candidate, type Op, type TikTokInfo } from './backend'
+import { searchOpenStreetMap } from './osm'
+
+export interface Connection {
+  url: string
+  key: string
+}
+
+/** Reads the code from the sheet's Dekat menu. Only a Google Apps Script address is accepted. */
+export function readConnectCode(text: string): Connection | null {
+  const m = text.trim().match(/dekat:([A-Za-z0-9_-]+)/)
+  if (!m) return null
+  try {
+    const { u, k } = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))
+    const ok =
+      typeof u === 'string' && typeof k === 'string' &&
+      /^https:\/\/script\.google\.com\/(?:[\w.-]+\/)*macros\/(?:[\w.-]+\/)*s\/[\w-]+\/exec$/.test(u) && k.length >= 32
+    return ok ? { url: u, key: k } : null
+  } catch {
+    return null
+  }
+}
+
+export function bridge({ url, key }: Connection): Backend {
+  async function call<T>(action: string, args: object = {}): Promise<T> {
+    let res: Response
+    let body: { ok: boolean; data?: T; error?: string; message?: string }
+    try {
+      // text/plain keeps this a simple request: Apps Script cannot answer a CORS preflight.
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ ...args, action, key }),
+        signal: AbortSignal.timeout(30_000),
+      })
+    } catch {
+      throw new BackendError('offline', 'Could not reach your sheet.', true)
+    }
+    try {
+      body = await res.json()
+    } catch {
+      // Google answers with a web page when the script is not deployed for "Anyone".
+      throw new BackendError('not_deployed', 'The sheet answered with a web page, not your list. Check that the web app is deployed with access set to "Anyone".', true)
+    }
+    if (!body.ok) {
+      const code = body.error ?? 'failed'
+      const retry = ['busy', 'failed', 'bad_key', 'no_tab', 'no_headings'].includes(code)
+      throw new BackendError(code, body.message ?? 'The sheet refused that.', retry)
+    }
+    return body.data as T
+  }
+
+  return {
+    canRemove: true,
+    list: () => call<Cell[][]>('list'),
+    async send(op: Op) {
+      if (op.type === 'add') await call('add', { row: op.row })
+      else if (op.type === 'update') await call('update', { ids: op.ids, patch: op.patch })
+      else await call('remove', { id: op.id })
+    },
+    async lookup(query, near) {
+      const google = await call<Candidate[]>('lookup', { query, near })
+      if (google.some((c) => c.exact)) return google
+      // Google's geocoder knows addresses better than small shops, so ask a second map too.
+      const osm = await searchOpenStreetMap(query, near).catch(() => [])
+      return [...osm, ...google].slice(0, 6)
+    },
+    tiktok: (link) => call<TikTokInfo>('tiktok', { url: link }),
+    expandMapsLink: async (link) => (await call<{ url: string }>('mapslink', { url: link })).url,
+  }
+}
