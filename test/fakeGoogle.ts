@@ -9,6 +9,16 @@ export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<stri
   const mine = new Map<string, string>()
   const cache = new Map<string, string>()
   const fetched: string[] = []
+  type Asked = { payload?: string; headers?: Record<string, string> }
+  const fetchPage = (url: string, how: Asked = {}) => {
+    fetched.push(url)
+    const page = url === 'https://api.anthropic.com/v1/messages' && opts.claude ? opts.claude(JSON.parse(how.payload!), how.headers!) : (opts.web?.[url] ?? { code: 404, body: '' })
+    return {
+      getResponseCode: () => page.code,
+      getHeaders: () => (page.to ? { Location: page.to } : {}),
+      getContentText: () => page.body ?? '',
+    }
+  }
   const formulas: string[] = []
   const store = (v: V): V => (typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v)
   const copied: string[] = []
@@ -97,20 +107,7 @@ export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<stri
       MimeType: { JSON: 'json' },
       createTextOutput: (t: string) => ({ setMimeType: () => t }),
     },
-    UrlFetchApp: {
-      fetchAll(all: { url: string }[]) {
-        return all.map((r) => this.fetch(r.url, r))
-      },
-      fetch: (url: string, how: { payload?: string; headers?: Record<string, string> } = {}) => {
-        fetched.push(url)
-        const page = url === 'https://api.anthropic.com/v1/messages' && opts.claude ? opts.claude(JSON.parse(how.payload!), how.headers!) : (opts.web?.[url] ?? { code: 404, body: '' })
-        return {
-          getResponseCode: () => page.code,
-          getHeaders: () => (page.to ? { Location: page.to } : {}),
-          getContentText: () => page.body ?? '',
-        }
-      },
-    },
+    UrlFetchApp: { fetch: fetchPage, fetchAll: (all: ({ url: string } & Asked)[]) => all.map((r) => fetchPage(r.url, r)) },
     Maps: {
       newGeocoder() {
         const g = { setRegion: () => g, setLanguage: () => g, setBounds: () => g, geocode: () => opts.geo }
