@@ -853,10 +853,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function notice() {
     const { problem, waiting, readAt } = snap
     if (mode === 'sample') {
+      const mine = snap.places.filter((p) => p.addedInApp).length
       return (
         <div className="border-b border-rule bg-panel px-5 py-4">
           <p className="text-[1.25rem] leading-tight font-extrabold">These are sample places</p>
-          <p className="mt-1 mb-3 text-muted">Connect your Google Sheet to see your own.</p>
+          <p className="mt-1 mb-3 text-muted">Connect your Google Sheet to see your own.{mine > 0 && ` The ${mine === 1 ? 'place' : `${mine} places`} you saved ${mine === 1 ? 'is' : 'are'} kept on this phone, and will go to your sheet.`}</p>
           <div className="flex flex-wrap gap-2.5">
             <Button className="!bg-ink !text-bg" onClick={() => setForm('connect')}>Connect my Google Sheet</Button>
             <ImportButton quiet onImport={onImport} />
