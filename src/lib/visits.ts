@@ -56,7 +56,15 @@ export function sayDay(text: string, now = new Date()): string {
   if (n === -1) return 'yesterday'
   if (n === 1) return 'tomorrow'
   if (n > 1 && n < 7) return `on ${DAYS[d.getDay()]}`
-  return `on ${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === now.getFullYear() || (n > 0 && n < 180) ? '' : ` ${d.getFullYear()}`}`
+  return `on ${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() === now.getFullYear() || Math.abs(n) < 180 ? '' : ` ${d.getFullYear()}`}`
+}
+
+/** What is trending is only "now" for about six weeks. After that it is said by its month. */
+export function trendedIn(at: number, now = Date.now()): string {
+  const days = (now - at) / 86_400_000
+  if (days < 45) return ''
+  const d = new Date(at)
+  return `Trending in ${MONTHS[d.getMonth()]}${days > 300 ? ` ${d.getFullYear()}` : ''}`
 }
 
 /** The last day of something that ends: "today", "4 January", or the words as they came when they are not a date. */

@@ -36,7 +36,7 @@ import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, 
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
 import { keepSearch } from './lib/searches'
-import { byMonth, byStars, dayKey, sayDay, taste } from './lib/visits'
+import { byMonth, byStars, dayKey, sayDay, taste, trendedIn } from './lib/visits'
 
 const MapView = lazy(() => import('./map/MapView'))
 
@@ -666,7 +666,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (tab === 'been') return `Been to ${shown.length} ${shown.length === 1 ? 'place' : 'places'}`
     if (tab === 'new') {
       const look = trend.shelf[topic].look
-      return look && trend.shelf[topic].mine ? `Trending near ${look.area}` : 'Trending now'
+      return (look && trendedIn(look.at)) || (look && trend.shelf[topic].mine ? `Trending near ${look.area}` : 'Trending now')
     }
     if (area) return `Near ${area.name}`
     if (here || last) {
@@ -690,7 +690,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       const n = `${newFinds.length} ${NOUN[topic][newFinds.length === 1 ? 0 : 1]}`
       const fresh = newFinds.filter((f) => !f.before).length
       if (fresh < newFinds.length) return `${fresh} new, ${newFinds.length - fresh} from before`
-      return look && newFinds.length ? (mine ? n : `${n}, found ${sayDay(dayKey(new Date(look.at)))}`) : ''
+      if (!look || !newFinds.length) return ''
+      const past = trendedIn(look.at)
+      return mine ? (past ? `${n} near ${look.area}` : n) : past ? n : `${n}, found ${sayDay(dayKey(new Date(look.at)))}`
     }
     if (area) return gps ? 'Tap to go back to your location' : 'Tap to change'
     if (here && here.accuracy > 500) return `Only accurate to ${formatDistance(here.accuracy)}. Turn on Precise Location`
