@@ -303,7 +303,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         </MapGuard>
       )}
 
-      <div ref={bar} className="top-bar absolute inset-x-0 top-0 z-20 flex gap-2.5 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div ref={bar} role="search" className="top-bar absolute inset-x-0 top-0 z-20 flex gap-2.5 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <label className="lift flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-bg pl-4 focus-within:outline-3 focus-within:outline-me">
           <Search className="size-5 shrink-0 text-muted" aria-hidden="true" />
           <span className="sr-only">Search your list</span>

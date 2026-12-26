@@ -62,15 +62,15 @@ export function LocationFinder({
     return (
       <div>
         <p className="mb-1.5 font-bold">Where it is</p>
-      <div className="flex items-center gap-3 rounded-ui bg-panel py-2 pr-1 pl-3">
-        <p className="min-w-0 flex-1 leading-snug">
-          <span className="block font-bold">{chosen.name || 'Location set'}{near && <span className="tnum font-normal text-muted">, {formatDistance(distance(near, chosen))} away</span>}</span>
-          <span className="line-clamp-2 text-[0.9375rem] text-muted">
-            {chosen.address || `${chosen.lat.toFixed(5)}, ${chosen.lng.toFixed(5)}`}
-          </span>
-        </p>
-        <Button look="quiet" onClick={() => onChoose(null)}>Change</Button>
-      </div>
+        <div className="flex items-center gap-3 rounded-ui bg-panel py-2 pr-1 pl-3">
+          <p className="min-w-0 flex-1 leading-snug">
+            <span className="block font-bold">{chosen.name || 'Location set'}{near && <span className="tnum font-normal text-muted">, {formatDistance(distance(near, chosen))} away</span>}</span>
+            <span className="line-clamp-2 text-[0.9375rem] text-muted">
+              {chosen.address || `${chosen.lat.toFixed(5)}, ${chosen.lng.toFixed(5)}`}
+            </span>
+          </p>
+          <Button look="quiet" onClick={() => onChoose(null)}>Change</Button>
+        </div>
       </div>
     )
   }
