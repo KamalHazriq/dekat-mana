@@ -20,7 +20,6 @@ const PAGES = {
   grazia: ['https://www.grazia.my/culture/things-to-do-kl-pj-2026/', 'Grazia: things to do in KL and PJ'],
   parks: ['https://www.misslobang.my/article/best-trampoline-indoor-adventure-parks-kl-2026', 'Miss Lobang: indoor adventure parks in 2026'],
   events: ['https://kualalumpurcity.my/events-in-kuala-lumpur-this-month/', 'Events in Kuala Lumpur this month'],
-  pottery: ['https://says.com/my/seismik/good-times-diy-pottery-studio-paradigm-mall', 'SAYS: Good Times DIY'],
 } as const
 
 const read = (lines: Line[]): RawFind[] => {
@@ -67,7 +66,7 @@ const cafe: Line[] = [
 ]
 
 const activity: Line[] = [
-  ['The View at 118', 'Merdeka 118', KL, 'Lookout', 'The highest lookout in Southeast Asia. It opened on 15 December.', 'The Glass Capsule', 'From RM55', [3.14186, 101.70086], 'view'],
+  ['The View at 118', 'Merdeka 118', KL, 'Lookout', 'The highest lookout in Southeast Asia. It opened on 15 December.', 'The Glass Capsule', 'RM55 for Malaysians', [3.14186, 101.70086], 'view'],
   ['Charlie and the Chocolate Factory', 'Sunway Square', 'Subang Jaya', 'Musical', 'The musical, on stage at the Jeffrey Cheah arts centre.', '', 'From RM120', [3.06511, 101.60509], 'suna', '10 January', '2027-01-10'],
   ['A–Z of Southeast Asian Art', 'Muara Arts, Medan Pasar', KL, 'Exhibition', 'The first show of a new gallery, in six restored shophouses by the river.', '', 'RM25', [3.14758, 101.6957], 'muara', '4 April', '2027-04-04'],
   ['GameOn Theme Park', 'Melawati Mall', KL, 'Indoor park', 'Said to have the longest indoor slide in Malaysia, with ninja courses and karaoke.', 'The slide', 'From RM34', [3.21048, 101.74856], 'parks'],
@@ -81,13 +80,12 @@ const activity: Line[] = [
 
 const date: Line[] = [
   ['Monk', 'SS15', 'Subang Jaya', 'Jazz and coffee', 'A room for about ten people, with jazz on vinyl.', 'Hand-drip coffee', '', [3.07597, 101.58956], 'smart'],
-  ['Good Times DIY', 'Paradigm Mall', PJ, 'Pottery', 'Throw a pot on the wheel together, and come back for it in two or three weeks.', 'One-hour wheel session', 'About RM95', [3.1058, 101.59557], 'pottery'],
   ['Mizuniwa Aquascape', 'Bandar Sri Damansara', PJ, 'Aquarium cafe', 'An aquarium you can eat in, reopened with a brighter look.', '', '', [3.18666, 101.61563], 'smart'],
   ['Puncak Hauz', 'Ampang', KL, 'Dinner with a view', 'The whole city skyline with nothing in front of it.', 'Something to share', 'From RM25', [3.12969, 101.79495], 'smart'],
   ['Listen HiFi', 'Chow Kit', KL, 'Listening room', 'Ninety minutes with good records and a view of KL Tower.', '90-minute session', 'RM25 each', [3.15672, 101.7], 'smart'],
   ['Strauss & Co. New Year’s Concert', 'Dewan Filharmonik', KL, 'Concert', 'The Malaysian Philharmonic plays in the new year, at 8 pm.', '', '', [3.15802, 101.71168], 'events', '23 January, one night', '2027-01-23'],
   ['Eat and Cook Villa', 'Imbi', KL, 'Tasting menu', 'Ten courses of modern Malaysian cooking in a house with a herb garden.', 'The tasting menu', '', [3.14596, 101.72092], 'buro'],
-  ['The View at 118', 'Merdeka 118', KL, 'Lookout', 'The highest lookout in Southeast Asia. Last entry is at 9 pm.', 'The Glass Capsule', 'From RM55', [3.14186, 101.70086], 'view'],
+  ['The View at 118', 'Merdeka 118', KL, 'Lookout', 'The highest lookout in Southeast Asia. Last entry is at 9 pm.', 'The Glass Capsule', 'RM55 for Malaysians', [3.14186, 101.70086], 'view'],
 ]
 
 const at = new Date(2026, 11, 26, 12).getTime()
