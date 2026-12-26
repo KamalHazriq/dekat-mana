@@ -1,21 +1,26 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { LocateFixed, LocateOff, Plus, Search, Settings2, X } from 'lucide-react'
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AddSheet, hasDraft } from './components/AddSheet'
 import { AreaSheet, type PickedArea } from './components/AreaSheet'
-import { ConnectSheet } from './components/ConnectSheet'
-import { PlaceRow } from './components/PlaceRow'
-import { PlaceSheet } from './components/PlaceSheet'
-import { SignBoard } from './components/SignBoard'
-import { Button } from './components/ui'
+import { Grabber, hiddenBelow, Panel, usePanel } from './components/Panel'
+import { NearestCard, PlaceRow, walks, type Away } from './components/PlaceCard'
+import { PlacePanel } from './components/PlacePanel'
+import { ImportButton, SettingsSheet } from './components/SettingsSheet'
+import { Button, RoundButton } from './components/ui'
 import type { Backend, Patch } from './data/backend'
 import type { Connection } from './data/bridge'
+import { fetchDrives, fetchRoute, knownDrive, type Route } from './data/routes'
 import type { ListStore } from './data/store'
 import { useCompass } from './hooks/useCompass'
 import { useLocation } from './hooks/useLocation'
-import { BANDS, bandOf, distance, formatDistance, type Point } from './lib/geo'
-import { areasOf, describe, hasLocation, kindOf, matches, nearestFirst, type Kind, type Near, type Place } from './lib/places'
 import { ago, load, save } from './lib/device'
+import { distance, formatDistance, type Point } from './lib/geo'
+import { areasOf, hasLocation, kindOf, matches, nearestFirst, type Cell, type Place } from './lib/places'
+import { useTheme } from './lib/theme'
 
-export type Mode = 'sheet' | 'sample' | 'preview'
+const MapView = lazy(() => import('./map/MapView'))
+
+export type Mode = 'sheet' | 'file' | 'sample' | 'preview'
 
 interface Props {
   mode: Mode
@@ -23,44 +28,63 @@ interface Props {
   store: ListStore
   onConnect: (c: Connection) => void
   onDisconnect: () => void
+  onImport: (values: Cell[][], count: number) => void
+  /** Said once when the app starts, such as after opening a list file. */
+  hello: string
 }
-
-type Open =
-  | { what: 'place'; id: string }
-  | { what: 'add' | 'area' | 'connect' }
-  | null
 
 interface Toast {
   text: string
   undo?: () => void
 }
 
-const KINDS: { value: Kind | 'all'; label: string }[] = [
+type Filter = 'all' | 'food' | 'cafe' | 'activity' | 'been' | 'idea'
+const FILTERS: { value: Filter; label: string; dot?: string }[] = [
   { value: 'all', label: 'All' },
-  { value: 'food', label: 'Food' },
-  { value: 'activity', label: 'Activities' },
+  { value: 'food', label: 'Food', dot: 'bg-food' },
+  { value: 'cafe', label: 'Cafes', dot: 'bg-cafe' },
+  { value: 'activity', label: 'Activities', dot: 'bg-activity' },
+  { value: 'been', label: 'Been' },
+  { value: 'idea', label: 'No location' },
 ]
-const FIRST = 25
+const PASS: Record<Filter, (p: Place) => boolean> = {
+  all: (p) => !p.visited && hasLocation(p),
+  food: (p) => !p.visited && hasLocation(p) && p.category === 'food',
+  cafe: (p) => !p.visited && hasLocation(p) && p.category === 'cafe',
+  activity: (p) => !p.visited && hasLocation(p) && kindOf(p) === 'activity',
+  been: (p) => p.visited,
+  idea: (p) => !p.visited && !hasLocation(p),
+}
+const PAGE = 30
 const OLD_FIX = 6 * 3600_000
 
-export function App({ mode, backend, store, onConnect, onDisconnect }: Props) {
+export function App({ mode, backend, store, onConnect, onDisconnect, onImport, hello }: Props) {
   const snap = useSyncExternalStore(store.subscribe, store.get)
   const gps = mode !== 'preview'
   const { state: loc, retry } = useLocation(gps)
   const compass = useCompass()
+  const { choice: theme, setChoice: setTheme, dark } = useTheme()
 
-  const [kind, setKind] = useState<Kind | 'all'>(() => load('kind', 'all'))
-  const [showBeen, setShowBeen] = useState<boolean>(() => load('showBeen', false))
+  const [filter, setFilter] = useState<Filter>(() => load('filter', 'all'))
   const [area, setArea] = useState<PickedArea | null>(() => load('area', null))
-  const [all, setAll] = useState(false)
-  const [searching, setSearching] = useState(false)
   const [query, setQuery] = useState('')
-  const [open, setOpen] = useState<Open>(() => (hasDraft() ? { what: 'add' } : null))
-  const [toast, setToast] = useState<Toast | null>(null)
+  const [count, setCount] = useState(PAGE)
+  const [pickedId, setPickedId] = useState<string | null>(null)
+  const [form, setForm] = useState<'add' | 'area' | 'settings' | null>(() => (hasDraft() ? 'add' : null))
+  const [toast, setToast] = useState<Toast | null>(() => (hello ? { text: hello } : null))
+  const [map, setMap] = useState(mode !== 'preview')
+  const [recentre, setRecentre] = useState(0)
+  const [route, setRoute] = useState<{ id: string; route: Route } | null>(null)
+  const [, setTimes] = useState(0)
 
-  useEffect(() => save('kind', kind), [kind])
-  useEffect(() => save('showBeen', showBeen), [showBeen])
+  const list = usePanel()
+  const detail = usePanel()
+  const input = useRef<HTMLInputElement>(null)
+  const bar = useRef<HTMLDivElement>(null)
+
+  useEffect(() => save('filter', filter), [filter])
   useEffect(() => save('area', area), [area])
+  useEffect(() => setCount(PAGE), [filter, query])
 
   // Read the sheet on opening, on coming back to the app, and when the signal returns.
   useEffect(() => {
@@ -85,165 +109,314 @@ export function App({ mode, backend, store, onConnect, onDisconnect }: Props) {
 
   const here = gps && loc.status === 'found' ? loc.fix : null
   const last = gps && loc.status !== 'found' && loc.last && Date.now() - loc.last.at < OLD_FIX ? loc.last : null
-  const origin: Point | null = area ?? here ?? last
   // Distances from an old position, or the middle of an area, are only a guide.
   const rough = area ? area.rough : !here
+  const origin = useMemo<(Point & { accuracy: number }) | null>(
+    () => (area ? { lat: area.lat, lng: area.lng, accuracy: 0 } : (here ?? last)),
+    [area, here, last?.lat, last?.lng],
+  )
 
   const areas = useMemo(() => areasOf(snap.places), [snap.places])
-  const ofKind = useMemo(() => snap.places.filter((p) => kind === 'all' || kindOf(p) === kind), [snap.places, kind])
-  const been = useMemo(() => ofKind.filter((p) => p.visited).length, [ofKind])
-  const shown = useMemo(() => (showBeen ? ofKind : ofKind.filter((p) => !p.visited)), [ofKind, showBeen])
-  const near = useMemo(() => (origin ? nearestFirst(shown, origin) : []), [shown, origin?.lat, origin?.lng])
-  const ideas = useMemo(() => shown.filter((p) => !hasLocation(p)), [shown])
-  const board = near.slice(0, 3)
-  const rest = near.slice(3, all ? undefined : 3 + FIRST)
+  const searching = query.trim() !== ''
+  const shown = useMemo(
+    () => snap.places.filter((p) => (searching ? matches(p, query) : PASS[filter](p))),
+    [snap.places, filter, query, searching],
+  )
+  const near = useMemo(() => (origin ? nearestFirst(shown, origin) : []), [shown, origin])
+  const loose = useMemo(() => (origin ? shown.filter((p) => !hasLocation(p)) : shown), [shown, origin])
+  // The map follows a search once the typing pauses.
+  const [settled, setSettled] = useState('')
+  useEffect(() => {
+    const t = setTimeout(() => setSettled(query.trim()), 500)
+    return () => clearTimeout(t)
+  }, [query])
+  const picked = pickedId ? (snap.places.find((p) => p.ids.includes(pickedId)) ?? null) : null
 
-  const close = useCallback(() => setOpen(null), [])
-  const openPlace = useCallback((p: Place) => setOpen({ what: 'place', id: p.ids[0] }), [])
-  const picked = open?.what === 'place' ? snap.places.find((p) => p.ids.includes(open.id)) : undefined
+  // Driving times for what is on screen first.
+  const visible = near.slice(0, count)
+  const askFor = visible.map((n) => n.place.ids[0]).join()
+  useEffect(() => {
+    if (!origin || !visible.length || mode === 'preview') return
+    let off = false
+    const t = setTimeout(() => {
+      void fetchDrives(origin, visible.map((n) => n.place)).then(() => off || setTimes((n) => n + 1), () => {})
+    }, 250)
+    return () => {
+      off = true
+      clearTimeout(t)
+    }
+  }, [askFor, origin?.lat.toFixed(3), origin?.lng.toFixed(3)])
+
+  useEffect(() => {
+    if (!picked || !hasLocation(picked) || !origin || mode === 'preview' || walks(distance(origin, picked), rough) || distance(origin, picked) > 400_000) return
+    let off = false
+    fetchRoute(origin, picked).then((r) => {
+      if (!off && r) setRoute({ id: picked.ids[0], route: r })
+    }, () => {})
+    return () => {
+      off = true
+    }
+  }, [picked?.ids[0], picked?.lat, picked?.lng, origin?.lat.toFixed(3), origin?.lng.toFixed(3)])
+
+  // Swiping back leaves a place, as it would on any page.
+  useEffect(() => {
+    const back = () => setPickedId(null)
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [])
+
+  const openId = useCallback((id: string) => {
+    input.current?.blur()
+    setPickedId((old) => {
+      if (old === null) {
+        try {
+          history.pushState({ dekat: 1 }, '')
+        } catch {
+          /* a locked-down frame */
+        }
+      }
+      return id
+    })
+  }, [])
+  const openPlace = useCallback((p: Place) => openId(p.ids[0]), [openId])
+  const closePlace = useCallback(() => {
+    if ((history.state as { dekat?: number } | null)?.dekat) history.back()
+    else setPickedId(null)
+  }, [])
+  const closeForm = useCallback(() => setForm(null), [])
 
   function patch(p: Place, change: Patch, done: string, undo: Patch | null) {
     store.change({ type: 'update', ids: p.ids, patch: change })
     setToast({ text: done, undo: undo ? () => store.change({ type: 'update', ids: p.ids, patch: undo }) : undefined })
-    close()
   }
 
-  const heading = compass.on && !area ? compass.heading : 0
+  const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, drive: origin ? knownDrive(origin, p) : undefined })
+  const noMap = !map
 
-  if (searching) {
-    return (
-      <>
-        <SearchView
-          query={query}
-          onQuery={setQuery}
-          places={snap.places}
-          origin={origin}
-          rough={rough}
-          heading={heading}
-          onOpen={openPlace}
-          onClose={() => {
-            setSearching(false)
-            setQuery('')
-          }}
-        />
-        {sheets()}
-      </>
-    )
+  const covered = useCallback(() => {
+    const box = bar.current?.getBoundingClientRect()
+    if (window.innerWidth >= 860) return { top: 0, right: 0, bottom: 0, left: (box?.right ?? 0) + 12 }
+    const open = detail.ref.current ?? list.ref.current
+    return { top: box?.bottom ?? 0, right: 0, bottom: hiddenBelow(open), left: 0 }
+  }, [])
+
+  function locate() {
+    if (compass.supported && !compass.on) void compass.start()
+    if (area) setArea(null)
+    if (loc.status !== 'found') retry()
+    setRecentre((n) => n + 1)
   }
+
+  const onMap = useMemo(() => (searching || filter !== 'all' ? shown : snap.places.filter(PASS.all)), [shown, snap.places, searching, filter])
+  const head = whereText()
 
   return (
-    <div className="min-h-dvh pb-32">
-      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-10 h-[env(safe-area-inset-top)] bg-sign" />
-      <header className="bg-sign text-sign-ink">
-        <div className="mx-auto max-w-[560px] px-4 pt-safe pb-5">
-          <div className="flex items-center gap-1">
-            <Whereabouts
-              text={whereText()}
-              detail={whereDetail()}
-              onClick={() => setOpen({ what: 'area' })}
+    <div className={`shell fixed inset-0 overflow-hidden bg-panel ${noMap ? 'no-map' : ''}`}>
+      {map && (
+        <MapGuard onFail={() => setMap(false)}>
+          <Suspense fallback={null}>
+            <MapView
+              dark={dark}
+              places={onMap}
+              me={origin}
+              rough={rough}
+              heading={compass.on ? compass.heading : null}
+              picked={picked}
+              route={route && picked && route.id === picked.ids[0] ? route.route.line : null}
+              frame={`${recentre}|${filter}|${settled}`}
+              covered={covered}
+              onPick={openId}
+              onFail={() => setMap(false)}
             />
-            <button
-              type="button"
-              aria-label="Search your list"
-              onClick={() => setSearching(true)}
-              className="-mr-2 grid size-11 shrink-0 place-items-center rounded-ui active:bg-sign-ink/15"
-            >
-              <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true">
-                <circle cx="10.5" cy="10.5" r="6.5" />
-                <path d="M15.5 15.5 21 21" />
-              </svg>
-            </button>
-          </div>
+          </Suspense>
+        </MapGuard>
+      )}
 
-          <div role="group" aria-label="What to show" className="mt-3 mb-4 flex gap-5">
-            {KINDS.map((k) => (
+      <div ref={bar} className="top-bar absolute inset-x-0 top-0 z-20 flex gap-2.5 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <label className="lift flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full bg-bg pl-4 focus-within:outline-2 focus-within:outline-me">
+          <Search className="size-5 shrink-0 text-muted" aria-hidden="true" />
+          <span className="sr-only">Search your list</span>
+          <input
+            ref={input}
+            type="search"
+            value={query}
+            placeholder={`Search ${snap.places.length || 'your'} places`}
+            enterKeyHint="search"
+            autoComplete="off"
+            onFocus={() => {
+              if (picked) closePlace()
+              list.go('full')
+            }}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+            className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
+          />
+          {searching && (
+            <button type="button" aria-label="Clear the search" onClick={() => { setQuery(''); list.go('half') }} className="grid size-12 place-items-center rounded-full text-muted">
+              <X className="size-5" />
+            </button>
+          )}
+        </label>
+        <RoundButton label="Settings" onClick={() => setForm('settings')} className="lift size-12 bg-bg"><Settings2 className="size-5" /></RoundButton>
+      </div>
+
+      <Panel
+        panel={list}
+        fits={near[0]?.place.ids[0] ?? ''}
+        hidden={picked !== null}
+        label="Your places, nearest first"
+        floating={gps && map && (
+          <RoundButton label="Show where I am" onClick={locate} className={`lift size-12 bg-bg ${here && !area ? 'text-me' : 'text-muted'}`}>
+            {here || loc.status === 'finding' ? <LocateFixed className="size-5.5" /> : <LocateOff className="size-5.5" />}
+          </RoundButton>
+        )}
+      >
+        <header className="fade-under sticky top-0 z-10 rounded-t-sheet bg-bg">
+          <Grabber onClick={() => list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half')} />
+          <div className="flex items-center justify-between gap-3 px-5 min-[860px]:pt-4">
+            <h1 className="min-w-0 flex-1">
+              <button type="button" onClick={() => setForm('area')} className="block w-full py-0.5 text-left active:opacity-70">
+                <span className="line-clamp-2 text-[1.5rem] leading-[1.15] font-extrabold text-balance">{searching ? `${shown.length} found` : head}</span>
+                <span className="line-clamp-1 text-[0.9375rem] text-muted">{searching ? `for “${query.trim()}”` : whereDetail()}</span>
+              </button>
+            </h1>
+            <Button look="main" className="shrink-0 !rounded-full !pl-3.5" onClick={() => setForm('add')}>
+              <Plus className="size-5" strokeWidth={3} aria-hidden="true" /> Add
+            </Button>
+          </div>
+          <div role="group" aria-label="What to show" className="no-bar flex gap-2 overflow-x-auto px-5 pt-3 pb-3">
+            {FILTERS.filter((f) => f.value === 'all' || f.value === filter || snap.places.some(PASS[f.value])).map((f) => (
               <button
-                key={k.value}
+                key={f.value}
                 type="button"
-                aria-pressed={kind === k.value}
+                aria-pressed={filter === f.value && !searching}
                 onClick={() => {
-                  setKind(k.value)
-                  setAll(false)
+                  setFilter(f.value)
+                  setQuery('')
                 }}
-                className={`min-h-11 min-w-11 border-b-[3px] pt-1 text-left text-[1.125rem] ${kind === k.value ? 'border-go font-semibold' : 'border-transparent text-sign-soft'}`}
+                className={`flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 font-semibold ${filter === f.value && !searching ? 'bg-ink text-bg' : 'bg-panel active:bg-press'}`}
               >
-                {k.label}
+                {f.dot && <span className={`size-2.5 rounded-full ${f.dot}`} aria-hidden="true" />}
+                {f.label}
               </button>
             ))}
           </div>
+        </header>
 
-          {board.length > 0 && origin ? (
+        <div className="px-5 pt-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          {notice()}
+          {near.length > 0 && origin && (
             <>
-              <SignBoard near={board} from={origin} rough={rough} heading={heading} onOpen={openPlace} />
-              <p className="mt-2.5 flex min-h-6 flex-wrap items-center justify-between gap-x-4 text-[0.9375rem] text-sign-soft">
-                <span>{compass.on && !area ? 'Arrows turn with your phone' : 'Arrows: up is north'}</span>
-                {gps && !area && !compass.on && compass.supported && here && (
-                  <button type="button" onClick={compass.start} className="-my-2.5 min-h-11 underline underline-offset-4">
-                    Turn them with my phone
-                  </button>
-                )}
-              </p>
+              {!searching && filter !== 'been' && <div data-first><NearestCard place={near[0].place} away={away(near[0].place, near[0].metres)} onOpen={openPlace} /></div>}
+              <ul className={searching || filter === 'been' ? '' : 'mt-3'}>
+                {near.slice(searching || filter === 'been' ? 0 : 1, count).map((n) => (
+                  <PlaceRow key={n.place.ids[0]} place={n.place} away={away(n.place, n.metres)} onOpen={openPlace} />
+                ))}
+              </ul>
             </>
-          ) : (
-            empty()
           )}
-        </div>
-      </header>
-
-      <main className="on-page mx-auto max-w-[560px] px-4">
-        {status()}
-
-        {origin && rest.length > 0 && (
-          <Bands items={rest} from={origin} rough={rough} heading={heading} onOpen={openPlace} />
-        )}
-        {origin && !all && near.length > 3 + FIRST && (
-          <Button className="mt-4 w-full" onClick={() => setAll(true)}>Show all {near.length} places</Button>
-        )}
-
-        {been > 0 && (
-          <Button look="quiet" className="mt-4 -ml-4" aria-pressed={showBeen} onClick={() => setShowBeen((s) => !s)}>
-            {showBeen ? 'Hide places I’ve been to' : `Show ${been} ${been === 1 ? 'place' : 'places'} I’ve been to`}
-          </Button>
-        )}
-
-        {ideas.length > 0 && (
-          <details className="mt-4 border-t border-rule">
-            <summary className="flex min-h-14 cursor-pointer items-center text-[1.125rem]">
-              {ideas.length} {ideas.length === 1 ? 'idea' : 'ideas'} without a location
-            </summary>
-            <ul className="pb-2">
-              {ideas.map((p) => (
-                <PlainRow key={p.ids[0]} place={p} onOpen={openPlace} />
-              ))}
+          {near.length > count && <More onSeen={() => setCount((c) => c + PAGE)} />}
+          {(origin || searching || filter === 'been' || filter === 'idea') && near.length <= count && loose.length > 0 && (
+            <ul>
+              {loose.slice(0, 80).map((p) => <PlaceRow key={p.ids[0]} place={p} away={null} onOpen={openPlace} />)}
             </ul>
-          </details>
-        )}
+          )}
+          {!near.length && !(loose.length && (origin || searching || filter === 'been' || filter === 'idea')) && empty()}
+        </div>
+      </Panel>
 
-        <footer className="mt-8 border-t border-rule pt-3 text-[0.9375rem] text-muted">
-          <p>{footerText()}</p>
-          <div className="-ml-4 flex flex-wrap">
-            {mode !== 'sample' && (
-              <Button look="quiet" disabled={snap.loading} onClick={() => void store.sync()}>
-                {snap.loading ? 'Reading your sheet…' : 'Read the sheet again'}
-              </Button>
-            )}
-            {mode !== 'preview' && (
-              <Button look="quiet" onClick={() => setOpen({ what: 'connect' })}>
-                {mode === 'sheet' ? 'Sheet connection' : 'Connect my sheet'}
-              </Button>
+      {picked && (
+        <Panel key={picked.ids[0]} panel={detail} label={picked.name} fits={route?.id ?? ''}>
+          <PlacePanel
+            place={picked}
+            backend={backend}
+            origin={origin}
+            areaName={!rough ? '' : area ? area.name : 'where you last were'}
+            here={here}
+            drive={origin && hasLocation(picked) ? knownDrive(origin, picked) : undefined}
+            onClose={closePlace}
+            onSay={(text) => setToast({ text })}
+            onPatch={(change, done, undo) => patch(picked, change, done, undo)}
+            onRemove={() => {
+              store.change({ type: 'remove', id: picked.ids[0] })
+              setToast({ text: `Removed ${picked.name}` })
+              closePlace()
+            }}
+          />
+        </Panel>
+      )}
+
+      {form === 'add' && (
+        <AddSheet
+          backend={backend}
+          places={snap.places}
+          knownAreas={areas.map((a) => a.name)}
+          here={here}
+          near={origin}
+          startAs={filter === 'activity' || filter === 'cafe' ? filter : 'food'}
+          canPaste={mode !== 'preview'}
+          onClose={closeForm}
+          onSave={(row) => {
+            store.change({ type: 'add', row })
+            setToast({
+              text: `Saved ${row.name}`,
+              undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined,
+            })
+            closeForm()
+          }}
+        />
+      )}
+      {form === 'area' && (
+        <AreaSheet
+          areas={areas}
+          canUseGps={gps}
+          onGps={() => {
+            setArea(null)
+            if (loc.status !== 'found') retry()
+            closeForm()
+          }}
+          onPick={(a) => {
+            setArea(a)
+            closeForm()
+          }}
+          onClose={closeForm}
+        />
+      )}
+      {form === 'settings' && (
+        <SettingsSheet
+          mode={mode}
+          theme={theme}
+          onTheme={setTheme}
+          status={listStatus()}
+          waiting={snap.waiting}
+          loading={snap.loading}
+          onRead={() => void store.sync()}
+          onImport={onImport}
+          onConnect={onConnect}
+          onDisconnect={onDisconnect}
+          onClose={closeForm}
+        />
+      )}
+
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 px-3">
+        {toast && (
+          <div className="lift arrive pointer-events-auto mx-auto flex min-h-14 max-w-[28rem] items-center justify-between gap-3 rounded-[18px] bg-ink py-1 pr-2 pl-5 text-bg">
+            <span className="line-clamp-2 font-semibold">{toast.text}</span>
+            {toast.undo && (
+              <button
+                type="button"
+                className="min-h-11 shrink-0 rounded-ui px-3 font-extrabold underline underline-offset-4"
+                onClick={() => {
+                  toast.undo?.()
+                  setToast(null)
+                }}
+              >
+                Undo
+              </button>
             )}
           </div>
-          {backend.lookup && <p className="mt-2">Place search uses © OpenStreetMap contributors.</p>}
-        </footer>
-      </main>
-
-      <div className="on-page fixed inset-x-0 bottom-0 z-10 border-t border-rule bg-bg pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
-        <div className="mx-auto max-w-[560px] px-4">
-          <Button look="go" className="min-h-13 w-full text-[1.125rem]" onClick={() => setOpen({ what: 'add' })}>Add a place</Button>
-        </div>
+        )}
       </div>
-
-      {sheets()}
     </div>
   )
 
@@ -251,85 +424,77 @@ export function App({ mode, backend, store, onConnect, onDisconnect }: Props) {
 
   function whereText(): string {
     if (area) return `Near ${area.name}`
-    if (!gps) return 'Choose where you are'
     if (here || last) {
       const spot = here ?? last!
-      const by = areas
-        .map((a) => ({ a, m: distance(spot, a) }))
-        .sort((x, y) => x.m - y.m)[0]
+      const by = areas.map((a) => ({ a, m: distance(spot, a) })).sort((x, y) => x.m - y.m)[0]
       const name = by && by.m < 3_000 ? by.a.name : ''
       if (here) return name ? `Near ${name}` : 'Near you'
-      return name ? `Last near ${name}` : 'From your last position'
+      return name ? `Last near ${name}` : 'Your last position'
     }
-    if (loc.status === 'finding') return 'Finding where you are…'
-    return 'Choose where you are'
+    if (gps && loc.status === 'finding') return 'Finding you…'
+    return 'Where are you?'
   }
 
   function whereDetail(): string {
-    if (area) return gps ? 'Chosen by you. Tap to use your location.' : 'Chosen by you. Tap to change.'
-    if (!gps) return 'This preview cannot use GPS'
+    if (area) return gps ? 'Tap to go back to your location' : 'Tap to change'
+    if (here && here.accuracy > 500) return `Only accurate to ${formatDistance(here.accuracy)}. Turn on Precise Location`
     if (here) {
-      return here.accuracy > 500
-        ? `Only accurate to ${formatDistance(here.accuracy)}. Turn on Precise Location.`
-        : 'Following your location'
+      const n = near.filter((x) => x.metres < 5_000).length
+      return filter === 'been' || filter === 'idea' ? `${shown.length} ${shown.length === 1 ? 'place' : 'places'}` : n ? `${n} within 5 km` : 'Nothing within 5 km'
     }
-    if (loc.status === 'finding') return last ? 'Checking where you are now…' : 'Allow location when your phone asks'
-    return `${loc.status === 'off' ? 'Location is off' : 'No GPS signal'}${last ? `. That was ${ago(last.at)}.` : ''}`
+    if (gps && loc.status === 'finding') return last ? 'Checking where you are now' : 'Allow location when your phone asks'
+    if (gps) return `${loc.status === 'off' ? 'Location is off' : 'No GPS signal'}${last ? `, last seen ${ago(last.at)}` : ''}`
+    return 'Tap to choose an area'
   }
 
   function empty() {
-    const wrap = 'rounded-sign border-[3px] border-sign-ink px-4 py-5'
+    const title = 'text-[1.25rem] leading-tight font-bold'
+    if (searching) return <p className="py-6 text-muted">Nothing on your list matches. Try an area or a type of food.</p>
     if (!snap.places.length) {
       return (
-        <div className={wrap}>
-          <p className="text-[1.375rem] leading-tight font-semibold">{snap.loading ? 'Reading your sheet…' : 'Your list is empty'}</p>
-          {!snap.loading && <p className="mt-2 text-sign-soft">Tap Add to save the first place.</p>}
+        <div className="py-6">
+          <p className={title}>{snap.loading ? 'Reading your sheet…' : 'Your list is empty'}</p>
+          {!snap.loading && <p className="mt-1.5 text-muted">Tap Add to save the first place.</p>}
         </div>
       )
     }
     if (!origin) {
-      if (gps && loc.status === 'finding') {
-        return (
-          <div className={wrap}>
-            <p className="text-[1.375rem] leading-tight font-semibold">Finding where you are…</p>
-            <p className="mt-2 text-sign-soft">Your nearest places show here in a few seconds.</p>
-          </div>
-        )
-      }
+      if (gps && loc.status === 'finding') return <p className="py-6 text-muted">Your nearest places show here in a few seconds.</p>
       return (
-        <div className={wrap}>
-          <p className="text-[1.375rem] leading-tight font-semibold">
-            {!gps ? 'Where are you now?' : loc.status === 'off' ? 'Turn on location to see what is near' : 'Could not find where you are'}
-          </p>
+        <div className="py-5">
+          <p className={title}>{!gps ? 'Pick where you are to see what is close' : loc.status === 'off' ? 'Turn on location to see what is close' : 'Could not find where you are'}</p>
           {gps && loc.status === 'off' && (
-            <p className="mt-2 text-sign-soft">
+            <p className="mt-1.5 text-muted">
               On iPhone: Settings, Privacy &amp; Security, Location Services, Safari Websites, then “While Using the App”.
             </p>
           )}
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Button look="go" onClick={() => setOpen({ what: 'area' })}>Choose an area</Button>
-            {gps && <Button className="!bg-sign-ink/15 !text-sign-ink" onClick={retry}>Try again</Button>}
+          <div className="mt-4 flex flex-wrap gap-2.5">
+            <Button look="main" onClick={() => setForm('area')}>Choose an area</Button>
+            {gps && <Button onClick={retry}>Try again</Button>}
           </div>
         </div>
       )
     }
-    return (
-      <div className={wrap}>
-        <p className="text-[1.375rem] leading-tight font-semibold">Nothing left here</p>
-        <p className="mt-2 text-sign-soft">
-          {been > 0 && !showBeen ? 'You have been to every one of these with a location.' : 'None of these have a location yet.'}
-        </p>
-      </div>
-    )
+    return <p className="py-6 text-muted">{filter === 'been' ? 'Places you mark as been show here.' : 'Nothing left here. You have been to all of these.'}</p>
   }
 
-  function status() {
+  function notice() {
     const { problem, waiting, readAt } = snap
+    if (mode === 'sample') {
+      return (
+        <div className="mb-4 rounded-[20px] bg-panel p-4">
+          <p className="font-bold">These are sample places</p>
+          <p className="mt-0.5 mb-3 text-[0.9375rem] text-muted">Open your list file to see your own, with pictures.</p>
+          <div className="flex gap-2.5 [&>*]:flex-1">
+            <ImportButton main onImport={onImport} />
+          </div>
+        </div>
+      )
+    }
     const lines: string[] = []
-    if (mode === 'sample') lines.push('These are sample places. Connect your sheet to see your own list.')
     if (problem && mode === 'sheet') {
       if (problem.code === 'offline') lines.push(`Could not reach your sheet.${readAt ? ` Last read ${ago(readAt)}.` : ''}`)
-      else if (problem.code === 'bad_key') lines.push('Your connect code no longer works. Get a new one from the Dekat menu in your sheet.')
+      else if (problem.code === 'bad_key') lines.push('Your connect code no longer works. Get a new one from the Dekat menu in your sheet, then enter it in settings.')
       else lines.push(problem.message)
     }
     if (problem && mode === 'preview') {
@@ -338,204 +503,46 @@ export function App({ mode, backend, store, onConnect, onDisconnect }: Props) {
     if (waiting > 0 && problem) lines.push(`${waiting} ${waiting === 1 ? 'change is' : 'changes are'} kept here and will be sent when it works again.`)
     if (!lines.length) return null
     return (
-      <div role="status" className="mt-4 rounded-ui bg-panel px-4 py-3 text-[0.9375rem]">
-        {lines.map((l) => (
-          <p key={l}>{l}</p>
-        ))}
-        {(mode === 'sample' || problem?.code === 'bad_key') && (
-          <button type="button" className="mt-1 min-h-11 text-link underline underline-offset-4" onClick={() => setOpen({ what: 'connect' })}>
-            {mode === 'sample' ? 'Connect my sheet' : 'Enter a new code'}
-          </button>
-        )}
+      <div role="status" className="mb-4 rounded-[20px] bg-panel px-4 py-3 text-[0.9375rem]">
+        {lines.map((l) => <p key={l}>{l}</p>)}
       </div>
     )
   }
 
-  function footerText(): string {
+  function listStatus(): string {
     const n = snap.places.length
     const total = `${n} ${n === 1 ? 'place' : 'places'}`
-    if (mode === 'sample') return `${total}, made up for trying the app.`
-    if (!snap.readAt) return `${total}, from a saved copy.`
-    return `${total}, read from your sheet ${ago(snap.readAt)}.`
-  }
-
-  function sheets() {
-    return (
-      <>
-        {picked && (
-          <PlaceSheet
-            key={picked.ids[0]}
-            place={picked}
-            backend={backend}
-            origin={origin}
-            areaName={!rough ? '' : area ? area.name : 'where you last were'}
-            here={here}
-            onClose={close}
-            onPatch={(change, done, undo) => patch(picked, change, done, undo)}
-            onRemove={() => {
-              store.change({ type: 'remove', id: picked.ids[0] })
-              setToast({ text: `Removed ${picked.name}` })
-              close()
-            }}
-          />
-        )}
-        {open?.what === 'add' && (
-          <AddSheet
-            backend={backend}
-            places={snap.places}
-            knownAreas={areas.map((a) => a.name)}
-            here={here}
-            near={origin}
-            startAs={kind === 'activity' ? 'activity' : 'food'}
-            canPaste={mode !== 'preview'}
-            onClose={close}
-            onSave={(row) => {
-              store.change({ type: 'add', row })
-              setToast({
-                text: `Saved ${row.name}`,
-                undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined,
-              })
-              close()
-            }}
-          />
-        )}
-        {open?.what === 'area' && (
-          <AreaSheet
-            areas={areas}
-            canUseGps={gps}
-            onGps={() => {
-              setArea(null)
-              if (loc.status !== 'found') retry()
-              close()
-            }}
-            onPick={(picked) => {
-              setArea(picked)
-              window.scrollTo(0, 0)
-              close()
-            }}
-            onClose={close}
-          />
-        )}
-        {open?.what === 'connect' && (
-          <ConnectSheet
-            connected={mode === 'sheet'}
-            waiting={snap.waiting}
-            onConnect={onConnect}
-            onDisconnect={onDisconnect}
-            onClose={close}
-          />
-        )}
-        <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-20 px-4">
-          {toast && (
-            <div className="on-page pointer-events-auto mx-auto flex min-h-14 max-w-[528px] items-center justify-between gap-3 rounded-ui bg-ink py-1 pr-2 pl-4 text-bg">
-              <span className="line-clamp-2 pt-0.5">{toast.text}</span>
-              {toast.undo && (
-                <button
-                  type="button"
-                  className="min-h-11 shrink-0 px-3 pt-0.5 font-semibold underline underline-offset-4"
-                  onClick={() => {
-                    toast.undo?.()
-                    setToast(null)
-                  }}
-                >
-                  Undo
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </>
-    )
+    if (mode === 'sample') return 'Showing sample places.'
+    if (mode === 'file') {
+      return `${total}, from your list file.${snap.waiting ? ` ${snap.waiting} ${snap.waiting === 1 ? 'change' : 'changes'} on this phone will go to your sheet once it is connected.` : ' Connect your sheet to keep both in step.'}`
+    }
+    return snap.readAt ? `${total}, read from your sheet ${ago(snap.readAt)}.` : `${total}, from a saved copy.`
   }
 }
 
-function Whereabouts({ text, detail, onClick }: { text: string; detail: string; onClick: () => void }) {
-  return (
-    <h1 className="-ml-2 min-w-0 flex-1">
-      <button type="button" onClick={onClick} className="w-full rounded-ui px-2 py-1.5 text-left active:bg-sign-ink/10">
-        <span className="line-clamp-2 text-[1.375rem] leading-tight font-semibold">{text}</span>
-        <span className="line-clamp-2 text-[0.9375rem] leading-snug text-sign-soft">{detail}</span>
-      </button>
-    </h1>
-  )
-}
-
-function Bands({ items, from, rough, heading, onOpen }: { items: Near[]; from: Point; rough: boolean; heading: number; onOpen: (p: Place) => void }) {
-  return BANDS.map((band, i) => {
-    const group = items.filter((n) => bandOf(n.metres) === i)
-    if (!group.length) return null
-    return (
-      <section key={band.label} className="pt-6">
-        <h2 className="border-b border-rule pb-2 text-muted">{band.label}</h2>
-        <ul>
-          {group.map((n) => (
-            <PlaceRow key={n.place.ids[0]} item={n} from={from} rough={rough} heading={heading} onOpen={onOpen} />
-          ))}
-        </ul>
-      </section>
-    )
+/** Adds the next page of rows as the end comes into view. */
+function More({ onSeen }: { onSeen: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const seen = useRef(onSeen)
+  seen.current = onSeen
+  useEffect(() => {
+    const watch = new IntersectionObserver(([e]) => e.isIntersecting && seen.current(), { rootMargin: '600px' })
+    if (ref.current) watch.observe(ref.current)
+    return () => watch.disconnect()
   })
+  return <div ref={ref} className="h-8" />
 }
 
-function PlainRow({ place, onOpen }: { place: Place; onOpen: (p: Place) => void }) {
-  return (
-    <li className="border-b border-rule last:border-0">
-      <button type="button" onClick={() => onOpen(place)} className="min-h-[60px] w-full py-2.5 text-left active:bg-panel">
-        <span className={`line-clamp-2 text-[1.125rem] leading-snug ${place.visited ? 'text-muted' : ''}`}>{place.name}</span>
-        <span className="line-clamp-2 text-[0.9375rem] leading-snug text-muted">
-          {place.visited && 'Been here. '}
-          {describe(place)}
-        </span>
-      </button>
-    </li>
-  )
-}
-
-function SearchView({
-  query, onQuery, places, origin, rough, heading, onOpen, onClose,
-}: {
-  query: string
-  onQuery: (q: string) => void
-  places: Place[]
-  origin: Point | null
-  rough: boolean
-  heading: number
-  onOpen: (p: Place) => void
-  onClose: () => void
-}) {
-  const input = useRef<HTMLInputElement>(null)
-  // Opened by a tap on the search button, so the keyboard is expected.
-  useEffect(() => input.current?.focus(), [])
-  const hits = useMemo(() => (query.trim() ? places.filter((p) => matches(p, query)) : []), [places, query])
-  const near = origin ? nearestFirst(hits, origin) : []
-  const plain = origin ? hits.filter((p) => !hasLocation(p)) : hits
-  return (
-    <div className="min-h-dvh pb-28">
-      <header className="sticky top-0 z-10 bg-sign text-sign-ink">
-        <div className="mx-auto flex max-w-[560px] items-center gap-2 px-4 pt-safe pb-3">
-          <input
-            ref={input}
-            type="search"
-            aria-label="Search your list"
-            placeholder="Name, area or food"
-            value={query}
-            onChange={(e) => onQuery(e.target.value)}
-            enterKeyHint="search"
-            autoComplete="off"
-            className="min-h-12 min-w-0 flex-1 rounded-ui bg-bg px-3 pt-0.5 text-ink placeholder:text-muted"
-          />
-          <button type="button" onClick={onClose} className="min-h-12 shrink-0 px-2 pt-0.5">Cancel</button>
-        </div>
-      </header>
-      <main className="on-page mx-auto max-w-[560px] px-4 pt-2">
-        <p role="status" className="py-2 text-[0.9375rem] text-muted">
-          {!query.trim() ? 'Includes places you have been and ideas without a location.' : hits.length ? `${hits.length} found` : `Nothing on your list matches “${query.trim()}”.`}
-        </p>
-        <ul>
-          {origin && near.map((n) => <PlaceRow key={n.place.ids[0]} item={n} from={origin} rough={rough} heading={heading} onOpen={onOpen} />)}
-          {plain.map((p) => <PlainRow key={p.ids[0]} place={p} onOpen={onOpen} />)}
-        </ul>
-      </main>
-    </div>
-  )
+/** With no signal on the very first visit the map code cannot load. The list still works. */
+class MapGuard extends Component<{ children: ReactNode; onFail: () => void }, { broken: boolean }> {
+  state = { broken: false }
+  static getDerivedStateFromError() {
+    return { broken: true }
+  }
+  componentDidCatch() {
+    this.props.onFail()
+  }
+  render() {
+    return this.state.broken ? null : this.props.children
+  }
 }

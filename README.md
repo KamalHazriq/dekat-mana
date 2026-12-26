@@ -1,15 +1,16 @@
 # Dekat
 
-The places on my wishlist, nearest first. Open it, and it finds where you are and
-shows the closest food and activities from your Google Sheet, like a road
-direction sign. "Dekat" is Malay for "near". It is a working name: change it in
-`index.html` and `vite.config.ts`.
+The places on my wishlist, nearest first. Open it, and it shows you on a map with
+the closest food, cafes and activities around you. "Dekat" is Malay for "near".
+It is a working name: change it in `index.html` and `vite.config.ts`.
 
-- Sorted by distance as you move, with an arrow and distance for each place.
-- Filter by food or activities. Search the whole list. Pick an area by hand when GPS is off.
-- Add a place by name, from a TikTok link, from a Google Maps link, or from where you are standing.
-- Mark places you have been to. Fix a pin that is wrong.
-- Opens with no signal. Changes made offline are kept and sent later.
+- A map with you on it, and a list that sorts itself again as you move.
+- Pictures of places. A place with none gets its own floor tile, and you can add your own photo.
+- Light and dark, following your phone, or fixed to one in settings.
+- Driving time and the route for each place, then Google Maps or Waze to get there.
+- Add a place by typing its name, from a TikTok link, from a Google Maps link, or from where you are standing.
+- Mark places you have been to. Fix a pin that is wrong. Pick an area by hand when GPS is off.
+- Opens with no signal, with the parts of the map you have already seen. Changes made offline are kept and sent later.
 
 The list stays in your Google Sheet. **No places, sheet address or key are in
 this repo**, so keep it that way: anything in the app's code can be read by
@@ -52,13 +53,56 @@ the address changes with it, so add the app to your Home Screen again and reconn
    share what you saved in Safari.
 3. Allow location, tap **Connect my sheet** and paste the connect code.
 
+### Or start from a list file
+
+Until the sheet is connected, the app can open a list file instead: tap **Open my
+list file** and choose it. It holds a copy of the list and its pictures, and stays on
+the phone. Changes you make are kept, and go to the sheet when you connect it.
+**Never put a list file in this repo.**
+
+## Google photos
+
+The app shows pictures without any key. With your own Google Maps key, each place
+also shows Google's photos, opening hours and reviews.
+
+1. In [Google Cloud](https://console.cloud.google.com/), make a project and add a billing account.
+2. Turn on **Maps JavaScript API** and **Places UI Kit**.
+3. Make an API key. Restrict it to the website `https://kamalhazriq.github.io/*` and to those two APIs.
+4. In the app, open settings, paste the key under **Google photos** and save.
+
+The first 10,000 a month are free, then it is about US$1 for each 1,000. Set a
+daily limit on the API so that it can never go past the free amount. The key stays on
+your phone and is not in this repo.
+
+Google also has a free **Maps Demo Key** that needs no billing. It leaves out photos
+and reviews that people have uploaded, so it shows little for most places here.
+
+## What it sends, and to whom
+
+There is no account and no tracking. To do its job the app asks these services:
+
+| Service | What it is sent |
+| --- | --- |
+| OpenFreeMap | Which part of the map you are looking at |
+| FOSSGIS routing | Where you are, rounded to about 100 m for the list and 10 m for a route, and where the places are |
+| Facebook | The page number of a business, to get its picture |
+| Wikipedia | The name of an activity, to find a photo |
+| OpenStreetMap | What you type, when the app's own directory has too few matches |
+| TikTok | A TikTok link you paste or play |
+| Google | The place you open, only if you added a key |
+
+Searching by name uses a directory of 78,000 places around Kuala Lumpur that comes
+with the app, so that search stays on the phone. See
+[`public/places/README.txt`](public/places/README.txt) for where it comes from.
+
 ## What it cannot do
 
 - It cannot alert you as you pass a place. iPhones do not let web apps run in the background.
 - TikTok links: it reads the **caption** of a video, not the video itself. TikTok hides
   the caption on photo posts, so those need the name typed in. TikTok has no official
   way to ask for captions, so this can stop working. You can always type the name.
-- Distances are straight lines, not driving distances.
+- Driving times do not know about traffic. Google Maps and Waze do.
+- Not every place has a public picture. Add your own from the place's page.
 
 ## Working on it
 
@@ -72,6 +116,9 @@ npm run build
 | Where | What |
 | --- | --- |
 | `src/lib` | Distance, reading the sheet's rows, finding a name in a caption |
+| `src/map` | The map, its light and dark colours, and the pins |
+| `src/data/directory.ts` | Search by name, on the phone |
+| `src/data/pictures.ts` | Finds pictures and keeps them on the phone |
 | `src/data/store.ts` | The list on the phone, and changes waiting to be sent |
 | `src/data/bridge.ts` | Talks to the Apps Script |
 | `src/data/artifact.ts` | Used only by the private preview inside Claude |

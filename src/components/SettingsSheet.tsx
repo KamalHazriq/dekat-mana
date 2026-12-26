@@ -1,0 +1,148 @@
+import { Moon, Smartphone, Sun } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
+import type { Connection } from '../data/bridge'
+import { googleKey, looksLikeKey, saveGoogleKey } from '../data/google'
+import { readListFile } from '../data/listFile'
+import type { Theme } from '../lib/theme'
+import type { Cell } from '../lib/places'
+import { ConnectForm } from './ConnectForm'
+import { Button, Choice, field, Sheet } from './ui'
+
+const THEMES = [
+  { value: 'auto' as const, label: 'Auto', icon: <Smartphone className="size-4.5" aria-hidden="true" /> },
+  { value: 'light' as const, label: 'Light', icon: <Sun className="size-4.5" aria-hidden="true" /> },
+  { value: 'dark' as const, label: 'Dark', icon: <Moon className="size-4.5" aria-hidden="true" /> },
+]
+
+export function SettingsSheet({
+  mode, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onDisconnect, onClose,
+}: {
+  mode: 'sheet' | 'file' | 'sample' | 'preview'
+  theme: Theme
+  onTheme: (t: Theme) => void
+  status: string
+  waiting: number
+  loading: boolean
+  onRead: () => void
+  onImport: (values: Cell[][], count: number) => void
+  onConnect: (c: Connection) => void
+  onDisconnect: () => void
+  onClose: () => void
+}) {
+  const [connecting, setConnecting] = useState(false)
+  const [sure, setSure] = useState(false)
+  return (
+    <Sheet title="Settings" onClose={onClose}>
+      <section>
+        <h3 className="mb-2 font-bold">Appearance</h3>
+        <Choice label="Appearance" value={theme} options={THEMES} onChange={onTheme} />
+        {theme === 'auto' && <p className="mt-2 text-[0.9375rem] text-muted">Follows your phone.</p>}
+      </section>
+
+      {mode !== 'preview' && (
+        <section className="mt-7 border-t border-rule pt-5">
+          <h3 className="font-bold">Your list</h3>
+          <p className="mt-1 text-muted">{status}</p>
+          <div className="mt-3 space-y-2.5">
+            {mode === 'sheet' && (
+              <Button className="w-full" disabled={loading} onClick={onRead}>{loading ? 'Reading your sheet…' : 'Read the sheet again'}</Button>
+            )}
+            {mode !== 'sheet' && <ImportButton main={mode === 'sample'} onImport={onImport} />}
+            <Button className="w-full" onClick={() => setConnecting((c) => !c)} aria-expanded={connecting}>
+              {mode === 'sheet' ? 'Enter a new connect code' : 'Connect my Google Sheet'}
+            </Button>
+          </div>
+          {connecting && <div className="mt-4"><ConnectForm onConnect={onConnect} /></div>}
+          {(mode === 'sheet' || mode === 'file') && (
+            <div className="mt-4">
+              <Button look="quiet" className="-ml-4" onClick={() => (sure ? onDisconnect() : setSure(true))}>
+                {sure ? 'Tap again to take the list off this phone' : 'Take the list off this phone'}
+              </Button>
+              {sure && (
+                <p className="text-[0.9375rem] text-muted">
+                  Your Google Sheet is not changed.
+                  {waiting > 0 && ` ${waiting} ${waiting === 1 ? 'change has' : 'changes have'} not reached it and will be lost.`}
+                </p>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {mode !== 'preview' && <GooglePhotos />}
+
+      <section className="mt-7 border-t border-rule pt-5 text-[0.9375rem] text-muted">
+        <p>
+          Map by OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Place search by Overture Maps Foundation, with data from Meta, Microsoft and Foursquare. Driving times by FOSSGIS, without traffic. Pictures from each business’s Facebook page or website, and from Wikipedia.
+        </p>
+      </section>
+    </Sheet>
+  )
+}
+
+export function ImportButton({ main, onImport }: { main: boolean; onImport: (values: Cell[][], count: number) => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const [wrong, setWrong] = useState('')
+  async function read(f: File | undefined) {
+    if (!f) return
+    setBusy(true)
+    setWrong('')
+    try {
+      const { values, count } = await readListFile(f)
+      onImport(values, count)
+    } catch (e) {
+      setWrong(e instanceof Error ? e.message : 'That file could not be read.')
+    } finally {
+      setBusy(false)
+      if (input.current) input.current.value = ''
+    }
+  }
+  return (
+    <>
+      <input ref={input} type="file" accept=".json,application/json" className="hidden" aria-label="List file" onChange={(e) => void read(e.target.files?.[0])} />
+      <Button look={main ? 'main' : 'plain'} className="w-full" disabled={busy} onClick={() => input.current?.click()}>
+        {busy ? 'Opening…' : 'Open my list file'}
+      </Button>
+      {wrong && <p role="alert" className="text-[0.9375rem] text-warn">{wrong}</p>}
+    </>
+  )
+}
+
+function GooglePhotos() {
+  const id = useId()
+  const [saved, setSaved] = useState(googleKey())
+  const [text, setText] = useState('')
+  const [wrong, setWrong] = useState(false)
+  function keep() {
+    if (!looksLikeKey(text)) return setWrong(true)
+    saveGoogleKey(text)
+    // Google's script can only be loaded with one key, so a new one needs a fresh start.
+    location.reload()
+  }
+  return (
+    <section className="mt-7 border-t border-rule pt-5">
+      <h3 className="font-bold">Google photos</h3>
+      {saved ? (
+        <>
+          <p className="mt-1 text-muted">On. Each place shows Google’s photos, opening hours and reviews.</p>
+          <Button look="quiet" className="-ml-4" onClick={() => { saveGoogleKey(''); setSaved('') }}>Turn off</Button>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-muted">
+            Add your own Google Maps key to see photos, opening hours and reviews on each place. The first 10,000 a month are free. The key stays on this phone.
+          </p>
+          <label htmlFor={id} className="sr-only">Google Maps key</label>
+          <div className="mt-3 flex gap-2">
+            <input id={id} className={field} value={text} placeholder="AIza…" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={wrong}
+              onChange={(e) => { setText(e.target.value); setWrong(false) }} />
+            <Button onClick={keep} disabled={!text.trim()}>Save</Button>
+          </div>
+          {wrong && <p role="alert" className="mt-2 text-[0.9375rem] text-warn">That is not a Google Maps key. It starts with “AIza” and is 39 characters long.</p>}
+          <a className="mt-1 inline-flex min-h-11 items-center font-semibold text-brand" href="https://github.com/KamalHazriq/dekat-mana#google-photos" target="_blank" rel="noopener noreferrer">How to get a key</a>
+        </>
+      )}
+    </section>
+  )
+}

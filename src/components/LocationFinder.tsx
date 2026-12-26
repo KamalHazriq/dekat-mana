@@ -74,7 +74,7 @@ export function LocationFinder({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block">Where it is</label>
+      <label htmlFor={id} className="mb-1.5 block font-semibold">Where it is</label>
       <div className="flex gap-2">
         <input
           id={id}
@@ -106,7 +106,7 @@ export function LocationFinder({
           <ul className="mt-2 divide-y divide-rule rounded-ui border border-rule">
             {found.map((c, i) => (
               <li key={i}>
-                <button type="button" onClick={() => onChoose(c)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-panel">
+                <button type="button" onClick={() => onChoose(c)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-press">
                   <span className="min-w-0 flex-1">
                     <span className="block">{c.name || c.address.split(',')[0]}</span>
                     <span className="line-clamp-2 text-[0.9375rem] text-muted">{c.address}</span>
@@ -120,7 +120,7 @@ export function LocationFinder({
         {found && query && !pointFromText(query) && (
           <p className="mt-2 text-[0.9375rem] text-muted">
             Not here?{' '}
-            <a className="text-link underline underline-offset-2" href={mapsSearchUrl(query)} target="_blank" rel="noopener noreferrer">
+            <a className="font-semibold text-brand underline underline-offset-2" href={mapsSearchUrl(query)} target="_blank" rel="noopener noreferrer">
               Search Google Maps
             </a>
             , then share the place and paste its link above.

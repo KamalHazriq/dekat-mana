@@ -12,6 +12,16 @@ export function mapsUrl(p: Place & Point): string {
   return `https://www.google.com/maps/search/?${q}`
 }
 
+/** Starts directions, from wherever the phone is. */
+export function directionsUrl(p: Place & Point): string {
+  const q = new URLSearchParams({ api: '1', destination: `${p.lat},${p.lng}` })
+  if (p.placeId && p.confidence !== 'low') {
+    q.set('destination', p.matchedName || p.name)
+    q.set('destination_place_id', p.placeId)
+  }
+  return `https://www.google.com/maps/dir/?${q}`
+}
+
 export function wazeUrl(p: Point): string {
   return `https://waze.com/ul?ll=${p.lat}%2C${p.lng}&navigate=yes`
 }

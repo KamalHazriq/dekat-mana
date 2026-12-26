@@ -1,11 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Backend, Candidate, NewRow } from '../data/backend'
+import { loadDirectory, searchDirectory } from '../data/directory'
 import { readMapsLink } from '../data/fromMaps'
 import { findTikTokLink, guessCategory, guessPlace } from '../lib/caption'
 import { load, save as keep } from '../lib/device'
 import { findMapsLink } from '../lib/maps'
-import type { Point } from '../lib/geo'
-import { findDuplicate, newId, type Category, type Place } from '../lib/places'
+import { distance, formatDistance, type Point } from '../lib/geo'
+import { fold, findDuplicate, newId, type Category, type Place } from '../lib/places'
 import { LocationFinder } from './LocationFinder'
 import { Button, Choice, field, Sheet } from './ui'
 
@@ -55,6 +56,32 @@ export function AddSheet({
   const [message, setMessage] = useState('')
   const [spot, setSpot] = useState<Candidate | null>(draft?.spot ?? null)
   const latest = useRef(0)
+  const [ideas, setIdeas] = useState<Candidate[]>([])
+
+  useEffect(() => void loadDirectory().catch(() => {}), [])
+  // The directory is on the phone, so it can answer while the name is being typed.
+  useEffect(() => {
+    if (spot || reading || name.trim().length < 3) return setIdeas([])
+    let off = false
+    const t = setTimeout(() => {
+      searchDirectory([name, hint].filter(Boolean).join(' '), near)
+        .then((got) => (got.length || !hint ? got : searchDirectory(name, near)))
+        .then((got) => off || setIdeas(got.slice(0, 5)), () => {})
+    }, 120)
+    return () => {
+      off = true
+      clearTimeout(t)
+    }
+  }, [name, hint, spot, reading])
+
+  function choose(c: Candidate | null) {
+    setSpot(c)
+    if (!c) return
+    setIdeas([])
+    // "village park" becomes "Village Park Restaurant", but a name of their own is left alone.
+    if (c.name && fold(c.name).includes(fold(name.trim()))) setName(c.name)
+    if (c.category) setCategory(c.category)
+  }
 
   useEffect(() => {
     const started = name.trim() || notes.trim() || link || spot
@@ -171,7 +198,7 @@ export function AddSheet({
     <Sheet title="Add a place" onClose={() => finish(onClose)}>
       <div className="space-y-5">
         <div>
-          <label htmlFor={`${id}-name`} className="mb-1.5 block">Name, or a TikTok or Maps link</label>
+          <label htmlFor={`${id}-name`} className="mb-1.5 block font-semibold">Name, or a TikTok or Maps link</label>
           <div className="flex gap-2">
             <input
               id={`${id}-name`}
@@ -189,6 +216,22 @@ export function AddSheet({
               <Button onClick={paste} className="min-h-12 shrink-0">Paste</Button>
             )}
           </div>
+          {ideas.length > 0 && (
+            <ul className="mt-2 overflow-hidden rounded-ui border border-rule" aria-label="Matching places">
+              {ideas.map((c, i) => (
+                <li key={i} className="border-b border-rule last:border-0">
+                  <button type="button" onClick={() => choose(c)} className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left active:bg-press">
+                    <span className={`size-2.5 shrink-0 rounded-full ${c.category === 'cafe' ? 'bg-cafe' : c.category === 'activity' ? 'bg-activity' : 'bg-food'}`} aria-hidden="true" />
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-1 font-semibold">{c.name}</span>
+                      <span className="line-clamp-1 text-[0.9375rem] text-muted">{c.address}</span>
+                    </span>
+                    {near && <span className="tnum shrink-0 text-muted">{formatDistance(distance(near, c))}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <p aria-live="polite" className="mt-1.5 text-[0.9375rem] text-muted empty:hidden">{message}</p>
           {caption && <p className="mt-2 line-clamp-4 border-t border-rule pt-2 text-[0.9375rem] text-muted">{caption}</p>}
           {twin && <p className="mt-1.5 text-[0.9375rem] text-warn">Already on your list as “{twin.name}”.</p>}
@@ -200,14 +243,14 @@ export function AddSheet({
           here={here}
           near={near}
           chosen={spot}
-          onChoose={setSpot}
+          onChoose={choose}
         />
         <div>
-          <label htmlFor={`${id}-notes`} className="mb-1.5 block">Notes</label>
+          <label htmlFor={`${id}-notes`} className="mb-1.5 block font-semibold">Notes</label>
           <textarea id={`${id}-notes`} rows={2} maxLength={900} className={`${field} block resize-none py-2.5`} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
         <div>
-          <Button look="go" onClick={save} disabled={!name.trim() || reading} className="min-h-13 w-full text-[1.125rem]">
+          <Button look="main" onClick={save} disabled={!name.trim() || reading} className="min-h-12 w-full text-[1.125rem]">
             {spot ? 'Save to my list' : 'Save without a location'}
           </Button>
           {!spot && name.trim() && (

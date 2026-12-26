@@ -30,21 +30,21 @@ export function AreaSheet({
   return (
     <Sheet title="Where are you?" onClose={onClose}>
       {canUseGps && (
-        <Button look="go" className="mb-4 w-full" onClick={onGps}>Use my location</Button>
+        <Button look="main" className="mb-4 w-full" onClick={onGps}>Use my location</Button>
       )}
       <label htmlFor={id} className="sr-only">Find an area</label>
       <input id={id} type="search" className={field} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an area" autoComplete="off" />
       <ul className="mt-2 divide-y divide-rule">
         {typed && (
           <li>
-            <button type="button" className="min-h-13 w-full text-left" onClick={() => onPick({ ...typed, name: 'the spot you entered', rough: false })}>
+            <button type="button" className="min-h-12 w-full text-left" onClick={() => onPick({ ...typed, name: 'the spot you entered', rough: false })}>
               Use {typed.lat.toFixed(4)}, {typed.lng.toFixed(4)}
             </button>
           </li>
         )}
         {shown.map((a) => (
           <li key={a.name}>
-            <button type="button" className="flex min-h-13 w-full items-center justify-between gap-4 text-left active:bg-panel" onClick={() => onPick({ name: a.name, lat: a.lat, lng: a.lng, rough: true })}>
+            <button type="button" className="flex min-h-12 w-full items-center justify-between gap-4 text-left active:bg-press" onClick={() => onPick({ name: a.name, lat: a.lat, lng: a.lng, rough: true })}>
               <span>{a.name}</span>
               <span className="tnum text-muted">{a.count} {a.count === 1 ? 'place' : 'places'}</span>
             </button>
