@@ -11,7 +11,7 @@ import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { describe, hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
 import { startTrip } from '../lib/trips'
-import { sayDay } from '../lib/visits'
+import { dayKey, sayDay, sayEarlier } from '../lib/visits'
 import { LocationFinder } from './LocationFinder'
 import { useSeen } from './Picture'
 import { priceOf, Rating, walks } from './PlaceCard'
@@ -20,7 +20,7 @@ import { EditSheet } from './PlaceForm'
 import { Button, LinkButton, RoundButton } from './ui'
 
 export function PlacePanel({
-  place, backend, origin, areaName, here, drive, onPatch, onRemove, onVisit, onPlan, onClose, onSay,
+  place, backend, origin, areaName, here, drive, onPatch, onRemove, onVisit, onAgain, onPlan, onClose, onSay,
 }: {
   place: Place
   backend: Backend
@@ -33,6 +33,8 @@ export function PlacePanel({
   onRemove: () => void
   /** Opens the form for how it was. */
   onVisit: () => void
+  /** One more visit, which keeps the one before. */
+  onAgain: () => void
   onPlan: () => void
   onClose: () => void
   onSay: (text: string) => void
@@ -182,18 +184,22 @@ export function PlacePanel({
         )}
 
         {place.visited ? (
+          <>
           <button type="button" onClick={onVisit} className="mt-4 flex w-full items-center gap-4 rounded-ui bg-panel px-4 py-3 text-left hover:bg-press active:bg-press">
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <b>{place.visitedAt ? `You went ${sayDay(place.visitedAt)}` : 'You have been here'}</b>
                 {place.stars > 0 && <OwnStars n={place.stars} className="size-5" />}
               </span>
+              {place.earlier.length > 0 && <span className="mt-0.5 block text-[0.9375rem] leading-snug text-muted">{sayEarlier(place.earlier)}</span>}
               {place.review && <span className="mt-1 block text-[1.0625rem] leading-snug whitespace-pre-wrap">{place.review}</span>}
               {!place.stars && <span className="mt-0.5 block font-bold underline decoration-current/35 decoration-2 underline-offset-4">How was it?</span>}
             </span>
             <span className="sr-only">Change it</span>
             <Pencil className="size-4.5 shrink-0 text-muted" aria-hidden="true" />
           </button>
+          {place.visitedAt !== dayKey() && <Button onClick={onAgain} className="mt-2.5 w-full"><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I went again</Button>}
+          </>
         ) : (
           <div className="mt-4 grid grid-cols-2 gap-2.5">
             <Button onClick={onVisit}><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I’ve been</Button>

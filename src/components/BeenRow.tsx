@@ -16,6 +16,7 @@ export function OwnStars({ n, className = 'size-4.5' }: { n: number; className?:
 export function BeenRow({ place, onOpen, onRate }: { place: Place; onOpen: () => void; onRate: () => void }) {
   const pic = useSeen(place)
   const day = parseDay(place.visitedAt)
+  const times = place.earlier.length > 0 && <span className="text-[0.9375rem] text-muted">{place.earlier.length + 1} visits</span>
   return (
     <li className="border-b border-rule last:border-0" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 80px' }}>
       <div className="relative flex gap-3 px-5 py-3 hover:bg-panel">
@@ -36,10 +37,11 @@ export function BeenRow({ place, onOpen, onRate }: { place: Place; onOpen: () =>
           </span>
           {place.review && <span className="mt-1 line-clamp-2 text-[1rem] leading-snug">{place.review}</span>}
           {place.stars ? (
-            <span className="mt-1.5 block"><OwnStars n={place.stars} /></span>
+            <span className="mt-1.5 flex items-center gap-2.5"><OwnStars n={place.stars} />{times}</span>
           ) : (
             <button type="button" onClick={onRate} className="relative z-[1] -mb-2 -ml-2 inline-flex min-h-11 items-center gap-1.5 px-2 font-bold underline decoration-current/35 decoration-2 underline-offset-4">Rate it</button>
           )}
+          {!place.stars && times}
         </span>
         {pic && <Thumb pic={pic} className="size-15" />}
       </div>

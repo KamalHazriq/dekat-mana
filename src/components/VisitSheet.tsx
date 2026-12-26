@@ -2,7 +2,7 @@ import { Camera, CalendarDays, Star, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Patch } from '../data/backend'
 import type { Place } from '../lib/places'
-import { dayKey, daysAgo, sayDay, soon, WORDS } from '../lib/visits'
+import { dayKey, daysAgo, sayDay, soon, WORDS, visitAgain } from '../lib/visits'
 import { Button, Field, field, LinkButton, Sheet } from './ui'
 
 /** Five stars, big enough to hit while walking out of the shop. Tapping the same one again takes it off. */
@@ -75,10 +75,12 @@ export function DayPick({ label, value, quick, max, min, unsure, onChange }: {
 }
 
 /** After a visit: how it was, when, and anything worth remembering. One tap on a star is enough. */
-export function VisitSheet({ place, went, photo, onSave, onPhoto, onNever, onClose }: {
+export function VisitSheet({ place, went, again = false, photo, onSave, onPhoto, onNever, onClose }: {
   place: Place
   /** The day directions were opened, if they were. */
   went?: string
+  /** One more visit to a place already in the diary, which keeps the days before it. */
+  again?: boolean
   /** The person's own photo of it, if there is one. */
   photo: string
   onSave: (change: Patch, undo: Patch) => void
@@ -90,7 +92,7 @@ export function VisitSheet({ place, went, photo, onSave, onPhoto, onNever, onClo
   const id = useId()
   const [stars, setStars] = useState(place.stars)
   // A visit saved without a day stays that way until one is chosen.
-  const [day, setDay] = useState(place.visited ? place.visitedAt : went ? went : place.planAt && place.planAt <= dayKey() ? place.planAt : dayKey())
+  const [day, setDay] = useState(place.visited && !again ? place.visitedAt : went ? went : place.planAt && place.planAt <= dayKey() ? place.planAt : dayKey())
   const [review, setReview] = useState(place.review)
   const file = useRef<HTMLInputElement>(null)
   const [shot, setShot] = useState<{ file: File; src: string } | null>(null)
@@ -98,8 +100,8 @@ export function VisitSheet({ place, went, photo, onSave, onPhoto, onNever, onClo
 
   function save() {
     onSave(
-      { visited: true, visited_at: day, plan_at: '', rating: stars || '', ...(review.trim() !== place.review ? { review: review.trim() } : {}) },
-      { visited: place.visited, visited_at: place.visitedAt, plan_at: place.planAt, rating: place.stars || '', ...(review.trim() !== place.review ? { review: place.review } : {}) },
+      { visited: true, ...(again ? visitAgain(place, day) : { visited_at: day }), plan_at: '', rating: stars || '', ...(review.trim() !== place.review ? { review: review.trim() } : {}) },
+      { visited: place.visited, visited_at: place.visitedAt, ...(again ? { earlier_visits: place.earlier.join(', ') } : {}), plan_at: place.planAt, rating: place.stars || '', ...(review.trim() !== place.review ? { review: place.review } : {}) },
     )
     if (shot) onPhoto(shot.file)
     onClose()
@@ -107,13 +109,13 @@ export function VisitSheet({ place, went, photo, onSave, onPhoto, onNever, onClo
   const src = shot?.src ?? photo
 
   return (
-    <Sheet title={`How was ${place.name}?`} onClose={onClose} footer={<Button look="main" onClick={save} className="w-full text-[1.1875rem]">Save</Button>}>
+    <Sheet title={again ? `How was ${place.name} this time?` : `How was ${place.name}?`} onClose={onClose} footer={<Button look="main" onClick={save} className="w-full text-[1.1875rem]">Save</Button>}>
       <div className="space-y-5">
         <BigStars value={stars} onChange={setStars} />
         <div>
           <h3 className="mb-1.5 font-bold">When did you go?</h3>
           <DayPick
-            label="When did you go?" value={day} max={dayKey()} onChange={setDay} unsure="Not sure"
+            label="When did you go?" value={day} max={dayKey()} onChange={setDay} unsure={again ? undefined : 'Not sure'}
             quick={[{ label: 'Today', day: dayKey() }, { label: 'Yesterday', day: daysAgo(1) }]}
           />
         </div>
@@ -131,7 +133,7 @@ export function VisitSheet({ place, went, photo, onSave, onPhoto, onNever, onClo
             {!src && <p className="mt-1.5 text-[0.9375rem] text-muted">Only if you like. It stays on this phone.</p>}
           </div>
         </div>
-        {place.visited && (
+        {place.visited && !again && (
           <div className="border-t border-rule pt-3">
             <Button look="quiet" className="-ml-4" onClick={() => { onNever(); onClose() }}><Trash2 className="size-5" aria-hidden="true" /> I have not been here</Button>
           </div>

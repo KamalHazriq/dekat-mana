@@ -3,9 +3,9 @@ import { fromCandidate, isFind, locateFinds, lookFor, rowOf, toFind, type RawFin
 import { STARTER } from '../src/data/starter'
 import { BackendError, type Backend, type Candidate } from '../src/data/backend'
 import { appeal, because, hourly, liking, shuffled } from '../src/lib/pick'
-import type { Place } from '../src/lib/places'
+import { parseSheet, type Place } from '../src/lib/places'
 import { ripe, withTrip } from '../src/lib/trips'
-import { byMonth, byStars, cleanDay, dayKey, isOver, parseDay, sayDay, sayUntil, soon, taste } from '../src/lib/visits'
+import { readDays, sayEarlier, visitAgain, byMonth, byStars, cleanDay, dayKey, isOver, parseDay, sayDay, sayUntil, soon, taste } from '../src/lib/visits'
 
 describe('trips', () => {
   const hour = 3_600_000
@@ -69,6 +69,27 @@ describe('the last day of something', () => {
   it('is said shortly, and only a real date can be over', () => {
     expect(['2026-12-26', '2026-12-27', '2027-01-04', '2028-01-04', 'end of January', ''].map((t) => sayUntil(t, now))).toEqual(['today', 'tomorrow', '4 January', '4 January 2028', 'end of January', ''])
     expect(['2026-12-25', '2026-12-26', '2027-01-04', 'end of January', ''].map((t) => isOver(t, now))).toEqual([true, false, false, false, false])
+  })
+})
+
+describe('going again', () => {
+  it('keeps the latest day first and the ones before it, each once', () => {
+    expect(visitAgain({ visitedAt: '2026-11-16', earlier: ['2026-08-03'] }, '2026-12-26')).toEqual({ visited_at: '2026-12-26', earlier_visits: '2026-11-16, 2026-08-03' })
+    expect(visitAgain({ visitedAt: '2026-11-16', earlier: [] }, '2026-10-01')).toEqual({ visited_at: '2026-11-16', earlier_visits: '2026-10-01' })
+    expect(visitAgain({ visitedAt: '2026-11-16', earlier: [] }, '2026-11-16')).toEqual({ visited_at: '2026-11-16', earlier_visits: '' })
+    expect(visitAgain({ visitedAt: '', earlier: [] }, '2026-11-16')).toEqual({ visited_at: '2026-11-16', earlier_visits: '' })
+  })
+  it('reads the days however the sheet hands them back', () => {
+    expect(readDays('2026-08-03, 16/11/2026; , nonsense, 2026-08-03')).toEqual(['2026-11-16', '2026-08-03'])
+    const [p] = parseSheet([['id', 'name', 'visited', 'visited_at', 'earlier_visits'], ['a1', 'Kedai', true, '2026-12-26', '2026-12-26, 2026-11-16']])
+    expect(p.earlier).toEqual(['2026-11-16'])
+  })
+  it('says the days before', () => {
+    const now = new Date(2026, 11, 26)
+    expect(sayEarlier([], now)).toBe('')
+    expect(sayEarlier(['2026-12-25'], now)).toBe('Before that, yesterday')
+    expect(sayEarlier(['2026-11-16', '2026-08-03'], now)).toBe('Before that, on 16 November and on 3 August')
+    expect(sayEarlier(['2026-11-16', '2026-08-03', '2025-01-02', '2024-01-02'], now)).toBe('Before that, on 16 November, on 3 August and 2 more times')
   })
 })
 

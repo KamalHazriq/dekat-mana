@@ -15,10 +15,10 @@ var TAB = 'places (1)';
 /** The only columns the app may change. */
 var EDITABLE = ['name', 'category', 'cuisine', 'price_raw', 'visited', 'visited_at', 'rating', 'lat', 'lng', 'address',
   'geo_confidence', 'google_name', 'place_id', 'google_rating', 'google_reviews', 'primary_type', 'area', 'city',
-  'notes', 'source_link', 'hidden', 'review', 'plan_at'];
+  'notes', 'source_link', 'hidden', 'review', 'plan_at', 'earlier_visits'];
 
 /** Columns the app adds to its table when they are first needed. */
-var ADDABLE = ['hidden', 'review', 'plan_at'];
+var ADDABLE = ['hidden', 'review', 'plan_at', 'earlier_visits'];
 
 /**
  * The tabs you type into yourself. Columns are found by heading, so they can be

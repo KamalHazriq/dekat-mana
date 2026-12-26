@@ -23,6 +23,24 @@ export const cleanDay = (text: string): string => {
   return d ? dayKey(d) : ''
 }
 
+/** A list of days in one cell. Each once, newest first. */
+export const readDays = (text: string): string[] => [...new Set(text.split(/[,;\n]/).map(cleanDay).filter(Boolean))].sort().reverse()
+
+/** One more visit. The latest day stays where it always was, and the others are kept beside it. */
+export function visitAgain(p: Pick<Place, 'visitedAt' | 'earlier'>, day: string): { visited_at: string; earlier_visits: string } {
+  const [latest = '', ...rest] = readDays([day, p.visitedAt, ...p.earlier].join())
+  return { visited_at: latest, earlier_visits: rest.join(', ') }
+}
+
+/** "Before that, on 16 November and on 3 August." */
+export function sayEarlier(days: string[], now = new Date()): string {
+  if (!days.length) return ''
+  const said = days.slice(0, 2).map((d) => sayDay(d, now))
+  const more = days.length - said.length
+  if (more) said.push(`${more} more ${more === 1 ? 'time' : 'times'}`)
+  return `Before that, ${said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : said[0]}`
+}
+
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 export const shortMonth = (d: Date) => MONTHS[d.getMonth()].slice(0, 3)

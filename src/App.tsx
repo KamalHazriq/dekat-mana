@@ -107,6 +107,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** The place whose visit or plan is being written down. */
   const [, wakeUp] = useState(0)
   const [visiting, setVisiting] = useState<string | null>(null)
+  /** Whether that is one more visit to a place already in the diary. */
+  const [again, setAgain] = useState(false)
   /** A place that is not on the list, which they say they have been to. */
   const [told, setTold] = useState<Find | null>(null)
   const toldId = useRef('')
@@ -313,7 +315,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       const row: NewRow = {
         id: p.ids[0], name: p.name, category: p.category, area: p.area, city: p.city, lat: p.lat ?? '', lng: p.lng ?? '', address: p.address, notes: p.notes,
         geo_confidence: p.confidence === 'none' ? 'skipped' : p.confidence, google_name: p.matchedName, place_id: p.placeId, source_link: p.link, cuisine: p.cuisine,
-        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, rating: p.stars || '', review: p.review, plan_at: p.planAt,
+        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, earlier_visits: p.earlier.join(', '), rating: p.stars || '', review: p.review, plan_at: p.planAt,
       }
       store.change({ type: 'remove', id: p.ids[0] })
       setToast({ text: `Removed ${p.name}`, undo: () => store.change({ type: 'add', row }) })
@@ -481,6 +483,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             onPatch={(change, done, undo) => patch(picked, change, done, undo)}
             onRemove={() => remove(picked)}
             onVisit={() => setVisiting(picked.ids[0])}
+            onAgain={() => { setAgain(true); setVisiting(picked.ids[0]) }}
             onPlan={() => setPlanning(picked.ids[0])}
           />}
         </Panel>
@@ -523,7 +526,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onPhoto={(f) => void ownPhoto(toldId.current, f).catch(() => setToast({ text: 'That photo could not be saved' }))}
         />
       )}
-      {byId(visiting) && <Visit place={byId(visiting)!} onDone={() => setVisiting(null)} onPatch={patch} onSay={(text) => setToast({ text })} />}
+      {byId(visiting) && <Visit place={byId(visiting)!} again={again} onDone={() => { setVisiting(null); setAgain(false) }} onPatch={patch} onSay={(text) => setToast({ text })} />}
       {byId(planning) && (
         <PlanSheet
           place={byId(planning)!}
@@ -793,7 +796,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     // Directions were opened a while ago, so they have probably been.
     const trips = tripsToAsk().flatMap((t) => {
       const p = byId(t.id)
-      return p && !p.visited && !(p.planAt && p.planAt < today) ? [{ p, day: dayKey(new Date(t.at)) }] : []
+      const day = dayKey(new Date(t.at))
+      return p && (p.visited ? p.visitedAt < day : !(p.planAt && p.planAt < today)) ? [{ p, day }] : []
     })
     const all = snap.places.filter((p) => p.planAt && !p.visited).sort((a, b) => a.planAt.localeCompare(b.planAt))
     const over = all.filter((p) => p.planAt < today).reverse()
@@ -808,9 +812,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       <section aria-label="Your plans" className="border-b border-rule bg-panel py-1.5">
         {asks.map(({ p, day }) => (
           <div key={p.ids[0]} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2">
-            <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {sayDay(day)}?</p>
+            <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {p.visited ? 'again ' : ''}{sayDay(day)}?</p>
             <span className="flex gap-2">
-              <Button className="min-h-11 !bg-ink !text-bg" onClick={() => setVisiting(p.ids[0])}>Yes</Button>
+              <Button className="min-h-11 !bg-ink !text-bg" onClick={() => { setAgain(p.visited); setVisiting(p.ids[0]) }}>Yes</Button>
               <Button className="min-h-11 !bg-press" onClick={() => { endTrip(p.ids); if (p.planAt === day) patch(p, { plan_at: '' }, 'Back on your wishlist', { plan_at: p.planAt }); else wakeUp((n) => n + 1) }}>No</Button>
             </span>
           </div>
@@ -930,16 +934,17 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 }
 
 /** The visit form, with the person's own photo if they have one. */
-function Visit({ place, onDone, onPatch, onSay }: { place: Place; onDone: () => void; onPatch: (p: Place, change: Patch, done: string, undo: Patch | null) => void; onSay: (text: string) => void }) {
+function Visit({ place, again, onDone, onPatch, onSay }: { place: Place; again: boolean; onDone: () => void; onPatch: (p: Place, change: Patch, done: string, undo: Patch | null) => void; onSay: (text: string) => void }) {
   const pic = usePicture(place)
   return (
     <VisitSheet
       place={place}
+      again={again}
       went={tripsToAsk().filter((t) => place.ids.includes(t.id)).map((t) => dayKey(new Date(t.at)))[0]}
       photo={pic?.own ? pic.src : ''}
-      onSave={(change, undo) => { endTrip(place.ids); onPatch(place, change, place.visited ? 'Saved' : 'In your diary', undo) }}
+      onSave={(change, undo) => { endTrip(place.ids); onPatch(place, change, place.visited && !again ? 'Saved' : 'In your diary', undo) }}
       onPhoto={(f) => void ownPhoto(place.ids[0], f).catch(() => onSay('That photo could not be saved'))}
-      onNever={() => onPatch(place, { visited: false, visited_at: '', rating: '' }, 'Back on your wishlist', { visited: true, visited_at: place.visitedAt, rating: place.stars || '' })}
+      onNever={() => onPatch(place, { visited: false, visited_at: '', rating: '', ...(place.earlier.length ? { earlier_visits: '' } : {}) }, 'Back on your wishlist', { visited: true, visited_at: place.visitedAt, rating: place.stars || '', ...(place.earlier.length ? { earlier_visits: place.earlier.join(', ') } : {}) })}
       onClose={onDone}
     />
   )
