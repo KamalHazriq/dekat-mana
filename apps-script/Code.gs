@@ -1,8 +1,8 @@
 /**
  * Dekat: the link between the app and your Google Sheet.
  *
- * Paste this into Extensions > Apps Script in the sheet, run `setup` once, then
- * deploy it as a web app. README.md has the steps.
+ * `connect/connect.mjs` puts this into the sheet and publishes it. README.md has
+ * the steps, and how to do the same by hand.
  *
  * It opens ONE tab of this sheet and nothing else, although Google's approval
  * screen has no way to say so and asks for all your spreadsheets. Every request
@@ -21,35 +21,33 @@ var MAX_TEXT = 1000;
 
 // ---------------------------------------------------------------- set up
 
-/** Run this once. It makes the key and checks that the tab can be read. */
+/** Makes the key and remembers which sheet this is. Safe to run again. */
 function setup() {
   var props = PropertiesService.getScriptProperties();
   if (!props.getProperty('KEY')) props.setProperty('KEY', newKey_());
   // A web app has no "current" spreadsheet, so this one is remembered here.
   props.setProperty('SHEET', SpreadsheetApp.getActiveSpreadsheet().getId());
   var count = readAll_().length - 1;
-  console.log('Ready. The tab "' + TAB + '" has ' + count + ' rows. Next: Deploy > New deployment > Web app.');
+  console.log('Ready. The tab "' + TAB + '" has ' + count + ' rows.');
 }
 
 /** Adds a "Dekat" menu to the sheet. */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Dekat')
-    .addItem('Show connect code', 'showConnectCode')
-    .addItem('Make a new key (disconnects every phone)', 'resetKey')
-    .addItem('Change the web app address', 'resetUrl')
+    .addItem('Connect a phone', 'connectPhone')
+    .addItem('Disconnect every phone', 'resetKey')
     .addToUi();
 }
 
-function showConnectCode() {
+/** The app's address. The connect code goes after a #, which browsers never send to any server. */
+var APP = 'https://kamalhazriq.github.io/dekat-mana/';
+
+function connectPhone() {
+  setup();
   var ui = SpreadsheetApp.getUi();
   var props = PropertiesService.getScriptProperties();
-  var key = props.getProperty('KEY');
-  if (!key) {
-    ui.alert('Not ready yet', 'Open Extensions > Apps Script and run "setup" first.', ui.ButtonSet.OK);
-    return;
-  }
-  // Apps Script can report the wrong address for itself here, so it is asked for once.
-  var url = props.getProperty('URL');
+  // connect.mjs writes WEB_APP. Set up by hand, the address is asked for once.
+  var url = (typeof WEB_APP === 'string' && WEB_APP) || props.getProperty('URL');
   if (!url) {
     var asked = ui.prompt('Web app address', 'Paste the Web app URL from Deploy > Manage deployments. It ends with /exec.', ui.ButtonSet.OK_CANCEL);
     if (asked.getSelectedButton() !== ui.Button.OK) return;
@@ -60,20 +58,19 @@ function showConnectCode() {
     }
     props.setProperty('URL', url);
   }
-  var code = 'dekat:' + Utilities.base64EncodeWebSafe(JSON.stringify({ u: url, k: key })).replace(/=+$/, '');
-  var html = '<p style="font:14px sans-serif">Paste this into the app. Treat it like a password: it can read and add to your list.</p>' +
-    '<textarea readonly onclick="this.select()" style="width:100%;height:120px;font:13px monospace">' + code + '</textarea>';
-  ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(420).setHeight(220), 'Connect code');
+  var code = 'dekat:' + Utilities.base64EncodeWebSafe(JSON.stringify({ u: url, k: props.getProperty('KEY') })).replace(/=+$/, '');
+  var html = '<style>body{font:15px/1.5 Arial,sans-serif;color:#10211b;margin:4px 8px}a{display:block;margin:14px 0;padding:13px;border-radius:12px;' +
+    'background:#0b6b4f;color:#fff;text-align:center;text-decoration:none;font-weight:bold}textarea{width:100%;box-sizing:border-box;height:88px;font:12px monospace}</style>' +
+    '<p>Open Dekat on this computer. It connects itself, then shows a code to scan with your phone.</p>' +
+    '<a href="' + APP + '#connect=' + code + '" target="_blank" rel="noopener">Open Dekat and connect</a>' +
+    '<p>Or copy this and paste it into the app’s settings. Treat it like a password: it can read and change your list.</p>' +
+    '<textarea readonly onclick="this.select()">' + code + '</textarea>';
+  ui.showModalDialog(HtmlService.createHtmlOutput(html).setWidth(440).setHeight(330), 'Connect a phone');
 }
 
 function resetKey() {
   PropertiesService.getScriptProperties().setProperty('KEY', newKey_());
-  showConnectCode();
-}
-
-function resetUrl() {
-  PropertiesService.getScriptProperties().deleteProperty('URL');
-  showConnectCode();
+  connectPhone();
 }
 
 function newKey_() {
