@@ -6,7 +6,7 @@ It is a working name: change it in `index.html` and `vite.config.ts`.
 
 Three pages:
 
-- **Nearby** is the wishlist on a map with you on it, by length of trip: on foot, within 5 km, within 15 km. The big number is minutes. **Pick for me** deals cards when nobody can decide, says why each one came up, and learns from your stars.
+- **Nearby** is the wishlist on a map with you on it, by length of trip: on foot, within 5 km, within 15 km. The big number is minutes. **Pick for me** deals cards when nobody can decide, says why each one came up, points the way there, and learns from your stars.
 - **Discover** shows places people are talking about that are not on the list. Swipe right to save one. A new look adds to the page, and what was found before stays below it.
 - **Been** is a diary: your own stars, the days you went, and a few words for next time. Its map shows your stars.
 - **Search** covers your list and beyond it. Put a name and an area together, such as "sushi sunway", then save the place or tap **I've been**.
