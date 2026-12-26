@@ -76,8 +76,8 @@ function connectPhone() {
     props.setProperty('URL', url);
   }
   var code = 'dekat:' + Utilities.base64EncodeWebSafe(JSON.stringify({ u: url, k: props.getProperty('KEY') })).replace(/=+$/, '');
-  var html = '<style>body{font:15px/1.5 Arial,sans-serif;color:#10211b;margin:4px 8px}a{display:block;margin:14px 0;padding:13px;border-radius:12px;' +
-    'background:#0b6b4f;color:#fff;text-align:center;text-decoration:none;font-weight:bold}textarea{width:100%;box-sizing:border-box;height:88px;font:12px monospace}</style>' +
+  var html = '<style>body{font:15px/1.5 Arial,sans-serif;color:#211713;margin:4px 8px}a{display:block;margin:14px 0;padding:13px;border-radius:12px;' +
+    'background:#ffc72c;color:#2a1a08;text-align:center;text-decoration:none;font-weight:bold}textarea{width:100%;box-sizing:border-box;height:88px;font:12px monospace}</style>' +
     '<p>Open Dekat on this computer. It connects itself, then shows a code to scan with your phone.</p>' +
     '<a href="' + APP + '#connect=' + code + '" target="_blank" rel="noopener">Open Dekat and connect</a>' +
     '<p>Or copy this and paste it into the app’s settings. Treat it like a password: it can read and change your list.</p>' +
@@ -121,13 +121,21 @@ function doPost(e) {
   }
 }
 
+var CHANGES = {
+  add: function (req) { return add_(req.row || {}, req.from); },
+  update: function (req) { return update_(req.ids || [], req.patch || {}); },
+  remove: function (req) { return remove_(String(req.id || '')); },
+  link: function (req) { return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
+};
+
 var ACTIONS = {
   list: function () { return sync_().rows; },
   sync: function () { return sync_(); },
-  add: function (req) { return locked_(function () { return add_(req.row || {}, req.from); }); },
-  update: function (req) { return locked_(function () { return update_(req.ids || [], req.patch || {}); }); },
-  remove: function (req) { return locked_(function () { return remove_(String(req.id || '')); }); },
-  link: function (req) { return locked_(function () { return learn_(String(req.tab || ''), [].concat(req.names || []), String(req.id || '-')); }); },
+  add: function (req) { return locked_(function () { return CHANGES.add(req); }); },
+  update: function (req) { return locked_(function () { return CHANGES.update(req); }); },
+  remove: function (req) { return locked_(function () { return CHANGES.remove(req); }); },
+  link: function (req) { return locked_(function () { return CHANGES.link(req); }); },
+  many: function (req) { return locked_(function () { return many_([].concat(req.ops || [])); }); },
   lookup: function (req) { return lookup_(String(req.query || ''), req.near); },
   tiktok: function (req) { return tiktok_(String(req.url || '')); },
   mapslink: function (req) { return expandMaps_(String(req.url || '')); },
@@ -148,6 +156,30 @@ function fail_(code, message) {
   var err = new Error(message);
   err.code = code;
   throw err;
+}
+
+/**
+ * Several changes in one go. Answers with a word for each one it got to: empty when it
+ * worked, or why not. It stops after a while, and the phone sends the rest again.
+ */
+function many_(ops) {
+  var said = [];
+  var start = Date.now();
+  for (var i = 0; i < ops.length && i < 40 && (!i || Date.now() - start < 12000); i++) {
+    try {
+      var op = ops[i] || {};
+      if (!Object.prototype.hasOwnProperty.call(CHANGES, op.action)) fail_('bad_request', 'Unknown action.');
+      CHANGES[op.action](op);
+      said.push('');
+    } catch (err) {
+      if (!err || err.code !== 'bad_request') {
+        if (i) break;
+        throw err;
+      }
+      said.push(String(err.message));
+    }
+  }
+  return { said: said };
 }
 
 /** One change at a time, so two phones cannot write over each other. */
@@ -234,8 +266,8 @@ function add_(row, from) {
   if (rowsById_(s, cols.id)[id]) return { id: id, already: true };
   // Two phones can find the same new name in your tab. The first one adds it.
   if (from) {
-    var known = learned_(String(from.tab))[plain_(from.name)];
-    if (known) return { id: known, already: true };
+    var known = learned_(String(from.tab))[String(from.key)];
+    if (known && known !== '-') return { id: known, already: true };
   }
 
   row.source_tabs = from ? String(from.tab) : 'App';
@@ -247,7 +279,7 @@ function add_(row, from) {
     if (Object.prototype.hasOwnProperty.call(row, name)) cells[cols[name] - 1] = safe_(row[name]);
   });
   s.getRange(s.getLastRow() + 1, 1, 1, cells.length).setValues([cells]);
-  if (from) learn_(String(from.tab), [from.name], id);
+  if (from) learn_(String(from.tab), [from.key], id);
   // Your own tab is a copy for you. If it cannot be written, the place is still saved.
   else quietly_(function () { writeOwn_(row); });
   return { id: id };
@@ -300,7 +332,7 @@ function quietly_(work) {
   }
 }
 
-/** "Hulu Café, Klang" and "hulu cafe klang" are the same name. */
+/** "Hilir Café, Klang" and "hilir cafe klang" are the same name. */
 function plain_(text) {
   return String(text).replace(/&amp;/g, '&').normalize('NFD').replace(/[\u0300-\u036f'’`]/g, '')
     .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -320,16 +352,30 @@ function openOwn_(book, own) {
       if (i >= 0) at[k] = i;
     });
     var items = [];
+    var seen = {};
     for (var r = h + 1; r < values.length; r++) {
       var row = values[r];
       var name = String(row[at.name]).trim();
       if (!name) continue;
       var get = function (k) { return at[k] === undefined ? '' : String(row[at[k]]).trim(); };
+      // The same name twice is the same place typed twice, unless the second says it is somewhere else.
+      var key = plain_(name).slice(0, 120);
+      var area = plain_(get('area'));
+      var twins = seen[key] = seen[key] || [];
+      var twin = twins.filter(function (t) { return !area || !t.area || t.area === area; })[0];
+      if (!twin) {
+        twin = { area: area, key: key + (twins.length ? '#' + (twins.length + 1) : '') };
+        twins.push(twin);
+      }
+      var again = twin.used === true;
+      twin.used = true;
+      key = twin.key;
       items.push({
-        tab: own.tab, row: r + 1, name: name, area: get('area'), what: get('what'), price: get('price'), date: get('date'),
+        tab: own.tab, row: r + 1, key: key, again: again, name: name, area: get('area'), what: get('what'), price: get('price'), date: get('date'),
         // A link is sometimes pasted one column over.
         link: row.map(String).filter(function (v) { return /^https?:\/\//i.test(v.trim()); })[0] || '',
         done: get('done').toLowerCase() === 'true',
+        stars: get('stars'),
       });
     }
     return { sheet: s, own: own, at: at, head: h + 1, items: items };
@@ -345,28 +391,36 @@ function pair_(opened, places) {
   var known = learned_(opened.own.tab);
   var byId = {};
   places.forEach(function (p) { byId[p.id] = p; });
+  // A place you know by two names still answers to its own.
+  var named = {};
   var taken = {};
   var out = opened.items.map(function (item) {
-    var id = known[plain_(item.name)];
-    if (id && byId[id]) taken[id] = true;
-    return id ? { item: item, id: id } : { item: item, id: '' };
+    var id = Object.prototype.hasOwnProperty.call(known, item.key) ? known[item.key] : '';
+    if (id && byId[id]) {
+      taken[id] = true;
+      if (byId[id].plain === plain_(item.name)) named[id] = true;
+    }
+    return { item: item, id: id };
   });
-  function pass(fits) {
+  function pass(used, fits) {
     out.forEach(function (o) {
-      if (o.id) return;
+      if (o.id || o.item.again) return;
       var name = plain_(o.item.name);
       var best = null;
       places.forEach(function (p) {
-        if (!taken[p.id] && fits(name, p.plain) && (!best || p.plain.length > best.plain.length)) best = p;
+        if (!used[p.id] && fits(name, p.plain) && (!best || p.plain.length > best.plain.length)) best = p;
       });
       if (!best) return;
       o.id = best.id;
-      taken[best.id] = true;
+      taken[best.id] = named[best.id] = true;
     });
   }
-  pass(function (a, b) { return a === b; });
-  pass(function (a, b) { return b.length > 3 && a.indexOf(b + ' ') === 0; });
-  pass(function (a, b) { return a.length > 4 && b.indexOf(a + ' ') === 0; });
+  pass(named, function (a, b) { return a === b; });
+  pass(taken, function (a, b) { return b.length > 3 && a.indexOf(b + ' ') === 0; });
+  pass(taken, function (a, b) { return a.length > 4 && b.indexOf(a + ' ') === 0; });
+  out.forEach(function (o) {
+    if (o.item.again) o.id = out.filter(function (x) { return x.item.key === o.item.key; })[0].id;
+  });
   return out;
 }
 
@@ -390,26 +444,29 @@ function sync_() {
   var byId = {};
   places.list.forEach(function (p) { byId[p.id] = p.row; });
   var fresh = [];
-  var tabs = [];
+  var tabs = {};
   var done = {};
   var book = book_();
   OWN_TABS.forEach(function (own) {
     var opened = quietly_(function () { return openOwn_(book, own); });
     if (!opened) return;
-    tabs.push(own.tab);
+    tabs[own.tab] = [];
     pair_(opened, places.list).forEach(function (o) {
       if (!o.id) {
-        fresh.push({ tab: own.tab, name: o.item.name, area: o.item.area, what: o.item.what, price: o.item.price,
+        if (!o.item.again) fresh.push({ tab: own.tab, key: o.item.key, name: o.item.name, area: o.item.area, what: o.item.what, price: o.item.price,
           link: o.item.link, done: o.item.done, category: own.kinds[0] });
         return;
       }
       var row = byId[o.id];
       if (!row) return;
+      tabs[own.tab].push(o.id);
       // Your tick is what counts. A place in two of your tabs is done if either says so.
       if (opened.at.done !== undefined) done[o.id] = !!done[o.id] || o.item.done;
       [['price_raw', 'price'], ['source_link', 'link'], ['area', 'area']].forEach(function (f) {
         if (at(f[0]) >= 0 && String(row[at(f[0])]).trim() === '' && o.item[f[1]]) row[at(f[0])] = o.item[f[1]];
       });
+      var stars = (o.item.stars.match(/★/g) || []).length || parseInt(o.item.stars, 10) || 0;
+      if (at('rating') >= 0 && stars > 0 && stars <= 5) row[at('rating')] = stars;
     });
   });
   if (at('visited') >= 0) Object.keys(done).forEach(function (id) { byId[id][at('visited')] = done[id]; });
@@ -448,10 +505,10 @@ function changeOwn_(o, patch) {
   }
   if ('rating' in patch) set('stars', stars_(patch.rating));
   if ('source_link' in patch && patch.source_link && !o.item.link) set('link', patch.source_link);
-  if ('price_raw' in patch && patch.price_raw) set('price', patch.price_raw);
+  if ('price_raw' in patch && patch.price_raw && patch.price_raw !== o.item.price) set('price', patch.price_raw);
   if ('area' in patch && patch.area && !o.item.area) set('area', patch.area);
   // Your spelling stays. The app remembers that it is this place.
-  if ('name' in patch && plain_(patch.name) !== plain_(o.item.name)) learn_(o.opened.own.tab, [o.item.name], o.id);
+  if ('name' in patch && plain_(patch.name) !== plain_(o.item.name)) learn_(o.opened.own.tab, [o.item.key], o.id);
 }
 
 function writeOwn_(row) {
@@ -506,12 +563,22 @@ function learned_(tab) {
   }
 }
 
-function learn_(tab, names, id) {
+/** Another name for a place. The rows that already stood for it keep doing so. */
+function link_(tab, keys, id) {
+  var own = OWN_TABS.filter(function (t) { return t.tab === tab; })[0];
+  var opened = own && id !== '-' && openOwn_(book_(), own);
+  var before = !opened ? [] : pair_(opened, placesOf_(readAll_()).list)
+    .filter(function (o) { return o.id === id; })
+    .map(function (o) { return o.item.key; });
+  return learn_(tab, before.concat(keys), id);
+}
+
+function learn_(tab, keys, id) {
   if (!OWN_TABS.some(function (t) { return t.tab === tab; })) fail_('bad_request', 'Unknown tab.');
   if (id !== '-' && !/^[a-z]{2}-[0-9a-f]{8}$/.test(id)) fail_('bad_request', 'Unknown place.');
   var all = learned_(tab);
-  names.slice(0, 400).forEach(function (n) {
-    var key = plain_(n).slice(0, 120);
+  keys.slice(0, 400).forEach(function (k) {
+    var key = String(k).slice(0, 130);
     if (key) all[key] = id;
   });
   var props = PropertiesService.getScriptProperties();
@@ -520,7 +587,7 @@ function learn_(tab, names, id) {
   // Characters outside ASCII take up to three bytes, so pieces are kept well under the limit.
   for (; i * 2800 < text.length; i++) props.setProperty('NAMES:' + tab + ':' + i, text.slice(i * 2800, (i + 1) * 2800));
   props.deleteProperty('NAMES:' + tab + ':' + i);
-  return { learned: names.length };
+  return { learned: keys.length };
 }
 
 // ---------------------------------------------------------------- finding places

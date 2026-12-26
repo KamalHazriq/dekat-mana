@@ -1,16 +1,18 @@
-import { Camera, ChevronRight, CircleCheck, CircleDashed, ExternalLink, MapPin, Navigation, Play, Trash2, X } from 'lucide-react'
+import { Camera, Check, ExternalLink, MapPin, Navigation, Pencil, Play, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Backend, Candidate, Patch } from '../data/backend'
 import { googleKey, loadGoogle, refused } from '../data/google'
-import { dropPicture, ownPhoto, usePicture } from '../data/pictures'
-import { formatDrive, type Drive } from '../data/routes'
+import { dropPicture, ownPhoto } from '../data/pictures'
+import type { Drive } from '../data/routes'
 import { bearing, compassWord, distance, formatDistance, type Point } from '../lib/geo'
 import { load } from '../lib/device'
+import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { describe, hasLocation, type Place } from '../lib/places'
 import { LocationFinder } from './LocationFinder'
-import { Picture } from './Picture'
-import { Rating, walkMinutes, walks } from './PlaceCard'
+import { useSeen } from './Picture'
+import { priceOf, Rating, walks } from './PlaceCard'
+import { EditSheet, Stars } from './PlaceForm'
 import { Button, LinkButton, RoundButton } from './ui'
 
 export function PlacePanel({
@@ -28,16 +30,17 @@ export function PlacePanel({
   onClose: () => void
   onSay: (text: string) => void
 }) {
-  const pic = usePicture(place)
+  const pic = useSeen(place)
   const [fixing, setFixing] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+  const [editing, setEditing] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const located = hasLocation(place)
   const doubtful = place.confidence === 'low' || place.confidence === 'medium'
   const where = [place.area, place.city].filter((x, i, a) => x && a.indexOf(x) === i).join(', ')
   const metres = located && origin ? distance(origin, place) : null
   const id = place.ids[0]
-  const walk = metres !== null && walks(metres, Boolean(areaName))
+  const rough = Boolean(areaName)
+  const price = metres === null ? null : priceOf({ metres, rough, drive })
 
   function relocate(c: Candidate | null) {
     if (!c) return
@@ -46,12 +49,12 @@ export function PlacePanel({
       {
         lat: c.lat, lng: c.lng, address: c.address, google_name: c.name, place_id: c.placeId, geo_confidence: 'high',
         // The rating and type belonged to the old, wrong match.
-        ...(same ? {} : { google_rating: '' as const, google_reviews: '' as const, primary_type: '' }),
+        ...(same ? {} : { google_rating: '' as const, google_reviews: '' as const }),
         ...(c.area ? { area: c.area } : {}),
         ...(c.city ? { city: c.city } : {}),
       },
       'Location saved',
-      null,
+      located ? { lat: place.lat!, lng: place.lng!, address: place.address, google_name: place.matchedName, place_id: place.placeId, geo_confidence: place.confidence, area: place.area, city: place.city, google_rating: place.googleRating ?? '', google_reviews: place.googleReviews ?? '' } : null,
     )
     setFixing(false)
   }
@@ -66,56 +69,77 @@ export function PlacePanel({
     }
   }
 
+  const photo = pic?.fit === 'photo'
+  const closeButton = (
+    <RoundButton label="Back to the list" onClick={onClose} className={photo ? 'lift bg-bg' : 'bg-panel active:bg-press'}>
+      <X className="size-5" />
+    </RoundButton>
+  )
+
   return (
     <article className="pb-safe">
-      <div className="sticky top-0 z-10 h-0">
-        <RoundButton label="Back to the list" onClick={onClose} className="lift absolute top-3 right-3 bg-bg">
-          <X className="size-5" />
-        </RoundButton>
-      </div>
-
+      <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Your photo" onChange={(e) => void addPhoto(e.target.files?.[0])} />
       <div data-first>
-        <div className="relative">
-          <Picture place={place} wide className="h-[min(10rem,22dvh)] w-full rounded-t-sheet" />
-          <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
-            <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Your photo" onChange={(e) => void addPhoto(e.target.files?.[0])} />
-            {pic?.own ? (
-              <RoundButton label="Remove your photo" onClick={() => void dropPicture(id)} className="lift bg-bg"><Trash2 className="size-5" /></RoundButton>
-            ) : (
-              <RoundButton label="Add your own photo" onClick={() => file.current?.click()} className="lift bg-bg"><Camera className="size-5" /></RoundButton>
-            )}
-            {pic?.credit && (pic.page ? (
-              <a href={pic.page} target="_blank" rel="noopener noreferrer" className="-m-2 p-2 text-[0.8125rem] leading-none"><span className="block rounded-full bg-bg/90 px-2.5 py-1.5">{pic.credit}</span></a>
-            ) : (
-              <span className="rounded-full bg-bg/90 px-2.5 py-1.5 text-[0.8125rem] leading-none">{pic.credit}</span>
-            ))}
+        {photo ? (
+          <div className="relative">
+            <img src={pic.src} alt="" referrerPolicy="no-referrer" className="h-[min(13rem,27dvh)] w-full rounded-t-sheet bg-panel object-cover" />
+            <div className="absolute top-3 right-3">{closeButton}</div>
+            <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+              {pic.own ? (
+                <RoundButton label="Remove your photo" onClick={() => void dropPicture(id)} className="lift bg-bg"><Trash2 className="size-5" /></RoundButton>
+              ) : (
+                <RoundButton label="Use your own photo" onClick={() => file.current?.click()} className="lift bg-bg"><Camera className="size-5" /></RoundButton>
+              )}
+              {pic.credit && !pic.own && (pic.page ? (
+                <a href={pic.page} target="_blank" rel="noopener noreferrer" className="-m-2 p-2 text-[0.8125rem] leading-none"><span className="block rounded-[8px] bg-bg/90 px-2 py-1.5">{pic.credit}</span></a>
+              ) : (
+                <span className="rounded-[8px] bg-bg/90 px-2 py-1.5 text-[0.8125rem] leading-none">{pic.credit}</span>
+              ))}
+            </div>
           </div>
-        </div>
+        ) : null}
 
-        <div className="px-5 pt-4">
-          <h2 className="text-[1.625rem] leading-[1.1] font-extrabold text-balance">{place.name}</h2>
-          <p className="mt-1 text-muted">{describe(place)}{place.price && `, ${place.price}`}</p>
-          <div className="mt-3 flex items-end justify-between gap-4 empty:hidden">
-            {metres !== null && origin && located && (
-              <p>
-                <b className="tnum block text-[1.25rem] leading-tight font-extrabold">{metres < 30 && !areaName ? 'You are here' : walk ? `${walkMinutes(metres)} min walk` : drive ? `${formatDrive(drive)} drive` : formatDistance(metres, Boolean(areaName))}</b>
-                <span className="text-[0.9375rem] text-muted">
-                  {walk
-                    ? metres >= 30 && `${formatDistance(metres)} ${compassWord(bearing(origin, place))} of you, in a straight line`
+        <div className={photo ? 'px-5 pt-4' : 'px-5 pt-5'}>
+          <div className="flex items-start gap-3.5">
+            {pic && !photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
+            <div className="min-w-0 flex-1">
+              <h2 className="text-[1.875rem] leading-[1.05] font-extrabold text-balance">{place.name}</h2>
+              <p className="mt-1.5 flex items-baseline gap-2 text-muted">
+                <span className={`size-2.5 shrink-0 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
+                <span>{describe(place)}</span>
+              </p>
+            </div>
+            {!photo && closeButton}
+          </div>
+
+          <div className="mt-4 flex items-end justify-between gap-4 empty:hidden">
+            {price && metres !== null && origin && located && (
+              <p className="min-w-0">
+                <span className="tnum flex items-baseline gap-1.5">
+                  {price.figure && metres >= 30 && <b className="text-[2.75rem] leading-[0.86] font-extrabold tracking-[-0.02em]">{price.figure}</b>}
+                  <b className="text-[1.25rem] leading-none">{price.unit}</b>
+                </span>
+                <span className="mt-2 block text-[0.9375rem] text-muted empty:hidden">
+                  {walks(metres, rough)
+                    ? metres >= 30 && `${formatDistance(metres)} ${compassWord(bearing(origin, place))} of you`
                     : drive
-                    ? `${formatDistance(drive.metres)} by road${areaName ? ` from ${areaName}` : ''}, without traffic`
-                    : metres >= 30 && `${compassWord(bearing(origin, place))} of ${areaName || 'you'}, in a straight line`}
+                      ? `${formatDistance(drive.metres)} by road${areaName ? ` from ${areaName}` : ''}, without traffic`
+                      : metres >= 30 && `${compassWord(bearing(origin, place)).replace(/^./, (x) => x.toUpperCase())} of ${areaName || 'you'}, in a straight line`}
                 </span>
               </p>
             )}
-            <span className="shrink-0"><Rating place={place} count /></span>
+            <span className="shrink-0 text-right">
+              {place.price && <span className="block font-bold">{place.price}</span>}
+              <Rating place={place} count />
+            </span>
           </div>
+
           {located && (
             <div className="mt-4 flex gap-2.5">
-              <LinkButton look="main" href={directionsUrl(place)} className="flex-1 text-[1.0625rem]">
+              <LinkButton look="main" href={directionsUrl(place)} className="flex-1 text-[1.1875rem]">
                 <Navigation className="size-5 fill-current" aria-hidden="true" /> Directions
               </LinkButton>
-              <LinkButton href={wazeUrl(place)} className="px-6">Waze</LinkButton>
+              <LinkButton href={wazeUrl(place)} className="px-6 text-[1.1875rem]">Waze</LinkButton>
             </div>
           )}
         </div>
@@ -123,81 +147,101 @@ export function PlacePanel({
 
       <div className="px-5">
         {!located && !fixing && (
-          <div className="mt-4 space-y-3">
-            <p className="text-muted">Saved without a location, so it does not show on the map.</p>
-            <div className="flex gap-2.5">
+          <div className="mt-4">
+            <p className="text-muted">Saved without a location, so it is not on the map.</p>
+            <div className="mt-3 flex gap-2.5">
               <Button look="main" className="flex-1" onClick={() => setFixing(true)}>Set the location</Button>
-              <LinkButton href={mapsSearchUrl(place.name)} className="flex-1">Search Google Maps</LinkButton>
+              <LinkButton href={mapsSearchUrl([place.name, where].filter(Boolean).join(' '))} className="flex-1">Search Google Maps</LinkButton>
             </div>
           </div>
         )}
 
         {located && doubtful && !fixing && (
-          <div className="mt-4 rounded-ui bg-panel px-4 py-3">
-            <p>
+          <div className="mt-4 flex items-center justify-between gap-3 rounded-ui bg-panel py-2 pr-1 pl-4">
+            <p className="leading-snug">
               <b>{place.confidence === 'low' ? 'This pin may be wrong.' : 'Check this pin.'}</b>
               {place.matchedName && ` The map matched it to “${place.matchedName}”.`}
             </p>
-            <button type="button" onClick={() => setFixing(true)} className="min-h-11 font-bold text-brand">Fix the location</button>
+            <Button look="quiet" onClick={() => setFixing(true)}>Fix</Button>
           </div>
         )}
 
         {fixing && (
           <div className="mt-5">
-            <LocationFinder
-              backend={backend}
-              suggested={[place.name, where].filter(Boolean).join(', ')}
-              here={here}
-              near={origin}
-              chosen={null}
-              onChoose={relocate}
-            />
+            <LocationFinder backend={backend} suggested={[place.name, where].filter(Boolean).join(', ')} here={here} near={origin} chosen={null} onChoose={relocate} />
+            <Button look="quiet" className="-ml-4" onClick={() => setFixing(false)}>Leave it as it is</Button>
           </div>
         )}
 
-        {place.notes && <p className="mt-5 text-[1.0625rem] break-words whitespace-pre-wrap">{place.notes}</p>}
-
-        {place.link && <TikTok place={place} />}
-        {located && place.confidence !== 'low' && place.placeId && <GoogleCard placeId={place.placeId} />}
-
-        <ul className="mt-5 divide-y divide-rule border-t border-rule">
-          <Line
-            icon={place.visited ? <CircleCheck className="size-5 text-brand" /> : <CircleDashed className="size-5" />}
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <Button
+            aria-pressed={place.visited}
+            className={place.visited ? '!bg-ink !text-bg' : ''}
             onClick={() =>
               onPatch(
                 place.visited ? { visited: false, visited_at: '' } : { visited: true, visited_at: new Date().toLocaleDateString('en-CA') },
-                place.visited ? 'Back on your wishlist' : 'Marked as been here',
+                place.visited ? 'Back on your wishlist' : 'Marked as been',
                 { visited: place.visited, visited_at: place.visitedAt },
               )
             }
           >
-            {place.visited ? 'You’ve been here. Put it back on the wishlist' : 'I’ve been here'}
-          </Line>
-          {located && (
-            <Line icon={<ExternalLink className="size-5" />} href={mapsUrl(place)}>Photos, hours and reviews on Google Maps</Line>
+            <Check className="size-5" strokeWidth={3} aria-hidden="true" /> {place.visited ? 'Been here' : 'I’ve been'}
+          </Button>
+          <Button onClick={() => setEditing(true)}><Pencil className="size-4.5" aria-hidden="true" /> Edit</Button>
+        </div>
+
+        {place.visited && (
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <span className="font-bold">{place.stars ? 'Your rating' : 'How was it?'}</span>
+            <Stars value={place.stars} onChange={(n) => onPatch({ rating: n || '' }, n ? 'Rating saved' : 'Rating removed', { rating: place.stars || '' })} />
+          </div>
+        )}
+
+        {place.notes && <p className="mt-5 text-[1.125rem] leading-normal break-words whitespace-pre-wrap">{place.notes}</p>}
+
+        {/tiktok\.com/.test(place.link) && <TikTok place={place} />}
+        {located && place.confidence !== 'low' && place.placeId && <GoogleCard placeId={place.placeId} />}
+
+        <ul className="mt-5 divide-y divide-rule border-t border-rule">
+          {place.link && !/tiktok\.com/.test(place.link) && (
+            <Line icon={<ExternalLink className="size-5" />} href={place.link}>{hostOf(place.link)}</Line>
           )}
-          <Line icon={<MapPin className="size-5" />} onClick={() => setFixing((f) => !f)}>
-            {fixing ? 'Keep the location as it is' : place.address || where || 'Set the location'}
-            {!fixing && (place.address || where) && <span className="block text-[0.9375rem] text-muted">Tap to fix the location</span>}
-          </Line>
-          {place.addedInApp && backend.canRemove && (
-            <Line icon={<Trash2 className="size-5" />} warn onClick={() => (confirming ? onRemove() : setConfirming(true))}>
-              {confirming ? 'Tap again to remove it from your list' : 'Remove from my list'}
+          {located && <Line icon={<ExternalLink className="size-5" />} href={mapsUrl(place)}>Photos, hours and reviews on Google Maps</Line>}
+          {located && !fixing && (
+            <Line icon={<MapPin className="size-5" />} onClick={() => setFixing(true)}>
+              {place.address || where || 'Pinned on the map'}
+              <span className="block text-[0.9375rem] text-muted">Move the pin</span>
             </Line>
           )}
+          {!photo && <Line icon={<Camera className="size-5" />} onClick={() => file.current?.click()}>Add a photo of your own</Line>}
         </ul>
       </div>
+      {editing && (
+        <EditSheet
+          place={place}
+          onSave={(change, undo) => onPatch(change, 'Changes saved', undo)}
+          onRemove={onRemove}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </article>
   )
 }
 
-function Line({ icon, children, onClick, href, warn = false }: { icon: ReactNode; children: ReactNode; onClick?: () => void; href?: string; warn?: boolean }) {
-  const look = `flex min-h-14 w-full items-center gap-3.5 py-3 text-left active:opacity-60 ${warn ? 'text-warn' : ''}`
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return 'Open the link'
+  }
+}
+
+function Line({ icon, children, onClick, href }: { icon: ReactNode; children: ReactNode; onClick?: () => void; href?: string }) {
+  const look = 'flex min-h-14 w-full items-center gap-3.5 py-3 text-left hover:opacity-80 active:opacity-60'
   const inside = (
     <>
       <span className="shrink-0 text-muted" aria-hidden="true">{icon}</span>
       <span className="min-w-0 flex-1 leading-snug">{children}</span>
-      <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
     </>
   )
   return (
@@ -218,11 +262,11 @@ function TikTok({ place }: { place: Place }) {
         title={`TikTok of ${place.name}`}
         src={`https://www.tiktok.com/player/v1/${video}?autoplay=1&rel=0`}
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-        className="mx-auto mt-5 aspect-[9/16] max-h-[70dvh] w-auto max-w-full rounded-[20px] bg-panel"
+        className="mx-auto mt-5 aspect-[9/16] max-h-[70dvh] w-auto max-w-full rounded-ui bg-panel"
       />
     )
   }
-  const look = 'mt-5 flex min-h-14 w-full items-center gap-3.5 rounded-ui bg-ink px-4 text-left font-bold text-bg active:opacity-85'
+  const look = 'mt-4 flex min-h-13 w-full items-center gap-3 rounded-ui bg-panel px-4 text-left font-bold hover:bg-press active:bg-press'
   const inside = (
     <>
       <Play className="size-5 fill-current" aria-hidden="true" /> {video ? 'Play the TikTok' : 'Watch it on TikTok'}

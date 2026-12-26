@@ -82,7 +82,7 @@ export async function findPlaces(query: string, near: Point | null): Promise<Can
 }
 
 /** Words many businesses share, dishes included: two shops that both sell nasi ayam are not the same shop. */
-const COMMON = new Set(
+export const COMMON = new Set(
   ('the and by at in of de la cafe kafe coffee kopi restaurant restoran resto kedai makan warung gerai house shop bar bakery kitchen bistro grill food foods western ' +
     'nasi ayam mee mi mie bihun goreng lemak kandar kukus campur roti canai satay sate tomyam ikan bakar daging sup steak burger pizza sushi ramen noodle rice chicken chop dessert cake cakes cookies ice cream tea ' +
     'kuala lumpur kl shah alam petaling jaya bangi putrajaya cyberjaya mall').split(' '),
@@ -106,4 +106,56 @@ export function pageOf(d: Directory, p: Place): string {
     if (shared && score > 1.05 && score > best.score) best = { score, page: big36(r[4]) }
   }
   return best.page
+}
+
+/** For names written without spaces, such as #monographdining or @cowboysbarbecuengrill. Built the first time it is needed. */
+let squashed: { of: Directory; map: Map<string, number>; count: Map<string, number>; first: Map<string, number[]> } | null = null
+const squash = (s: string) => fold(s).replace(/&amp;|&|\band\b/g, 'n').replace(/[^\p{L}\p{N}]/gu, '')
+
+function index(d: Directory) {
+  if (squashed?.of === d) return squashed
+  const map = new Map<string, number>()
+  const count = new Map<string, number>()
+  const first = new Map<string, number[]>()
+  d.names.forEach((name, i) => {
+    const key = squash(name)
+    if (!map.has(key)) map.set(key, i)
+    const words = d.plain[i].trim().split(' ')
+    for (const w of new Set(words)) count.set(w, (count.get(w) ?? 0) + 1)
+    first.set(words[0], [...(first.get(words[0]) ?? []), i])
+  })
+  return (squashed = { of: d, map, count, first })
+}
+
+const distinctive = (d: Directory, i: number) => d.plain[i].trim().split(' ').some((w) => w.length > 2 && !COMMON.has(w))
+
+/** The business a tag or handle spells out, or null. */
+export function fromTag(d: Directory, tag: string): Candidate | null {
+  const i = index(d).map.get(squash(tag))
+  return i !== undefined && distinctive(d, i) ? candidate(d, i) : null
+}
+
+/**
+ * Businesses named in running text. Either the text holds the whole name, or it
+ * holds a first word that hardly any other business uses.
+ */
+export function namedIn(d: Directory, text: string): { at: Candidate; whole: boolean; times: number }[] {
+  const { map, count, first } = index(d)
+  const words = fold(text).replace(/['’]s\b/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ')
+  const out = new Map<number, { at: Candidate; whole: boolean; times: number }>()
+  const add = (i: number, whole: boolean) => {
+    const old = out.get(i)
+    if (old) old.times++
+    else out.set(i, { at: candidate(d, i), whole, times: 1 })
+  }
+  for (let from = 0; from < words.length; from++) {
+    for (let n = 5; n > 1; n--) {
+      const i = from + n <= words.length ? map.get(squash(words.slice(from, from + n).join(' '))) : undefined
+      // "to go" is not the shop called Togo.
+      if (i !== undefined && distinctive(d, i) && d.plain[i].trim().includes(' ')) add(i, true)
+    }
+    const w = words[from]
+    if (w.length >= 5 && !COMMON.has(w) && (count.get(w) ?? 0) <= 3) first.get(w)?.slice(0, 2).forEach((i) => add(i, false))
+  }
+  return [...out.values()]
 }

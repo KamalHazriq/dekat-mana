@@ -1,5 +1,5 @@
 import { parseSheet, type Cell, type Place } from '../lib/places'
-import { BackendError, type Backend, type Op } from './backend'
+import { BackendError, type Backend, type FreshRow, type Op } from './backend'
 
 export interface Snapshot {
   places: Place[]
@@ -9,12 +9,17 @@ export interface Snapshot {
   /** Changes made on this phone that the sheet does not have yet. */
   waiting: number
   problem: BackendError | null
+  /** Names in the person's own tabs that are not on the list yet. */
+  fresh: FreshRow[]
+  tabs: Record<string, string[]>
 }
 
 interface Saved {
   values: Cell[][]
   readAt: number | null
   queue: Op[]
+  fresh?: FreshRow[]
+  tabs?: Record<string, string[]>
 }
 
 type Storage_ = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -24,9 +29,15 @@ const KEY = 'dekat.list'
 export function applyOps(values: Cell[][], ops: Op[]): Cell[][] {
   if (!values.length || !ops.length) return values
   const head = values[0].map((h) => String(h ?? '').trim().toLowerCase())
+  // Columns the sheet gets when they are first used.
+  for (const op of ops) {
+    if (op.type === 'link' || op.type === 'remove') continue
+    for (const k of Object.keys(op.type === 'add' ? op.row : op.patch)) if (!head.includes(k)) head.push(k)
+  }
   const idCol = head.indexOf('id')
   let rows = values.slice(1).map((r) => [...r])
   for (const op of ops) {
+    if (op.type === 'link') continue
     if (op.type === 'add') {
       if (rows.some((r) => String(r[idCol]) === op.row.id)) continue
       const row = { source_tabs: 'App', ...op.row } as Record<string, Cell>
@@ -43,12 +54,12 @@ export function applyOps(values: Cell[][], ops: Op[]): Cell[][] {
       }
     }
   }
-  return [values[0], ...rows]
+  return [head, ...rows]
 }
 
 export class ListStore {
   private saved: Saved = { values: [], readAt: null, queue: [] }
-  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null }
+  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null, fresh: [], tabs: {} }
   private listeners = new Set<() => void>()
   private busy: Promise<void> | null = null
   private again = false
@@ -79,6 +90,15 @@ export class ListStore {
     }
   }
   get = () => this.snap
+
+  /** Several changes at once, sent one after another. */
+  changeAll(ops: Op[]) {
+    if (!ops.length) return
+    this.saved.queue.push(...ops)
+    this.persist()
+    this.publish({})
+    void this.sync()
+  }
 
   /** Shows the change now, saves it on the phone, then sends it. */
   change(op: Op) {
@@ -114,12 +134,29 @@ export class ListStore {
     this.publish({ loading: true })
     // A change the sheet would not take. The list is still read, so it never goes stale behind it.
     let refused: BackendError | null = null
+    let together = Boolean(backend.sendMany)
+    const settle = (op: Op, why: BackendError | null) => {
+      this.saved.queue.shift()
+      // It said no for good. Drop it, or it would block everything behind it.
+      if (why) {
+        refused = why
+        return
+      }
+      this.saved.values = applyOps(this.saved.values, [op])
+      this.saved.fresh = this.saved.fresh?.filter((f) => !(op.type === 'add' && op.from?.tab === f.tab && op.from.key === f.key) && !(op.type === 'link' && op.tab === f.tab && op.keys.includes(f.key)))
+    }
     try {
       while (this.saved.queue.length) {
-        const op = this.saved.queue[0]
+        const group = this.saved.queue.slice(0, together ? 25 : 1)
         try {
-          await backend.send(op)
-          this.saved.values = applyOps(this.saved.values, [op])
+          if (group.length > 1) {
+            const said = await backend.sendMany!(group)
+            if (!said.length) throw new BackendError('failed', 'The sheet did not take the changes.', true)
+            group.slice(0, said.length).forEach((op, i) => settle(op, said[i] ? new BackendError('bad_request', said[i], false) : null))
+          } else {
+            await backend.send(group[0])
+            settle(group[0], null)
+          }
         } catch (e) {
           const err = asError(e)
           if (err.code === 'offline') throw err
@@ -127,15 +164,18 @@ export class ListStore {
             refused = err
             break
           }
-          // It said no for good. Drop it, or it would block everything behind it.
-          refused = err
+          // An older script in the sheet takes them one at a time.
+          if (group.length > 1) together = false
+          else settle(group[0], err)
         }
-        this.saved.queue.shift()
         this.persist()
+        this.publish({ loading: true })
       }
-      const values = await backend.list()
-      parseSheet(values)
-      this.saved.values = values
+      const got = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
+      parseSheet(got.rows)
+      this.saved.values = got.rows
+      this.saved.fresh = got.fresh
+      this.saved.tabs = got.tabs
       this.saved.readAt = Date.now()
       this.persist()
       this.publish({ loading: false, problem: refused })
@@ -159,7 +199,11 @@ export class ListStore {
     } catch {
       /* a broken saved copy shows as empty until the sheet is read */
     }
-    this.snap = { ...this.snap, places, readAt: this.saved.readAt, waiting: this.saved.queue.length, ...part }
+    const settled = new Set(
+      this.saved.queue.flatMap((q) => (q.type === 'add' && q.from ? [`${q.from.tab}|${q.from.key}`] : q.type === 'link' ? q.keys.map((k) => `${q.tab}|${k}`) : [])),
+    )
+    const fresh = (this.saved.fresh ?? []).filter((f) => !settled.has(`${f.tab}|${f.key}`))
+    this.snap = { ...this.snap, fresh, tabs: this.saved.tabs ?? {}, places, readAt: this.saved.readAt, waiting: this.saved.queue.length, ...part }
     for (const fn of this.listeners) fn()
   }
 }

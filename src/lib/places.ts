@@ -25,6 +25,8 @@ export interface Place {
   type: string
   visited: boolean
   visitedAt: string
+  /** The person's own rating, 1 to 5, or 0. */
+  stars: number
   link: string
   notes: string
   addedInApp: boolean
@@ -70,7 +72,7 @@ function isShouted(name: string): boolean {
  * The price moves out of the name, and all-capitals becomes title case.
  */
 export function tidyName(raw: string): { name: string; price: string } {
-  let name = raw.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').trim()
+  let name = raw.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ', ').replace(/[\s,;/|–—-]+$/, '').trim()
   let price = ''
   const shouted = isShouted(name)
   const cut =
@@ -99,6 +101,12 @@ export function tidyName(raw: string): { name: string; price: string } {
   return { name: name || raw.trim(), price }
 }
 
+/** "38.0" and "50-60" are ringgit. */
+function money(s: string): string {
+  const t = s.replace(/\.0+\b/g, '')
+  return /^\d+(\s*-\s*\d+)?$/.test(t) ? `RM${t}` : t
+}
+
 /** Turns the sheet's rows into places. Columns are found by heading, so they can be moved or added to. */
 export function parseSheet(values: Cell[][]): Place[] {
   if (values.length === 0) return []
@@ -115,7 +123,7 @@ export function parseSheet(values: Cell[][]): Place[] {
     }
     const id = str(get('id'))
     const rawName = str(get('name'))
-    if (!id || !rawName) continue
+    if (!id || !rawName || str(get('hidden')).toLowerCase() === 'true') continue
     const lat = num(get('lat'))
     const lng = num(get('lng'))
     const located = isPoint(lat, lng)
@@ -132,7 +140,7 @@ export function parseSheet(values: Cell[][]): Place[] {
       city: str(get('city')),
       // A time typed into the cuisine column ("02:00:00") is not a cuisine.
       cuisine: /\d/.test(cuisine) ? '' : cuisine,
-      price: tidy.price || str(get('price_band')),
+      price: money(str(get('price_raw'))) || tidy.price || str(get('price_band')),
       lat: located ? lat : null,
       lng: located ? lng : null,
       address: str(get('address')),
@@ -148,6 +156,7 @@ export function parseSheet(values: Cell[][]): Place[] {
       type: str(get('primary_type')),
       visited: str(get('visited')).toLowerCase() === 'true',
       visitedAt: str(get('visited_at')),
+      stars: Math.max(0, Math.min(5, Math.round(num(get('rating')) ?? 0))),
       link: https(link),
       notes: str(get('notes')),
       addedInApp: str(get('source_tabs')) === 'App',
@@ -178,6 +187,7 @@ export function mergeSameShop(places: Place[]): Place[] {
     first.ids.push(...p.ids)
     first.visited ||= p.visited
     first.visitedAt ||= p.visitedAt
+    first.stars ||= p.stars
     first.link ||= p.link
     first.notes ||= p.notes
     first.price ||= p.price

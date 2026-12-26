@@ -60,21 +60,24 @@ export function LocationFinder({
 
   if (chosen) {
     return (
-      <div className="flex items-center gap-3 rounded-ui bg-panel py-2 pr-1 pl-4">
-        <p className="min-w-0 flex-1">
-          <span className="block">{chosen.name || 'Location set'}</span>
-          <span className="line-clamp-2 text-[0.9375rem] text-muted">
-            {chosen.address || `${chosen.lat.toFixed(5)}, ${chosen.lng.toFixed(5)}`}
-          </span>
-        </p>
-        <Button look="quiet" onClick={() => onChoose(null)}>Change</Button>
+      <div>
+        <p className="mb-1.5 font-bold">Where it is</p>
+        <div className="flex items-center gap-3 rounded-ui bg-panel py-2 pr-1 pl-3">
+          <p className="min-w-0 flex-1 leading-snug">
+            <span className="block font-bold">{chosen.name || 'Location set'}{near && <span className="tnum font-normal text-muted">, {formatDistance(distance(near, chosen))} away</span>}</span>
+            <span className="line-clamp-2 text-[0.9375rem] text-muted">
+              {chosen.address || `${chosen.lat.toFixed(5)}, ${chosen.lng.toFixed(5)}`}
+            </span>
+          </p>
+          <Button look="quiet" onClick={() => onChoose(null)}>Change</Button>
+        </div>
       </div>
     )
   }
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block font-semibold">Where it is</label>
+      <label htmlFor={id} className="mb-1.5 block font-bold">Where it is</label>
       <div className="flex gap-2">
         <input
           id={id}
@@ -97,18 +100,18 @@ export function LocationFinder({
       </div>
       {here && (
         <Button look="quiet" className="-ml-4" onClick={() => onChoose(pin(here, 'Where you were when you added it'))}>
-          I’m there now
+          I’m there right now
         </Button>
       )}
       <div aria-live="polite">
         {message && <p className="mt-2 text-[0.9375rem] text-warn">{message}</p>}
         {!!found?.length && (
-          <ul className="mt-2 divide-y divide-rule rounded-ui border border-rule">
+          <ul className="mt-2 divide-y divide-rule overflow-hidden rounded-ui border-2 border-rule">
             {found.map((c, i) => (
               <li key={i}>
-                <button type="button" onClick={() => onChoose(c)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-press">
-                  <span className="min-w-0 flex-1">
-                    <span className="block">{c.name || c.address.split(',')[0]}</span>
+                <button type="button" onClick={() => onChoose(c)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-panel active:bg-press">
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="block font-bold">{c.name || c.address.split(',')[0]}</span>
                     <span className="line-clamp-2 text-[0.9375rem] text-muted">{c.address}</span>
                   </span>
                   {near && <span className="tnum shrink-0 text-muted">{formatDistance(distance(near, c))}</span>}
@@ -120,7 +123,7 @@ export function LocationFinder({
         {found && query && !pointFromText(query) && (
           <p className="mt-2 text-[0.9375rem] text-muted">
             Not here?{' '}
-            <a className="font-semibold text-brand underline underline-offset-2" href={mapsSearchUrl(query)} target="_blank" rel="noopener noreferrer">
+            <a className="font-bold text-ink underline underline-offset-4" href={mapsSearchUrl(query)} target="_blank" rel="noopener noreferrer">
               Search Google Maps
             </a>
             , then share the place and paste its link above.

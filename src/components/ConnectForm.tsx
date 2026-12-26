@@ -35,7 +35,7 @@ export function ConnectForm({ onConnect }: { onConnect: (c: Connection) => void 
           <ClipboardPaste className="size-5" aria-hidden="true" /> Paste the code
         </Button>
       )}
-      <label htmlFor={id} className="mt-5 mb-1.5 block font-semibold">Connect code</label>
+      <label htmlFor={id} className="mt-5 mb-1.5 block font-bold">Connect code</label>
       <textarea
         id={id}
         rows={3}

@@ -6,10 +6,11 @@ import { UpdateNotice } from './components/UpdateNotice'
 import { artifactSheet } from './data/artifact'
 import type { Backend } from './data/backend'
 import { bridge, takeConnectLink, type Connection } from './data/bridge'
-import { loadPictures } from './data/pictures'
+import { loadPictures, useTikTokCovers } from './data/pictures'
 import { fileBackend, SAMPLE, sampleBackend } from './data/sample'
 import { clearSaved, ListStore, replaceSaved } from './data/store'
 import { deviceStorage, load, save } from './lib/device'
+import { takeSharedLink } from './lib/share'
 import type { Cell } from './lib/places'
 import './index.css'
 
@@ -22,6 +23,7 @@ function setup(connection: Connection | null, fromFile: boolean, starter: Cell[]
   }
   if (connection) {
     const backend = bridge(connection)
+    useTikTokCovers(backend.tiktok ?? null)
     return { mode: 'sheet', backend, store: new ListStore(backend, storage) }
   }
   // Changes wait on the phone, and go to the sheet if it is ever connected.
@@ -34,6 +36,8 @@ function setup(connection: Connection | null, fromFile: boolean, starter: Cell[]
 /** From the link in the sheet's Dekat menu. Read once, before anything is drawn. */
 const linked = import.meta.env.MODE === 'artifact' ? null : takeConnectLink()
 if (linked) save('connection', linked)
+/** A place shared to the app. */
+const shared = import.meta.env.MODE === 'artifact' ? '' : takeSharedLink()
 
 function Root({ starter }: { starter: Cell[][] | null }) {
   const [connection, setConnection] = useState<Connection | null>(() => (starter ? null : load('connection', null)))
@@ -42,9 +46,13 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   const [hello, setHello] = useState(linked ? 'Connected to your sheet' : '')
   const parts = useMemo(() => setup(connection, fromFile > 0, starter), [connection, fromFile, starter])
 
+  const [start, setStart] = useState(shared)
+
   // A connect link opened while the app is already open in this tab.
   useEffect(() => {
     const onHash = () => {
+      const link = takeSharedLink()
+      if (link) return setStart(link)
       const c = takeConnectLink()
       if (!c) return
       change(c)
@@ -77,7 +85,7 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   return (
     <>
       {!starter && <UpdateNotice />}
-      <App key={connection ? connection.url + connection.key.slice(0, 6) : `${parts.mode}${fromFile}`} {...parts} onConnect={change} onDisconnect={() => change(null)} onImport={open} onPhone={() => setPhone(true)} hello={hello} />
+      <App key={`${connection ? connection.url + connection.key.slice(0, 6) : `${parts.mode}${fromFile}`}${start}`} start={start} {...parts} onConnect={change} onDisconnect={() => change(null)} onImport={open} onPhone={() => setPhone(true)} hello={hello} />
       {phone && connection && <PhoneSheet connection={connection} onClose={() => setPhone(false)} />}
     </>
   )

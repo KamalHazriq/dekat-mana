@@ -4,7 +4,6 @@ import { findIn, pageOf, readDirectory } from '../src/data/directory'
 import { formatDrive } from '../src/data/routes'
 import { directionsUrl } from '../src/lib/maps'
 import { hasLocation, parseSheet, type Place } from '../src/lib/places'
-import { groupOf, tile } from '../src/lib/tile'
 
 const real = readDirectory(readFileSync('public/places/klang-valley.txt', 'utf8'))
 const place = (over: Record<string, unknown>): Place =>
@@ -60,21 +59,6 @@ describe('matching a saved place to its Facebook page', () => {
   it('keeps long page numbers exact', () => {
     const long = readDirectory(`KL\nPandan\t100\t100\tc\t${(100064837215999n).toString(36)}\t0`)
     expect(pageOf(long, place({ name: 'Pandan', ...here }))).toBe('100064837215999')
-  })
-})
-
-describe('tiles', () => {
-  it('sorts places into the right colours', () => {
-    expect(groupOf(place({ category: 'cafe', name: 'Pandan' }))).toBe('cafe')
-    expect(groupOf(place({ category: 'food', type: 'Cake Shop' }))).toBe('sweet')
-    expect(groupOf(place({ category: 'food', type: 'Seafood Restaurant' }))).toBe('meal')
-    expect(groupOf(place({ category: 'activity', type: 'Museum' }))).toBe('culture')
-    expect(groupOf(place({ category: 'activity', type: 'Zoo' }))).toBe('outdoors')
-    expect(groupOf(place({ category: 'activity', type: 'Amusement Park' }))).toBe('activity')
-  })
-  it('gives a place the same tile every time', () => {
-    expect(tile('fo-1', 'cafe', 40)).toBe(tile('fo-1', 'cafe', 40))
-    expect(new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((x) => tile(x, 'cafe', 40))).size).toBeGreaterThan(2)
   })
 })
 

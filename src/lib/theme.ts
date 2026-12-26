@@ -3,7 +3,7 @@ import { load, save } from './device'
 
 export type Theme = 'auto' | 'light' | 'dark'
 
-const BAR = { light: '#ffffff', dark: '#13231d' }
+const BAR = { light: '#ffffff', dark: '#1e1613' }
 
 /** "Auto" follows the phone, including when it changes at sunset with the app open. */
 export function useTheme() {

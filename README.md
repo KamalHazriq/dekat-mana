@@ -4,12 +4,12 @@ The places on my wishlist, nearest first. Open it, and it shows you on a map wit
 the closest food, cafes and activities around you. "Dekat" is Malay for "near".
 It is a working name: change it in `index.html` and `vite.config.ts`.
 
-- A map with you on it, and a list that sorts itself again as you move.
-- Pictures of places. A place with none gets its own floor tile, and you can add your own photo.
-- Light and dark, following your phone, or fixed to one in settings.
+- A map with you on it, and a list by length of trip: on foot, within 5 km, within 15 km. The big number is minutes.
+- Paste a TikTok or Google Maps link and the form fills itself in: name, type, area, price, notes and the video's cover. Every field can be changed, then or later.
+- Type a name straight into your sheet instead, and the app picks it up.
 - Driving time and the route for each place, then Google Maps or Waze to get there.
-- Add a place by typing its name, from a TikTok link, from a Google Maps link, or from where you are standing.
-- Mark places you have been to. Fix a pin that is wrong. Pick an area by hand when GPS is off.
+- Mark places you have been to and give them stars. Fix a pin that is wrong. Pick an area by hand when GPS is off.
+- Light and dark, following your phone, or fixed to one in settings.
 - Opens with no signal, with the parts of the map you have already seen. Changes made offline are kept and sent later.
 
 The list stays in your Google Sheet. **No places, sheet address or key are in
@@ -18,47 +18,81 @@ anyone who opens the app.
 
 ## Set it up
 
-There are three parts. Do the first on a computer. The second is already done.
+### 1. Connect the sheet, once, on a computer
 
-### 1. Let the app reach your sheet
+You need [Node](https://nodejs.org) and the sheet's link.
 
-1. Open the sheet, then **Extensions > Apps Script**.
-2. Delete what is there, paste all of [`apps-script/Code.gs`](apps-script/Code.gs) and save.
-3. Choose `setup` next to **Run** and press **Run**. Google asks for permission, and
-   warns that the app is not verified, because it is your own script: choose
-   **Advanced**, then continue. The approval covers all your spreadsheets, because
-   Google has no smaller choice for this. The script itself only opens the tab
-   called `places (1)`.
-4. **Deploy > New deployment**, type **Web app**. Set *Execute as* to **Me** and
-   *Who has access* to **Anyone**. Press **Deploy** and copy the web app URL.
-5. Reload the sheet. A **Dekat** menu appears. Choose **Show connect code**, paste the
-   URL once, and copy the code.
+```sh
+cd connect
+npm install
+node connect.mjs "<link to your Google Sheet>"
+```
+
+It opens Google's sign-in, adds [`apps-script/Code.gs`](apps-script/Code.gs) to the
+sheet and publishes it. Run it again after changing `Code.gs`: the address and the
+connect code stay the same. Its Google sign-in is kept in the `connect` folder, which
+git ignores. Delete `google-sign-in.json` there to sign it out.
+
+Then, in the sheet:
+
+1. Reload it. A **Dekat** menu appears. Choose **Connect a phone**.
+2. Google asks for permission, and warns that the app is not verified, because it is
+   your own script: choose **Advanced**, then continue. The approval covers all your
+   spreadsheets, because Google has no smaller choice for this. The script only opens
+   the tabs named below.
+3. Choose **Open Dekat and connect**. The app shows a code to scan with your phone.
+
+<details><summary>Without Node, by hand</summary>
+
+1. In the sheet: **Extensions > Apps Script**. Replace what is there with `Code.gs` and save.
+2. **Deploy > New deployment**, type **Web app**, *Execute as* **Me**, *Who has access* **Anyone**. Copy the URL.
+3. Reload the sheet, choose **Dekat > Connect a phone** and paste the URL once.
+
+</details>
 
 "Anyone" means anyone who has the secret key inside your connect code. Without it
-the script answers nothing. Treat the code like a password. **Dekat > Make a new
-key** cuts off every phone at once.
+the script answers nothing. Treat the code like a password. **Dekat > Disconnect every
+phone** makes a new key and cuts them all off at once.
 
-### 2. Put the app online
+### 2. Put it on your iPhone
 
-It is on GitHub Pages at **https://kamalhazriq.github.io/dekat-mana/**. Every merge to
-`main` updates it. GPS only works on a page with an `https://` address, which this has.
+1. Scan the code. It opens in Safari, already connected.
+2. Copy the connect code it shows, then **Share > Add to Home Screen**.
+3. Open Dekat from the Home Screen, tap **Connect my Google Sheet**, then **Paste the
+   code**. The app on the Home Screen does not share what Safari saved.
 
-The repo has to stay public for this on a free GitHub account. If you rename the repo,
-the address changes with it, so add the app to your Home Screen again and reconnect it.
-
-### 3. Install it on your iPhone
-
-1. Open https://kamalhazriq.github.io/dekat-mana/ in Safari, then **Share > Add to Home Screen**.
-2. Open Dekat **from the Home Screen first**, then connect. An installed app does not
-   share what you saved in Safari.
-3. Allow location, tap **Connect my sheet** and paste the connect code.
+To send a place straight from TikTok's share menu, follow **Settings > Share from
+TikTok straight to Dekat**. On Android it is there as soon as the app is installed.
 
 ### Or start from a list file
 
-Until the sheet is connected, the app can open a list file instead: tap **Open my
-list file** and choose it. It holds a copy of the list and its pictures, and stays on
-the phone. Changes you make are kept, and go to the sheet when you connect it.
-**Never put a list file in this repo.**
+Until the sheet is connected, the app can open a list file instead. It holds a copy of
+the list and its pictures, and stays on the phone. Changes you make are kept, and go to
+the sheet when you connect it. **Never put a list file in this repo.**
+
+## How the sheet and the app stay in step
+
+| Tab | Who writes it |
+| --- | --- |
+| `places (1)` | The app's own table: one row a place, with its pin |
+| `Foodies`, `Activities`, `Date Ideas` | You. The app reads them, and writes only what you do in the app |
+
+- **A new name in your tabs** shows up in the app. A few plainly new ones are added on
+  their own. Longer lists, and names that look like a place you already have, are shown for you to check first.
+- **Done** in your tab and **Been** in the app are the same tick. Stars go both ways too.
+- **A place added in the app** gets a row at the end of the right tab.
+- **Your spelling stays.** Renaming a place in the app does not change the name you typed.
+- **Taking a place off** deletes only rows the app wrote. Yours is hidden in the app and stays in the sheet.
+- Columns are found by their headings, so you can move them.
+
+### Limits
+
+Free Google accounts get, for a script like this, 20,000 web requests and 1,000 address
+lookups a day, 6 minutes a run and 30 runs at once
+([Google's table](https://developers.google.com/apps-script/guides/services/quotas)). A
+sheet holds [20 million cells](https://support.google.com/drive/answer/37603). One list
+and a few phones come nowhere near this. A database such as Firebase or Neon would only
+start to make sense with many people, each with their own account and list.
 
 ## Google photos
 
@@ -88,7 +122,8 @@ There is no account and no tracking. To do its job the app asks these services:
 | Facebook | The page number of a business, to get its picture |
 | Wikipedia | The name of an activity, to find a photo |
 | OpenStreetMap | What you type, when the app's own directory has too few matches |
-| TikTok | A TikTok link you paste or play |
+| Your own script at Google | Your list, links you paste, and names or areas to find on the map |
+| TikTok | A TikTok link you paste, share or play |
 | Google | The place you open, only if you added a key |
 
 Searching by name uses a directory of 78,000 places around Kuala Lumpur that comes
@@ -98,9 +133,11 @@ with the app, so that search stays on the phone. See
 ## What it cannot do
 
 - It cannot alert you as you pass a place. iPhones do not let web apps run in the background.
-- TikTok links: it reads the **caption** of a video, not the video itself. TikTok hides
-  the caption on photo posts, so those need the name typed in. TikTok has no official
-  way to ask for captions, so this can stop working. You can always type the name.
+- TikTok links: it reads the caption, the tagged place, text put on the screen, the
+  subtitles and the cover. It does not watch the video, so a shop that is only seen or
+  never named has to be typed in. TikTok has no official way to ask for these, so this
+  can stop working.
+- An iPhone does not let a web app into the share menu by itself. That takes the one-time Shortcut.
 - Driving times do not know about traffic. Google Maps and Waze do.
 - Not every place has a public picture. Add your own from the place's page.
 
@@ -115,14 +152,21 @@ npm run build
 
 | Where | What |
 | --- | --- |
-| `src/lib` | Distance, reading the sheet's rows, finding a name in a caption |
-| `src/map` | The map, its light and dark colours, and the pins |
+| `src/lib` | Distance, reading the sheet's rows, finding a name in a caption, matching names |
+| `src/map` | The map, its light and dark colours, and the tags |
+| `src/components` | The screens. `PlaceForm.tsx` adds and edits, `InboxSheet.tsx` reviews new names |
+| `src/data/autofill.ts` | Turns a TikTok into a filled form |
+| `src/data/inbox.ts` | Pairs names typed in the sheet with places in the app |
 | `src/data/directory.ts` | Search by name, on the phone |
 | `src/data/pictures.ts` | Finds pictures and keeps them on the phone |
 | `src/data/store.ts` | The list on the phone, and changes waiting to be sent |
 | `src/data/bridge.ts` | Talks to the Apps Script |
 | `src/data/artifact.ts` | Used only by the private preview inside Claude |
-| `apps-script/Code.gs` | Runs in the Google Sheet. `test/bridge.test.ts` runs it against a stand-in for Google |
+| `apps-script/Code.gs` | Runs in the Google Sheet. `test/` runs it against a stand-in for Google |
+| `connect/connect.mjs` | Puts the script into the sheet and publishes it |
 
-After changing `Code.gs`, paste it again and use **Deploy > Manage deployments >
-Edit > New version**, which keeps the same address.
+[`PRODUCT.md`](PRODUCT.md) says who it is for, [`DESIGN.md`](DESIGN.md) why it looks as it does.
+
+The app is on GitHub Pages at **https://kamalhazriq.github.io/dekat-mana/**, and every
+merge to `main` updates it. If you rename the repo the address changes, so add the app
+to your Home Screen again.

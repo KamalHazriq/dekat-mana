@@ -44,6 +44,8 @@ export function artifactSheet(): Backend {
     canRemove: false,
     list: read,
     async send(op: Op) {
+      // The preview does not read the other tabs, so there is nothing to pair up.
+      if (op.type === 'link') return
       // Rows move when the sheet is sorted, so their positions are read again before every write.
       const values = await read()
       const head = values[0].map((h) => String(h).trim().toLowerCase())

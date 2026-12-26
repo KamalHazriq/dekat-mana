@@ -17,7 +17,7 @@ function ScanMe({ connection, onClose }: { connection: Connection; onClose: () =
   return (
     <Sheet title="Connect a phone" onClose={onClose}>
       <p>Point the phone’s camera at this and open the link.</p>
-      <div className="mx-auto my-5 w-full max-w-72 overflow-hidden rounded-[20px] bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label="Code to scan" dangerouslySetInnerHTML={{ __html: svg }} />
+      <div className="mx-auto my-5 w-full max-w-72 overflow-hidden rounded-ui bg-white [&>svg]:block [&>svg]:h-auto [&>svg]:w-full" role="img" aria-label="Code to scan" dangerouslySetInnerHTML={{ __html: svg }} />
       <p className="text-[0.9375rem] text-muted">Anyone who scans it can read and change your list, so only show it to people you share the list with.</p>
       <CopyCode connection={connection} className="mt-4 w-full" />
     </Sheet>

@@ -13,7 +13,7 @@ const THEMES = [
 ]
 
 export function SettingsSheet({
-  mode, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onPhone, onDisconnect, onClose,
+  mode, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onPhone, onShare, onDisconnect, onClose,
 }: {
   mode: 'sheet' | 'file' | 'sample' | 'preview'
   theme: Theme
@@ -25,6 +25,7 @@ export function SettingsSheet({
   onImport: (values: Cell[][], count: number) => void
   onConnect: () => void
   onPhone: () => void
+  onShare: () => void
   onDisconnect: () => void
   onClose: () => void
 }) {
@@ -45,6 +46,7 @@ export function SettingsSheet({
             {mode === 'sheet' && (
               <Button className="w-full" disabled={loading} onClick={onRead}>{loading ? 'Reading your sheet…' : 'Read the sheet again'}</Button>
             )}
+            {mode === 'sheet' && <Button className="w-full" onClick={onShare}>Share from TikTok straight to Dekat</Button>}
             {mode === 'sheet' && <Button className="w-full" onClick={onPhone}>Connect another phone</Button>}
             {mode === 'sheet' && <Button look="quiet" className="-ml-4" onClick={onConnect}>Enter a new connect code</Button>}
             {mode !== 'sheet' && <Button look="main" className="w-full" onClick={onConnect}>Connect my Google Sheet</Button>}
@@ -77,7 +79,7 @@ export function SettingsSheet({
   )
 }
 
-export function ImportButton({ main, onImport }: { main: boolean; onImport: (values: Cell[][], count: number) => void }) {
+export function ImportButton({ main = false, quiet = false, onImport }: { main?: boolean; quiet?: boolean; onImport: (values: Cell[][], count: number) => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [wrong, setWrong] = useState('')
@@ -98,7 +100,7 @@ export function ImportButton({ main, onImport }: { main: boolean; onImport: (val
   return (
     <>
       <input ref={input} type="file" accept=".json,application/json" className="hidden" aria-label="List file" onChange={(e) => void read(e.target.files?.[0])} />
-      <Button look={main ? 'main' : 'plain'} className="w-full" disabled={busy} onClick={() => input.current?.click()}>
+      <Button look={main ? 'main' : quiet ? 'quiet' : 'plain'} className={quiet ? '' : 'w-full'} disabled={busy} onClick={() => input.current?.click()}>
         {busy ? 'Opening…' : 'Open my list file'}
       </Button>
       {wrong && <p role="alert" className="text-[0.9375rem] text-warn">{wrong}</p>}
@@ -137,7 +139,7 @@ function GooglePhotos() {
             <Button onClick={keep} disabled={!text.trim()}>Save</Button>
           </div>
           {wrong && <p role="alert" className="mt-2 text-[0.9375rem] text-warn">That is not a Google Maps key. It starts with “AIza” and is 39 characters long.</p>}
-          <a className="mt-1 inline-flex min-h-11 items-center font-semibold text-brand" href="https://github.com/KamalHazriq/dekat-mana#google-photos" target="_blank" rel="noopener noreferrer">How to get a key</a>
+          <a className="mt-1 inline-flex min-h-11 items-center font-bold underline decoration-2 decoration-current/35 underline-offset-4" href="https://github.com/KamalHazriq/dekat-mana#google-photos" target="_blank" rel="noopener noreferrer">How to get a key</a>
         </>
       )}
     </section>

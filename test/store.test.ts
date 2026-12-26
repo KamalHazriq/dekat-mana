@@ -108,6 +108,38 @@ describe('the list on the phone', () => {
     expect(f.values.slice(1).map((r) => r[1])).toEqual(['Senja', 'Second'])
     expect(names(s)).toEqual(['Senja', 'Second'])
   })
+  it('sends a long list in few trips, going on from where the sheet stopped', async () => {
+    const trips: number[] = []
+    const backend: Backend = {
+      canRemove: true, list: async () => fakeSheet().f.values, send: async () => void trips.push(1),
+      sendMany: async (ops) => {
+        const n = Math.min(ops.length, 20)
+        trips.push(n)
+        return ops.slice(0, n).map((_, i) => (trips.length === 1 && i === 3 ? 'No.' : ''))
+      },
+    }
+    const s = new ListStore(backend, memory())
+    await s.sync()
+    const said = new Set<string>()
+    s.subscribe(() => said.add(s.get().problem?.message ?? ''))
+    s.changeAll(Array.from({ length: 41 }, (_, i): Op => ({ type: 'add', row: { id: `fo-${String(i).padStart(8, '0')}`, name: `Zz ${i}`, category: 'food' } })))
+    await s.sync()
+    expect(trips).toEqual([20, 20, 1])
+    expect(s.get().waiting).toBe(0)
+    expect(said).toContain('No.')
+  })
+  it('sends them one at a time to an older script', async () => {
+    let one = 0
+    const backend: Backend = {
+      canRemove: true, list: async () => fakeSheet().f.values, send: async () => void one++,
+      sendMany: async () => { throw new BackendError('bad_request', 'Unknown action.', false) },
+    }
+    const s = new ListStore(backend, memory())
+    s.changeAll([{ type: 'remove', id: 'fo-00000001' }, { type: 'remove', id: 'fo-00000002' }])
+    await s.sync()
+    expect(one).toBe(2)
+    expect(s.get().waiting).toBe(0)
+  })
   it('undoing an add that was never sent leaves nothing to send', async () => {
     const { f, backend } = fakeSheet()
     const s = new ListStore(backend, memory())

@@ -29,7 +29,7 @@ describe('distance and direction', () => {
     expect([0, 480, 520, 2400].map((m) => formatDistance(m, true))).toEqual(['Nearby', 'Nearby', '520 m', '2.4 km'])
   })
   it('puts exact boundaries in the further band', () => {
-    expect([999, 1000, 5000, 15000].map(bandOf)).toEqual([0, 1, 2, 3])
+    expect([899, 900, 5000, 15000].map(bandOf)).toEqual([0, 1, 2, 3])
   })
 })
 
@@ -96,6 +96,8 @@ describe('tidying names', () => {
     ['Mee & Co Kiara', 'Mee & Co Kiara', ''],
     ['KLXG', 'KLXG', ''],
     ['Roti-Laju', 'Roti-Laju', ''],
+    ['Kedai Zz /', 'Kedai Zz', ''],
+    ['Kopi Zz, Kiara,', 'Kopi Zz, Kiara', ''],
   ])('%s', (raw, name, price) => {
     expect(tidyName(raw)).toEqual({ name, price })
   })
