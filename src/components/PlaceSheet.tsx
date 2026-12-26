@@ -52,7 +52,7 @@ export function PlaceSheet({
               {(() => {
                 const m = distance(origin, place)
                 const way = compassWord(bearing(origin, place))
-                if (areaName) return m < 500 ? `Close to the middle of ${areaName}` : `About ${formatDistance(m)} ${way} of ${areaName}`
+                if (areaName) return m < 500 ? `Close to ${areaName}` : `About ${formatDistance(m)} ${way} of ${areaName}`
                 return m < 30 ? 'You are here' : `${formatDistance(m)} ${way}, in a straight line`
               })()}
             </p>

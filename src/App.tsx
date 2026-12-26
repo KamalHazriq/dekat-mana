@@ -86,7 +86,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect }: Props) {
   const here = gps && loc.status === 'found' ? loc.fix : null
   const last = gps && loc.status !== 'found' && loc.last && Date.now() - loc.last.at < OLD_FIX ? loc.last : null
   const origin: Point | null = area ?? here ?? last
-  const rough = area?.rough ?? false
+  // Distances from an old position, or the middle of an area, are only a guide.
+  const rough = area ? area.rough : !here
 
   const areas = useMemo(() => areasOf(snap.places), [snap.places])
   const ofKind = useMemo(() => snap.places.filter((p) => kind === 'all' || kindOf(p) === kind), [snap.places, kind])
@@ -256,8 +257,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect }: Props) {
       const by = areas
         .map((a) => ({ a, m: distance(spot, a) }))
         .sort((x, y) => x.m - y.m)[0]
-      const place = by && by.m < 3_000 ? `Near ${by.a.name}` : 'Near you'
-      return here ? place : `${place}, ${ago(last!.at)}`
+      const name = by && by.m < 3_000 ? by.a.name : ''
+      if (here) return name ? `Near ${name}` : 'Near you'
+      return name ? `Last near ${name}` : 'From your last position'
     }
     if (loc.status === 'finding') return 'Finding where you are…'
     return 'Choose where you are'
@@ -272,7 +274,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect }: Props) {
         : 'Following your location'
     }
     if (loc.status === 'finding') return last ? 'Checking where you are now…' : 'Allow location when your phone asks'
-    return loc.status === 'off' ? 'Location is off for this app' : 'No GPS signal here'
+    return `${loc.status === 'off' ? 'Location is off' : 'No GPS signal'}${last ? `. That was ${ago(last.at)}.` : ''}`
   }
 
   function empty() {
@@ -366,7 +368,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect }: Props) {
             place={picked}
             backend={backend}
             origin={origin}
-            areaName={rough && area ? area.name : ''}
+            areaName={!rough ? '' : area ? area.name : 'where you last were'}
             here={here}
             onClose={close}
             onPatch={(change, done, undo) => patch(picked, change, done, undo)}

@@ -209,7 +209,7 @@ export function AddSheet({
         />
         <div>
           <label htmlFor={`${id}-notes`} className="mb-1.5 block">Notes</label>
-          <textarea id={`${id}-notes`} rows={2} maxLength={900} className={`${field} block py-2.5`} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          <textarea id={`${id}-notes`} rows={2} maxLength={900} className={`${field} block resize-none py-2.5`} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
         <div>
           <Button type="submit" look="go" disabled={!name.trim() || reading} className="min-h-13 w-full text-[1.125rem]">
