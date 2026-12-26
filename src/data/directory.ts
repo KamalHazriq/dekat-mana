@@ -77,7 +77,7 @@ function candidate(d: Directory, i: number): Candidate {
   const r = d.rows[i]
   const town = d.towns[n36(r[5] ?? '0')] ?? ''
   return {
-    ...at(r), name: r[0], address: [r[6], town].filter(Boolean).join(', '), placeId: '', area: '', city: town, exact: true,
+    ...at(r), name: r[0], address: [...(r[6] ?? '').split(','), town].map((x) => x.trim()).filter(Boolean).join(', '), placeId: '', area: '', city: town, exact: true,
     category: KIND[r[3] as keyof typeof KIND] ?? 'food',
   }
 }
@@ -107,8 +107,8 @@ export function findIn(d: Directory, query: string, near: Point | null, limit = 
     some.push(i)
     if (!words.every((w) => holds(name, w))) continue
     const away = near ? distance(near, at(d.rows[i])) / 1000 : 0
-    // A name that is the words typed, and nothing more, beats one that only holds them.
-    hits.push({ i, score: (name === whole ? 0 : name.startsWith(whole) ? 6 : 14) + Math.min(away, 60) + (d.rows[i][4] ? 0 : 3) })
+    // A name that is the words typed, and nothing more, beats one that only holds them. After that the nearest wins.
+    hits.push({ i, score: (name === whole ? 0 : name.startsWith(whole) ? 6 : 14) + Math.min(away, 60) + (d.rows[i][4] ? 0 : 0.5) })
   }
   if (area && hits.length < limit) hits.push(...findNearby(d, some, words, near).filter((h) => !hits.some((x) => x.i === h.i)))
   return hits.sort((a, b) => a.score - b.score).slice(0, limit).map((h) => candidate(d, h.i))
