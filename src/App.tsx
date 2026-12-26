@@ -356,7 +356,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const covered = useCallback(() => {
     const box = bar.current?.getBoundingClientRect()
-    if (window.innerWidth >= 860) return { top: 0, right: 0, bottom: 0, left: (box?.right ?? 0) + 12 }
+    if (matchMedia('(min-width: 860px), (min-width: 560px) and (max-height: 500px)').matches) return { top: 0, right: 0, bottom: 0, left: (box?.right ?? 0) + 12 }
     const open = detail.ref.current ?? list.ref.current
     return { top: box?.bottom ?? 0, right: 0, bottom: hiddenBelow(open), left: 0 }
   }, [])
@@ -436,7 +436,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       >
         <header className="board-head on-board sticky top-0 z-10 rounded-t-sheet bg-board text-white">
           <Grabber onClick={() => list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half')} />
-          <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 min-[860px]:pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 beside:pt-4">
             {/* With very large text the button goes under the name instead of squeezing it. */}
             <h1 className="min-w-0 flex-1 basis-36">
               <button type="button" onClick={() => (searching ? input.current?.focus() : tab === 'been' ? list.go('half') : setForm('area'))} className="block w-full py-0.5 text-left active:opacity-70">
@@ -697,7 +697,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           return (
             <button
               key={o.value} type="button" aria-pressed={on} onClick={() => { set(o.value); setQuery('') }}
-              className={`min-h-11 min-w-11 shrink-0 grow rounded-[10px] px-2.5 text-[1.0625rem] font-bold min-[860px]:grow-0 ${on ? 'bg-white text-[#80161f]' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
+              className={`min-h-11 min-w-11 shrink-0 grow rounded-[10px] px-2.5 text-[1.0625rem] font-bold beside:grow-0 ${on ? 'bg-white text-[#80161f]' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
             >
               {o.label}
             </button>
