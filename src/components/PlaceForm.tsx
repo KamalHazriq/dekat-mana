@@ -2,7 +2,7 @@ import { ClipboardPaste, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { fillFromTikTok } from '../data/autofill'
 import type { Backend, Candidate, NewRow, Patch } from '../data/backend'
-import { loadDirectory, searchDirectory } from '../data/directory'
+import { loadDirectory, searchDirectory, searchWithArea } from '../data/directory'
 import { readMapsLink } from '../data/fromMaps'
 import { coverBlob, coverOf, rememberVideo } from '../data/pictures'
 import { cuisineIn, findTikTokLink, guessCategory } from '../lib/caption'
@@ -77,7 +77,7 @@ export function AddSheet({
     if (d.spot || reading || d.link || d.name.trim().length < 3) return setIdeas([])
     let off = false
     const t = setTimeout(() => {
-      searchDirectory(d.name, near).then((got) => off || setIdeas(got.slice(0, 5)), () => {})
+      searchWithArea(d.name, near).then((got) => off || setIdeas(got.slice(0, 5)), () => {})
     }, 120)
     return () => {
       off = true

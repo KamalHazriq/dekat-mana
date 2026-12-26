@@ -1,4 +1,4 @@
-import { Bookmark, ExternalLink, Navigation, Play, Send, X } from 'lucide-react'
+import { Bookmark, Check, ExternalLink, Navigation, Play, Send, X } from 'lucide-react'
 import type { Find } from '../data/finds'
 import type { Drive } from '../data/routes'
 import { distance, type Point } from '../lib/geo'
@@ -13,12 +13,14 @@ import { useSeen } from './Picture'
 import { Button, LinkButton, RoundButton } from './ui'
 
 /** The page of a place that is not on the list: what it is, why it is talked about, and Save. */
-export function FindPanel({ find, origin, rough, drive, onSave, onPass, onSay, onClose }: {
+export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass, onSay, onClose }: {
   find: Find
   origin: Point | null
   rough: boolean
   drive: Drive | undefined
   onSave: () => void
+  /** They have been already, and want it in the diary. */
+  onVisit: () => void
   /** Only for a trending place. */
   onPass?: () => void
   onSay: (text: string) => void
@@ -60,7 +62,10 @@ export function FindPanel({ find, origin, rough, drive, onSave, onPass, onSay, o
         <div className="mt-4 flex flex-wrap gap-2.5">
           <Button look="main" onClick={onSave} className="flex-1 basis-44 text-[1.1875rem]"><Bookmark className="size-5 fill-current" aria-hidden="true" /> Save to my list</Button>
           {located && !area && <LinkButton href={directionsUrl(find)} className="px-5"><Navigation className="size-5" aria-hidden="true" /> Directions</LinkButton>}
-          {onPass && (area || !located) && <Button onClick={onPass} className="px-5">Not for me</Button>}
+        </div>
+        <div className="mt-2.5 flex gap-2.5">
+          <Button onClick={onVisit} className="flex-1"><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I’ve been</Button>
+          {onPass && <Button onClick={onPass} className="flex-1">Not for me</Button>}
         </div>
       </div>
       <div className="px-5">

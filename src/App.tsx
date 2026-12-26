@@ -107,6 +107,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** The place whose visit or plan is being written down. */
   const [, wakeUp] = useState(0)
   const [visiting, setVisiting] = useState<string | null>(null)
+  /** A place that is not on the list, which they say they have been to. */
+  const [told, setTold] = useState<Find | null>(null)
+  const toldId = useRef('')
   const [allPlans, setAllPlans] = useState(false)
   const [planning, setPlanning] = useState<string | null>(null)
   /** Results of a search that are not on the list. */
@@ -285,13 +288,15 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }
 
   const onList = (f: Find) => findDuplicate(snap.places, f.name, f.placeId)
-  function saveFind(f: Find) {
-    const row = rowOf(f)
+  /** Puts it on the list, or straight into the diary when they have been. Gives back its new id. */
+  function saveFind(f: Find, visit?: Patch): string {
+    const row = { ...rowOf(f), ...visit } as NewRow
     store.change({ type: 'add', row })
     void copyPicture(f.ids[0], row.id)
-    setToast({ text: `Saved ${row.name}`, undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined })
+    setToast({ text: visit ? `${row.name} is in your diary` : `Saved ${row.name}`, undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined })
     // The page turns into the place's own.
     if (pickedId === f.ids[0]) setPickedId(row.id)
+    return row.id
   }
 
   /** Takes a place off the list. A row the app wrote is deleted; one typed by hand is only hidden. */
@@ -451,6 +456,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               rough={rough}
               drive={origin && hasLocation(picked) ? knownDrive(origin, picked) : undefined}
               onSave={() => saveFind(picked)}
+              onVisit={() => setTold(picked)}
               onSay={(text) => setToast({ text })}
               onPass={picked.source ? () => { trend.pass([picked.ids[0]]); closePlace() } : undefined}
               onClose={closePlace}
@@ -499,6 +505,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           places={snap.places.filter((p) => p.visited && !p.stars)}
           onRate={(p, change) => store.change({ type: 'update', ids: p.ids, patch: change })}
           onClose={closeForm}
+        />
+      )}
+      {told && (
+        <VisitSheet
+          place={told} photo="" onNever={() => {}} onClose={() => setTold(null)}
+          onSave={(visit) => (toldId.current = saveFind(told, visit))}
+          onPhoto={(f) => void ownPhoto(toldId.current, f).catch(() => setToast({ text: 'That photo could not be saved' }))}
         />
       )}
       {byId(visiting) && <Visit place={byId(visiting)!} onDone={() => setVisiting(null)} onPatch={patch} onSay={(text) => setToast({ text })} />}
