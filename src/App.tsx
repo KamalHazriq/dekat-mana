@@ -491,6 +491,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       {form === 'decide' && (
         <DecideSheet
           options={options()}
+          rated={snap.places.filter((p) => p.stars > 0)}
           kind={filter}
           onAhead={(places) => { if (origin && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {}) }}
           onOpen={(p) => { closeForm(); openPlace(p) }}

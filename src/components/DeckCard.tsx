@@ -6,7 +6,7 @@ import { useSeen } from './Picture'
 import { priceOf, Rating, type Away } from './PlaceCard'
 
 /** One place on a card: the minutes on a signboard in the colour of its kind, then the name and the reason to go. */
-export function DeckCard({ place, away }: { place: Place; away: Away | null }) {
+export function DeckCard({ place, away, because }: { place: Place; away: Away | null; /** Why this one was picked. */ because?: string }) {
   const pic = useSeen(place)
   const price = away && priceOf(away)
   const photo = pic?.fit === 'photo'
@@ -31,6 +31,7 @@ export function DeckCard({ place, away }: { place: Place; away: Away | null }) {
           {describe(place)} <span className="ml-1.5 text-ink"><Rating place={place} /></span>
           {place.price && <span className={`ml-2 font-bold text-ink ${place.price.length > 16 ? '' : 'whitespace-nowrap'}`}>{place.price}</span>}
         </p>
+        {because && <p className="mt-1.5 line-clamp-2 leading-snug font-bold">{because}</p>}
         {find?.until && <p className="mt-1.5 line-clamp-1 font-bold">Until {sayUntil(find.until)}</p>}
         {words && <p className="card-words mt-2.5 line-clamp-3 text-[1.125rem] leading-snug whitespace-pre-line">{words}</p>}
         {find?.get && <p className="card-try mt-2 line-clamp-2 text-[1.0625rem] leading-snug"><b>Try</b> {find.get}</p>}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fromCandidate, isFind, locateFinds, lookFor, rowOf, toFind, type RawFind } from '../src/data/finds'
 import { STARTER } from '../src/data/starter'
 import { BackendError, type Backend, type Candidate } from '../src/data/backend'
-import { appeal, hourly, shuffled } from '../src/lib/pick'
+import { appeal, because, hourly, liking, shuffled } from '../src/lib/pick'
 import type { Place } from '../src/lib/places'
 import { ripe, withTrip } from '../src/lib/trips'
 import { byMonth, byStars, cleanDay, dayKey, isOver, parseDay, sayDay, sayUntil, soon, taste } from '../src/lib/visits'
@@ -103,6 +103,30 @@ describe('picking for someone', () => {
     expect(hourly('food', 12)).toBeGreaterThan(hourly('food', 15))
     expect(hourly('cafe', 15)).toBeGreaterThan(hourly('cafe', 12))
     for (let h = 0; h < 24; h++) for (const c of ['food', 'cafe', 'activity', 'date', 'travel', '']) expect(hourly(c, h)).toBeGreaterThanOrEqual(1)
+  })
+  it('learns from their own stars, by kind of place, and never rules a kind out', () => {
+    const p = (name: string, type: string, stars = 0, more: Partial<Place> = {}) => ({ ids: [name], name, cuisine: '', type, stars, visitedAt: '', googleRating: null, googleReviews: null, ...more }) as Place
+    const rated = [p('Slice', 'Pizza Restaurant', 5), p('Slab', 'pizza', 4), p('Bun', 'Burger', 1), p('Anywhere', 'Restaurant', 5)]
+    expect(liking(p('New', 'Pizza Restaurant'), rated)).toBeGreaterThan(1)
+    expect(liking(p('New', 'Burger'), rated)).toBeLessThan(1)
+    expect(liking(p('New', 'Burger'), rated)).toBeGreaterThan(0)
+    expect(liking(p('New', 'Restaurant'), rated)).toBe(1)
+    expect(liking(p('New', 'Museum'), rated)).toBe(1)
+  })
+  it('says why a place came up, only when it is true', () => {
+    const p = (name: string, minutes: number, more: Partial<Place> = {}) => ({ place: { ids: [name], name, cuisine: '', type: '', stars: 0, visitedAt: '', googleRating: null, googleReviews: null, ...more } as Place, minutes })
+    const near = p('Near', 4), top = p('Top', 9, { googleRating: 4.8, googleReviews: 900 }), hyped = p('Hyped', 12, { googleRating: 5, googleReviews: 6 }), slice = p('Slice', 15, { type: 'Pizza Restaurant' })
+    const all = [near, top, hyped, slice]
+    const been = [p('Napoli', 0, { cuisine: 'Pizza', stars: 5 }).place]
+    expect(because(slice, all, been)).toBe('Same kind as Napoli, which you gave 5 stars')
+    expect(because(near, all, been)).toBe('The closest of these')
+    expect(because(top, all, been)).toBe('The best rated of these on Google')
+    expect(because(hyped, all, been)).toBe('')
+    expect(because(slice, all, [])).toBe('')
+    expect(because(near, [near, p('Tied', 4), top, slice], [])).toBe('')
+    expect(because(near, [near, top], [])).toBe('')
+    const many = Array.from({ length: 20 }, (_, i) => p(`N${i}`, i + 1, { googleRating: 4 + i / 25, googleReviews: 500 }))
+    expect(many.map((o) => because(o, many, []))).toEqual(['The closest of these', ...Array(4).fill('One of the 5 closest'), ...Array(10).fill(''), ...Array(4).fill('One of the 5 best rated on Google'), 'The best rated of these on Google'])
   })
   it('keeps every place, once', () => {
     const all = Array.from({ length: 50 }, (_, i) => i)
