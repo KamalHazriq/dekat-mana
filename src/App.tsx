@@ -29,7 +29,7 @@ import type { ListStore } from './data/store'
 import { useCompass } from './hooks/useCompass'
 import { useLocation } from './hooks/useLocation'
 import { useTrending } from './hooks/useTrending'
-import { ago, load, save } from './lib/device'
+import { ago, keepStorage, load, save } from './lib/device'
 import { BANDS, bandOf, distance, formatDistance, type Point } from './lib/geo'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
@@ -165,6 +165,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   )
 
   const areas = useMemo(() => areasOf(snap.places), [snap.places])
+  useEffect(() => {
+    if (snap.waiting) keepStorage()
+  }, [snap.waiting])
   const searching = query.trim() !== ''
   useEffect(() => { if (!searching) setExtra([]) }, [searching])
   const areaNow = useMemo(() => {

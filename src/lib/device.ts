@@ -29,6 +29,19 @@ export function deviceStorage(): Storage | null {
   }
 }
 
+let asked = false
+/**
+ * Asks the phone not to clear what is kept here. Safari may empty a site that was not opened for a week,
+ * and a photo or a place that has not reached the sheet would go with it.
+ */
+export function keepStorage() {
+  if (asked) return
+  asked = true
+  void (async () => {
+    if (!(await navigator.storage?.persisted?.())) await navigator.storage?.persist?.()
+  })().catch(() => {})
+}
+
 export function ago(at: number, now = Date.now()): string {
   const min = Math.round((now - at) / 60_000)
   if (min < 1) return 'just now'
