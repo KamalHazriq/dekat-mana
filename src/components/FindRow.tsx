@@ -34,11 +34,14 @@ export function FindRow({ find, away, saved, onOpen, onSave }: {
           <span className="line-clamp-2 text-[1.1875rem] leading-[1.15] font-bold">{find.name}</span>
           <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
             <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${DOT[sortOf(find)]}`} aria-hidden="true" />
-            {describe(find)}{find.price && <span className={`ml-2 font-bold text-ink ${find.price.length > 16 ? '' : 'whitespace-nowrap'}`}>{find.price}</span>}{' '}
-            <span className="text-ink"><Rating place={find} /></span>
+            {describe(find)}{' '}<span className="text-ink"><Rating place={find} /></span>
           </span>
-          {find.until && <span className="mt-1 line-clamp-1 text-[1rem] leading-snug font-bold">Until {sayUntil(find.until)}</span>}
-          {find.why && <span className="mt-1 line-clamp-2 text-[1rem] leading-snug">{find.why}</span>}
+          {/* What it costs and when it ends lead the words, so neither breaks up the line above. */}
+          {(find.why || find.price || find.until) && (
+            <span className="mt-1 line-clamp-3 text-[1rem] leading-snug">
+              {find.price && <b>{find.price}. </b>}{find.until && <b>Until {sayUntil(find.until)}. </b>}{find.why}
+            </span>
+          )}
         </span>
       </button>
       <button
