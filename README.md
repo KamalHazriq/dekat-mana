@@ -17,7 +17,7 @@ anyone who opens the app.
 
 ## Set it up
 
-There are three parts. Do the first two on a computer.
+There are three parts. Do the first on a computer. The second is already done.
 
 ### 1. Let the app reach your sheet
 
@@ -39,16 +39,15 @@ key** cuts off every phone at once.
 
 ### 2. Put the app online
 
-GPS only works on a page with an `https://` address. Either of these is free:
+It is on GitHub Pages at **https://kamalhazriq.github.io/scratch-04/**. Every merge to
+`main` updates it. GPS only works on a page with an `https://` address, which this has.
 
-- **Vercel, repo stays private.** At vercel.com choose **Add New > Project**, import
-  this repo and press **Deploy**. The settings it suggests are right.
-- **GitHub Pages, repo must be public.** Make the repo public, then **Settings > Pages >
-  Source: GitHub Actions**, then **Actions > Deploy to GitHub Pages > Run workflow**.
+The repo has to stay public for this on a free GitHub account. If you rename the repo,
+the address changes with it, so add the app to your Home Screen again and reconnect it.
 
 ### 3. Install it on your iPhone
 
-1. Open the address in Safari, then **Share > Add to Home Screen**.
+1. Open https://kamalhazriq.github.io/scratch-04/ in Safari, then **Share > Add to Home Screen**.
 2. Open Dekat **from the Home Screen first**, then connect. An installed app does not
    share what you saved in Safari.
 3. Allow location, tap **Connect my sheet** and paste the connect code.

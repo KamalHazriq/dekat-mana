@@ -126,7 +126,7 @@ describe('sorting, searching and areas', () => {
     expect(areasOf(two).map((a) => a.name)).toEqual(['Seksyen 3, Kajang', 'Seksyen 3, Shah Alam'])
   })
   it('reads a town out of a Malaysian address', () => {
-    expect(areaFromAddress('23, Jalan PJS 11/9, Bandar Sunway, 46150 Petaling Jaya, Selangor')).toBe('Petaling Jaya')
+    expect(areaFromAddress('8, Jalan Contoh 1/2, Taman Contoh, 46000 Petaling Jaya, Selangor')).toBe('Petaling Jaya')
     expect(areaFromAddress('somewhere')).toBe('')
   })
 })
