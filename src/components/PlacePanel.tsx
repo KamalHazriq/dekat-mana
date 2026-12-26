@@ -1,4 +1,4 @@
-import { CalendarDays, Camera, Check, ExternalLink, MapPin, Navigation, Pencil, Play, Trash2, X } from 'lucide-react'
+import { CalendarDays, Camera, Check, ExternalLink, MapPin, Navigation, Pencil, Play, Send, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Backend, Candidate, Patch } from '../data/backend'
 import { googleKey, loadGoogle, refused } from '../data/google'
@@ -9,6 +9,7 @@ import { load } from '../lib/device'
 import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { describe, hasLocation, type Place } from '../lib/places'
+import { tell } from '../lib/tell'
 import { sayDay } from '../lib/visits'
 import { LocationFinder } from './LocationFinder'
 import { useSeen } from './Picture'
@@ -168,7 +169,7 @@ export function PlacePanel({
               <b>{place.confidence === 'low' ? 'This pin may be wrong.' : 'Check this pin.'}</b>
               {place.matchedName && ` The map matched it to “${place.matchedName}”.`}
             </p>
-            <Button look="quiet" onClick={() => setFixing(true)}>Fix</Button>
+            <Button look="quiet" className="shrink-0" onClick={() => setFixing(true)}>Fix it</Button>
           </div>
         )}
 
@@ -180,7 +181,7 @@ export function PlacePanel({
         )}
 
         {place.visited ? (
-          <button type="button" onClick={onVisit} aria-label="Change your visit" className="mt-4 flex w-full items-center gap-4 rounded-ui bg-panel px-4 py-3 text-left hover:bg-press active:bg-press">
+          <button type="button" onClick={onVisit} className="mt-4 flex w-full items-center gap-4 rounded-ui bg-panel px-4 py-3 text-left hover:bg-press active:bg-press">
             <span className="min-w-0 flex-1">
               <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <b>{place.visitedAt ? `You went ${sayDay(place.visitedAt)}` : 'You have been here'}</b>
@@ -189,6 +190,7 @@ export function PlacePanel({
               {place.review && <span className="mt-1 block text-[1.0625rem] leading-snug whitespace-pre-wrap">{place.review}</span>}
               {!place.stars && <span className="mt-0.5 block font-bold underline decoration-current/35 decoration-2 underline-offset-4">How was it?</span>}
             </span>
+            <span className="sr-only">Change it</span>
             <Pencil className="size-4.5 shrink-0 text-muted" aria-hidden="true" />
           </button>
         ) : (
@@ -216,6 +218,7 @@ export function PlacePanel({
               <span className="block text-[0.9375rem] text-muted">Move the pin</span>
             </Line>
           )}
+          <Line icon={<Send className="size-5" />} onClick={() => void tell(place.name, located ? mapsUrl(place) : mapsSearchUrl([place.name, where].filter(Boolean).join(' '))).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}>Send to a friend</Line>
           {!photo && <Line icon={<Camera className="size-5" />} onClick={() => file.current?.click()}>Add a photo of your own</Line>}
           <Line icon={<Pencil className="size-5" />} onClick={() => setEditing(true)}>Edit or remove</Line>
         </ul>

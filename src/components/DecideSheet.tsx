@@ -62,8 +62,8 @@ export function DecideSheet({ options, kind, onOpen, onPlan, onClose }: {
       <Sheet tall title="Let’s go" onClose={onClose}>
         <div className="flex flex-col">
           <div className="landed deck"><DeckCard place={place} away={chosen.away} /></div>
-          <div className="mt-5 flex gap-2.5">
-            <LinkButton look="main" href={directionsUrl(place)} className="min-h-14 flex-1 text-[1.1875rem]"><Navigation className="size-5 fill-current" aria-hidden="true" /> Directions</LinkButton>
+          <div className="mt-5 flex flex-wrap gap-2.5">
+            <LinkButton look="main" href={directionsUrl(place)} className="min-h-14 flex-1 basis-40 text-[1.1875rem]"><Navigation className="size-5 fill-current" aria-hidden="true" /> Directions</LinkButton>
             <LinkButton href={wazeUrl(place)} className="min-h-14 px-6 text-[1.1875rem]">Waze</LinkButton>
           </div>
           <div className="mt-1.5 flex flex-wrap justify-between">

@@ -14,7 +14,7 @@ export function DeckCard({ place, away }: { place: Place; away: Away | null }) {
   const small = price && price.figure.length > 3
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-sheet border border-rule bg-bg [overflow-wrap:anywhere]">
-      <div className={`relative flex min-h-28 flex-1 items-end justify-between gap-3 px-5 pt-5 pb-4 text-on-kind ${DOT[sortOf(place)]}`}>
+      <div className={`card-board relative flex min-h-28 flex-1 items-end justify-between gap-3 px-5 pt-5 pb-4 text-on-kind ${DOT[sortOf(place)]}`}>
         {photo && <img src={pic.src} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" />}
         {price ? (
           <p className={`tnum relative flex min-w-0 flex-wrap items-baseline gap-x-2 ${photo ? '-mb-1 -ml-2 rounded-thumb bg-bg px-3 py-2 text-ink' : ''}`}>
@@ -26,12 +26,12 @@ export function DeckCard({ place, away }: { place: Place; away: Away | null }) {
       </div>
       <div className="flex-none px-5 pt-4 pb-5">
         <h3 className={`line-clamp-2 font-extrabold text-balance ${place.name.length > 26 ? 'text-[1.5rem] leading-[1.1]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h3>
-        <p className="mt-1.5 line-clamp-2 text-muted">
+        <p className="card-facts mt-1.5 line-clamp-2 text-muted">
           {describe(place)} <span className="ml-1.5 text-ink"><Rating place={place} /></span>
           {place.price && <span className="ml-2 font-bold whitespace-nowrap text-ink">{place.price}</span>}
         </p>
-        {words && <p className="mt-2.5 line-clamp-3 text-[1.125rem] leading-snug whitespace-pre-line">{words}</p>}
-        {find?.get && <p className="mt-2 line-clamp-2 text-[1.0625rem] leading-snug"><b>Try</b> {find.get}</p>}
+        {words && <p className="card-words mt-2.5 line-clamp-3 text-[1.125rem] leading-snug whitespace-pre-line">{words}</p>}
+        {find?.get && <p className="card-try mt-2 line-clamp-2 text-[1.0625rem] leading-snug"><b>Try</b> {find.get}</p>}
       </div>
     </article>
   )

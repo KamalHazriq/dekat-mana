@@ -281,5 +281,6 @@ const BOLD_FONT = ['Noto Sans Bold']
 /** Room left around what is framed. A small screen has little to spare, so it gets less. */
 function pad(m: MapLibre, c: ReturnType<MapProps['covered']>, by: number, top: number) {
   const k = Math.min(1, Math.max(0.25, (m.getContainer().clientHeight - c.top - c.bottom) / 300))
-  return { top: c.top + (by + top) * k, right: c.right + by + 14, bottom: c.bottom + by * k, left: c.left + by + 14 }
+  // A tag is as tall on a small map as on a large one.
+  return { top: c.top + by * k + Math.max(Math.min(top, 38), top * k), right: c.right + by + 14, bottom: c.bottom + by * k, left: c.left + by + 14 }
 }

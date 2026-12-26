@@ -1,4 +1,4 @@
-import { Bookmark, ExternalLink, Navigation, Play, X } from 'lucide-react'
+import { Bookmark, ExternalLink, Navigation, Play, Send, X } from 'lucide-react'
 import type { Find } from '../data/finds'
 import type { Drive } from '../data/routes'
 import { distance, type Point } from '../lib/geo'
@@ -6,12 +6,13 @@ import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl } from '../lib/maps'
 import { describe, hasLocation } from '../lib/places'
 import { GoogleCard, hostOf, Line } from './PlacePanel'
+import { tell } from '../lib/tell'
 import { priceOf } from './PlaceCard'
 import { useSeen } from './Picture'
 import { Button, LinkButton, RoundButton } from './ui'
 
 /** The page of a place that is not on the list: what it is, why it is talked about, and Save. */
-export function FindPanel({ find, origin, rough, drive, onSave, onPass, onClose }: {
+export function FindPanel({ find, origin, rough, drive, onSave, onPass, onSay, onClose }: {
   find: Find
   origin: Point | null
   rough: boolean
@@ -19,6 +20,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onPass, onClose 
   onSave: () => void
   /** Only for a trending place. */
   onPass?: () => void
+  onSay: (text: string) => void
   onClose: () => void
 }) {
   const pic = useSeen(find)
@@ -72,6 +74,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onPass, onClose 
             </Line>
           )}
           <Line icon={<ExternalLink className="size-5" />} href={mapsSearchUrl(where)}>Photos, ratings and reviews on Google Maps</Line>
+          <Line icon={<Send className="size-5" />} onClick={() => void tell(find.name, find.source || mapsSearchUrl(where)).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}>Send to a friend</Line>
           <Line icon={<Play className="size-5" />} href={`https://www.tiktok.com/search?${new URLSearchParams({ q: `${find.name} ${find.area || find.city}`.trim() })}`}>Videos on TikTok</Line>
         </ul>
         {onPass && located && !area && <Button look="quiet" className="mt-1 -ml-4" onClick={onPass}>Not for me</Button>}

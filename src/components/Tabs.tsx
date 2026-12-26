@@ -8,7 +8,7 @@ const TABS: { value: Tab; label: string; icon: ReactNode }[] = [
   { value: 'been', label: 'Been', icon: <BookOpenCheck /> },
 ]
 
-/** The three pages, where a thumb reaches, with Add always in the same corner. */
+/** The three pages, where a thumb reaches, with Add always in the same corner. Its letters stop growing where they would run into each other. */
 export function Tabs({ tab, onTab, onAdd }: { tab: Tab; onTab: (t: Tab) => void; onAdd: () => void }) {
   const at = TABS.findIndex((t) => t.value === tab)
   return (
@@ -23,15 +23,15 @@ export function Tabs({ tab, onTab, onAdd }: { tab: Tab; onTab: (t: Tab) => void;
             type="button"
             aria-current={t.value === tab ? 'page' : undefined}
             onClick={() => onTab(t.value)}
-            className={`flex h-15 flex-col items-center justify-center gap-0.5 text-[0.875rem] leading-none active:opacity-60 [&_svg]:size-6 ${t.value === tab ? 'font-extrabold text-ink' : 'font-bold text-muted'}`}
+            className={`flex h-15 flex-col items-center justify-center gap-0.5 text-[min(0.875rem,17px)] leading-none active:opacity-60 [&_svg]:size-[min(1.5rem,28px)] ${t.value === tab ? 'font-extrabold text-ink' : 'font-bold text-muted'}`}
           >
             <span aria-hidden="true">{t.icon}</span>
             {t.label}
           </button>
         ))}
       </div>
-      <button type="button" onClick={onAdd} className="mt-1.5 flex h-12 items-center gap-1.5 rounded-ui bg-go pr-4.5 pl-3.5 text-[1.125rem] font-extrabold text-go-ink hover:brightness-[1.04] active:scale-[0.97] motion-safe:transition-transform">
-        <Plus className="size-5" strokeWidth={3} aria-hidden="true" /> Add
+      <button type="button" onClick={onAdd} className="mt-1.5 flex h-12 items-center gap-1.5 rounded-ui bg-go pr-[min(1.125rem,20px)] pl-[min(0.875rem,16px)] text-[min(1.125rem,21px)] font-extrabold text-go-ink hover:brightness-[1.04] active:scale-[0.97] motion-safe:transition-transform">
+        <Plus className="size-[min(1.25rem,22px)]" strokeWidth={3} aria-hidden="true" /> Add
       </button>
     </nav>
   )

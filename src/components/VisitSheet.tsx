@@ -14,11 +14,11 @@ export function BigStars({ value, onChange }: { value: number; onChange: (n: num
           <button
             key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n} ${n === 1 ? 'star' : 'stars'}, ${WORDS[n].toLowerCase()}`}
             onClick={() => onChange(value === n ? 0 : n)}
-            className="grid h-16 flex-1 place-items-center active:scale-90 motion-safe:transition-transform"
+            className="grid h-16 min-w-0 flex-1 place-items-center active:scale-90 motion-safe:transition-transform"
           >
             <Star
               key={n <= value ? `on${value}` : 'off'} aria-hidden="true" strokeWidth={1.75}
-              className={`size-12 ${n <= value ? 'pop fill-star text-star' : 'text-muted/70'}`} style={n <= value ? { animationDelay: `${n * 35}ms` } : undefined}
+              className={`size-[min(3rem,13vw)] ${n <= value ? 'pop fill-star text-star' : 'text-muted/70'}`} style={n <= value ? { animationDelay: `${n * 35}ms` } : undefined}
             />
           </button>
         ))}

@@ -1,4 +1,4 @@
-import { ExternalLink, Flame, RotateCcw } from 'lucide-react'
+import { ExternalLink, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import type { Find, Topic } from '../data/finds'
 import type { useTrending } from '../hooks/useTrending'
@@ -68,29 +68,34 @@ export function Discover({ topic, trend, finds, area, connected, awayOf, savedAs
         <ExternalLink className="size-5 shrink-0 text-muted" aria-hidden="true" />
         <span className="leading-snug"><b>See “{WORDS[topic]} {area}” on TikTok</b><span className="block text-[0.9375rem] text-muted">Copy a link there, then tap Add</span></span>
       </a>
-      {trend.search !== 'on' && <TurnOn connected={connected} onConnect={onConnect} />}
+      {trend.search !== 'on' && (
+        <section className="border-t border-rule bg-panel px-5 pt-4 pb-5 [&_button]:!bg-ink [&_button]:!text-bg">
+          <h2 className="text-[1.25rem] leading-tight font-extrabold">Get a fresh list whenever you like</h2>
+          <TurnOn connected={connected} onConnect={onConnect} />
+        </section>
+      )}
     </>
   )
 }
 
-function TurnOn({ connected, onConnect }: { connected: boolean; onConnect: () => void }) {
+/** What the search does, what it costs, and the steps that turn it on. */
+export function TurnOn({ connected, onConnect }: { connected: boolean; onConnect?: () => void }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="mx-5 mt-4 rounded-sheet bg-panel p-5">
-      <p className="flex items-start gap-2 text-[1.25rem] leading-tight font-extrabold"><Flame className="mt-0.5 size-5.5 shrink-0" aria-hidden="true" /> Get a fresh list whenever you like</p>
-      <p className="mt-1.5 text-muted">Claude Haiku can search the web for what is trending where you are. You need your own key, and each look costs about 5 US cents.</p>
+    <>
+      <p className="mt-1 text-muted">Claude Haiku can search the web for what is trending where you are. You need your own key, and each look costs about 5 US cents.</p>
       {!connected ? (
-        <Button className="mt-3.5 w-full !bg-ink !text-bg" onClick={onConnect}>Connect my Google Sheet first</Button>
+        onConnect ? <Button className="mt-3 w-full" onClick={onConnect}>Connect my Google Sheet first</Button> : <p className="mt-1.5">Connect your Google Sheet first.</p>
       ) : open ? (
-        <ol className="mt-3.5 list-decimal space-y-2 pl-5 leading-snug">
+        <ol className="mt-3 list-decimal space-y-2 pl-5 leading-snug">
           <li>Go to <a className="font-bold underline underline-offset-4" href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">platform.claude.com</a>, add a little credit, and create a key.</li>
           <li>In your Google Sheet on a computer, open the menu Dekat, then Find trending places.</li>
           <li>Paste the key there. Then come back here.</li>
         </ol>
       ) : (
-        <Button className="mt-3.5 w-full !bg-ink !text-bg" onClick={() => setOpen(true)}>Show me how</Button>
+        <Button className="mt-3 w-full" onClick={() => setOpen(true)}>Show me how</Button>
       )}
-    </div>
+    </>
   )
 }
 

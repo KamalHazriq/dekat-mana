@@ -1,7 +1,7 @@
 import { Bookmark, BookmarkCheck } from 'lucide-react'
 import type { Find } from '../data/finds'
 import { DOT, sortOf } from '../lib/kinds'
-import { describe } from '../lib/places'
+import { describe, hasLocation } from '../lib/places'
 import { priceOf, Rating, type Away } from './PlaceCard'
 
 /** A line for a place that is not on the list yet, with its own button to put it there. */
@@ -17,7 +17,8 @@ export function FindRow({ find, away, saved, onOpen, onSave }: {
   return (
     <li className="flex items-stretch border-b border-rule last:border-0">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-3 py-3 pl-5 text-left hover:bg-panel active:bg-panel">
-        <span className="tnum w-15 shrink-0">
+        {/* With no starting point there is nothing to measure from, so the words take the room. */}
+        {(price || !hasLocation(find)) && <span className="tnum w-15 shrink-0">
           {price ? (
             <>
               <span aria-hidden="true">
@@ -27,7 +28,7 @@ export function FindRow({ find, away, saved, onOpen, onSave }: {
               <span className="sr-only">{price.spoken}. </span>
             </>
           ) : <span className="block pt-1 text-[0.875rem] leading-tight text-muted">No pin yet</span>}
-        </span>
+        </span>}
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <span className="line-clamp-2 text-[1.1875rem] leading-[1.15] font-bold">{find.name}</span>
           <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">

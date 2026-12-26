@@ -4,6 +4,8 @@ import { load, save } from '../lib/device'
 
 type Side = 'left' | 'right'
 const FAR = 88
+/** A throw is judged by the last moments of the drag, so resting a finger first does not spoil it. */
+const LAST_MS = 90
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
@@ -23,7 +25,7 @@ export function Deck<T>({ items, keyOf, nameOf, draw, left, right, onChoose, emp
 }) {
   const top = items[0]
   const card = useRef<HTMLDivElement>(null)
-  const grab = useRef<{ id: number; x: number; y: number; at: number; dx: number; held: boolean } | null>(null)
+  const grab = useRef<{ id: number; x: number; y: number; dx: number; held: boolean; trail: { at: number; dx: number }[] } | null>(null)
   /** The card on its way out. Until it has gone, nothing else can be chosen. */
   const [leaving, setLeaving] = useState<{ key: string; side: Side } | null>(null)
   const busy = useRef(false)
@@ -59,7 +61,7 @@ export function Deck<T>({ items, keyOf, nameOf, draw, left, right, onChoose, emp
 
   function down(e: PointerEvent<HTMLDivElement>) {
     if (busy.current || e.button || (e.target as HTMLElement).closest('a,button')) return
-    grab.current = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, dx: 0, held: false }
+    grab.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, held: false, trail: [{ at: e.timeStamp, dx: 0 }] }
   }
   function move(e: PointerEvent<HTMLDivElement>) {
     const g = grab.current
@@ -77,6 +79,7 @@ export function Deck<T>({ items, keyOf, nameOf, draw, left, right, onChoose, emp
       card.current?.setPointerCapture(e.pointerId)
     }
     g.dx = dx
+    g.trail.push({ at: e.timeStamp, dx })
     lean(dx, dy * 0.25)
   }
   function up(e: PointerEvent<HTMLDivElement>) {
@@ -84,8 +87,11 @@ export function Deck<T>({ items, keyOf, nameOf, draw, left, right, onChoose, emp
     grab.current = null
     if (!g?.held) return
     card.current?.classList.remove('held')
-    const speed = g.dx / Math.max(1, e.timeStamp - g.at)
-    const thrown = Math.abs(speed) > 0.55 && Math.abs(g.dx) > 36
+    // A finger that rests sends nothing, so the last point before the window is where it still was when the window began.
+    const from = g.trail.findLast((t) => e.timeStamp - t.at >= LAST_MS) ?? g.trail[0]
+    const speed = (g.dx - from.dx) / Math.max(1, Math.min(LAST_MS, e.timeStamp - from.at))
+    // Thrown the way it already leans: a flick back to the middle is a change of mind.
+    const thrown = Math.abs(speed) > 0.25 && Math.sign(speed) === Math.sign(g.dx) && Math.abs(g.dx) > 30
     if (e.type !== 'pointercancel' && (Math.abs(g.dx) > FAR || thrown)) send(g.dx > 0 ? 'right' : 'left')
     else lean(0)
   }

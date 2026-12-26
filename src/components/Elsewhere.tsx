@@ -29,25 +29,23 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
 }) {
   const [found, setFound] = useState<Find[]>([])
   const [asking, setAsking] = useState(false)
+  /** The words every search has finished for. */
+  const [done, setDone] = useState('')
   const words = query.trim()
+  const show = (list: Find[]) => {
+    setFound(list)
+    onFound(list)
+  }
   useEffect(() => void loadDirectory().catch(() => {}), [])
   useEffect(() => {
-    if (words.length < 3) {
-      setFound([])
-      onFound([])
-      return
-    }
+    if (words.length < 3) return show([])
     let off = false
-    const show = (list: Find[]) => {
-      if (off) return
-      setFound(list)
-      onFound(list)
-    }
     const quick = setTimeout(async () => {
       const own = (await searchDirectory(words, near).catch(() => [])).slice(0, 8).map((c) => fromCandidate(c, words))
+      if (off) return
       show(own)
       // The sheet's own search is slower, so it only runs once the typing stops, and only when it can add something.
-      if (off || own.length >= 3 || !backend.lookup || !navigator.onLine) return
+      if (own.length >= 3 || !backend.lookup || !navigator.onLine) return setDone(words)
       setAsking(true)
       await new Promise((ok) => setTimeout(ok, 500))
       if (off) return
@@ -55,6 +53,7 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
       if (off) return
       show([...own, ...more.filter((m) => !own.some((o) => o.ids[0] === m.ids[0] || sameName(o.name, m.name)))].slice(0, 8))
       setAsking(false)
+      setDone(words)
     }, 160)
     return () => {
       off = true
@@ -72,8 +71,9 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
     <section>
       <h2 className={alone ? 'sr-only' : 'px-5 pt-3 text-[1.0625rem] leading-tight font-extrabold'}>Not on your list</h2>
       <ul>{fresh.map((f) => <FindRow key={f.ids[0]} find={f} away={awayOf(f)} saved={false} onOpen={() => onOpen(f)} onSave={() => onSave(f)} />)}</ul>
+      {!fresh.length && done === words && <p className={`px-5 pb-1 text-muted ${alone ? 'pt-5' : 'pt-1'}`}>{found.length ? 'The others we know of are on your list already.' : navigator.onLine ? 'No other place by that name. Try fewer words, or an area.' : 'You are offline, so only places on this phone can be found.'}</p>}
       {asking && <div className="px-5 py-3" role="status"><span className="sr-only">Searching</span><div className="waiting h-12 rounded-ui" /></div>}
-      {googleKey() && <GoogleSearch query={words} near={near} />}
+      {googleKey() && <GoogleSearch query={words} near={near} onPick={(f) => { show([f, ...found.filter((x) => x.ids[0] !== f.ids[0])]); onOpen(f) }} />}
       <a href={mapsSearchUrl(words)} target="_blank" rel="noopener noreferrer" className="flex min-h-15 items-center gap-3.5 px-5 py-3 hover:bg-panel active:bg-panel">
         <ExternalLink className="size-5 shrink-0 text-muted" aria-hidden="true" />
         <span className="leading-snug"><b>Search Google Maps for “{words}”</b><span className="block text-[0.9375rem] text-muted">Then share the place back here to save it</span></span>
@@ -82,8 +82,12 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
   )
 }
 
-/** Google's own live results with its ratings, drawn by Google. Needs the person's key. */
-function GoogleSearch({ query, near }: { query: string; near: Point | null }) {
+/**
+ * Google's own live results with its ratings, drawn by Google. Needs the person's key.
+ * Of a result that is tapped only Google's id may be kept, so its name and position
+ * come from the open directory, or else from what was typed.
+ */
+function GoogleSearch({ query, near, onPick }: { query: string; near: Point | null; onPick: (f: Find) => void }) {
   const box = useRef<HTMLDivElement>(null)
   const [trouble, setTrouble] = useState('')
   // Every search with a key can cost money, so it waits until the typing has clearly stopped.
@@ -106,6 +110,17 @@ function GoogleSearch({ query, near }: { query: string; near: Point | null }) {
         ask.maxResultCount = 6
         if (near) ask.locationBias = { center: near, radius: 12_000 }
         list.append(ask, document.createElement('gmp-place-all-content'))
+        list.setAttribute('selectable', '')
+        list.addEventListener('gmp-select', (e) => {
+          const { id, location } = (e as Event & { place?: { id?: string; location?: { lat: () => number; lng: () => number } } }).place ?? {}
+          if (!id) return
+          const spot = location ? { lat: location.lat(), lng: location.lng() } : null
+          void searchDirectory(settled, spot ?? near).catch(() => []).then((own) => {
+            const same = own.find((c) => spot !== null && distance(c, spot) < 150)
+            const typed = settled.replace(/(^|\s)\S/g, (x) => x.toUpperCase())
+            onPick(same ? { ...fromCandidate(same, settled), placeId: id } : { ...fromCandidate({ name: typed, address: '', lat: 0, lng: 0, placeId: id, area: '', city: '', exact: false }, typed), ids: [`find:${id}`], lat: null, lng: null, matchedName: '', confidence: 'none' })
+          })
+        })
         list.addEventListener('gmp-error', no)
         list.style.width = '100%'
         box.current.replaceChildren(list)

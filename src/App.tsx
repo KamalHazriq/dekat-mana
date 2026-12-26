@@ -152,6 +152,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const areas = useMemo(() => areasOf(snap.places), [snap.places])
   const searching = query.trim() !== ''
+  useEffect(() => { if (!searching) setExtra([]) }, [searching])
   const areaNow = useMemo(() => {
     if (area) return area.name
     const spot = here ?? last
@@ -336,7 +337,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     setRecentre((n) => n + 1)
   }
 
-  const onMap = useMemo(() => shown, [shown])
+  const onMap = useMemo(() => (extra.length ? [...shown, ...extra] : shown), [shown, extra])
   const head = whereText()
 
   return (
@@ -353,7 +354,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               heading={compass.on ? compass.heading : null}
               picked={picked}
               route={route && picked && route.id === picked.ids[0] ? route.route.line : null}
-              frame={`${recentre}|${tab}|${tab === 'new' ? `${topic}${newFinds.length > 0}` : filter}|${settled}`}
+              frame={`${recentre}|${tab}|${tab === 'new' ? `${topic}${newFinds.length > 0}` : filter}|${settled}|${searching ? (near[0]?.place ?? extra[0])?.ids[0] ?? '' : ''}`}
               covered={covered}
               onPick={openId}
               onFail={() => setMap(false)}
@@ -382,7 +383,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             className="h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted"
           />
           {searching && (
-            <button type="button" aria-label="Clear the search" onClick={() => { setQuery(''); setExtra([]); list.go('half') }} className="grid size-12 place-items-center rounded-full text-muted">
+            <button type="button" aria-label="Clear the search" onClick={() => { setQuery(''); list.go('half') }} className="grid size-12 place-items-center rounded-full text-muted">
               <X className="size-5" />
             </button>
           )}
@@ -402,10 +403,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           </RoundButton>
         )}
       >
-        <header className="on-board sticky top-0 z-10 rounded-t-sheet bg-board text-white">
+        <header className="board-head on-board sticky top-0 z-10 rounded-t-sheet bg-board text-white">
           <Grabber onClick={() => list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half')} />
-          <div className="flex items-center justify-between gap-3 px-5 min-[860px]:pt-4">
-            <h1 className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 min-[860px]:pt-4">
+            {/* With very large text the button goes under the name instead of squeezing it. */}
+            <h1 className="min-w-0 flex-1 basis-36">
               <button type="button" onClick={() => (searching ? input.current?.focus() : tab === 'been' ? list.go('half') : setForm('area'))} className="block w-full py-0.5 text-left active:opacity-70">
                 <span className="line-clamp-2 text-[1.4375rem] leading-[1.1] font-extrabold text-balance">
                   {searching ? (shown.length ? `${shown.length} on your list` : 'Nothing on your list') : head}
@@ -433,6 +435,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               rough={rough}
               drive={origin && hasLocation(picked) ? knownDrive(origin, picked) : undefined}
               onSave={() => saveFind(picked)}
+              onSay={(text) => setToast({ text })}
               onPass={picked.source ? () => { trend.pass([picked.ids[0]]); closePlace() } : undefined}
               onClose={closePlace}
             />
@@ -566,6 +569,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onShare={() => setForm('share')}
           onPhone={onPhone}
           onDisconnect={onDisconnect}
+          search={trend.search}
           onClose={closeForm}
         />
       )}

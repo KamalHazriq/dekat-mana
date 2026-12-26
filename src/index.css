@@ -197,6 +197,13 @@
   pointer-events: none;
   scroll-snap-type: y proximity;
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  container: sheet / inline-size;
+}
+/* With very large text the header would fill the panel, so it scrolls away with the list. */
+@container sheet (max-width: 17rem) {
+  .board-head {
+    position: relative;
+  }
 }
 .sheet-gap {
   position: relative;
@@ -339,6 +346,19 @@ dialog[open] {
 /* Tall enough for a photo or two lines of reasons, short enough to leave the buttons under the thumb. */
 .deck {
   height: clamp(13rem, calc(94dvh - 16.25rem), 26rem);
+  container: deck / size;
+}
+/* A shorter card says less, rather than cutting a line in half. */
+@container deck (max-height: 24rem) {
+  .card-words { -webkit-line-clamp: 2; }
+}
+@container deck (max-height: 20rem) {
+  .card-board { min-height: 5.5rem; }
+  .card-facts { -webkit-line-clamp: 1; }
+  .card-try { display: none; }
+}
+@container deck (max-height: 15rem) {
+  .card-words { display: none; }
 }
 .deck-card {
   --dx: 0px;

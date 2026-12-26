@@ -16,16 +16,18 @@ export function OwnStars({ n, className = 'size-4.5' }: { n: number; className?:
 export function BeenRow({ place, best, onOpen, onRate }: { place: Place; best: boolean; onOpen: () => void; onRate: () => void }) {
   const pic = useSeen(place)
   const day = parseDay(place.visitedAt)
+  // Groups with no date, or no stars, have nothing to put in the column, so the words take the room.
+  const column = best ? place.stars > 0 : Boolean(day)
   return (
     <li className="border-b border-rule last:border-0" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 80px' }}>
       <div className="relative flex gap-3 px-5 py-3 hover:bg-panel">
-        <span className="tnum w-15 shrink-0">
+        {column && <span className="tnum w-15 shrink-0">
           {best ? (
             place.stars > 0 && <><b className="block text-[1.875rem] leading-[0.86] font-extrabold">{place.stars}</b><span className="mt-1 block text-[0.875rem] leading-tight text-muted">{place.stars === 1 ? 'star' : 'stars'}</span></>
           ) : day ? (
             <><b className="block text-[1.875rem] leading-[0.86] font-extrabold">{day.getDate()}</b><span className="mt-1 block text-[0.875rem] leading-tight text-muted">{shortMonth(day)}</span></>
           ) : null}
-        </span>
+        </span>}
         <span className="min-w-0 flex-1 self-center [overflow-wrap:anywhere]">
           {/* The whole line opens the place. "Rate it" sits above that. */}
           <button type="button" onClick={onOpen} className="block w-full text-left after:absolute after:inset-0">
