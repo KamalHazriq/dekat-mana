@@ -1,5 +1,6 @@
-import { fold, newId, type Category, type Place } from './places'
+import { newId, type Category, type Place } from './places'
 import type { NewRow } from '../data/backend'
+import { blank } from '../data/finds'
 
 /**
  * Places carried inside a link. What follows # in an address never leaves the
@@ -117,8 +118,11 @@ export function rowFrom(s: Sent, from: string): NewRow {
   }
 }
 
-/** Good for telling two people's lists apart by name, whatever the accents and the case. */
-export const sameKey = (s: Pick<Sent, 'name'>) => fold(s.name).replace(/[^\p{L}\p{N}]/gu, '')
+/** A sent place, to be drawn like any other. Its id only counts for as long as it is on the screen. */
+export const placeFrom = (s: Sent, i: number): Place => ({
+  ...blank, ids: [`sent:${i}`], name: s.name, category: s.category, area: s.area, cuisine: s.cuisine, type: s.type, price: s.price, hours: s.hours, link: s.link, lat: s.lat, lng: s.lng,
+  confidence: s.lat === null ? 'none' : 'high',
+})
 
 // ---------------------------------------------------------------- choosing together
 
@@ -141,6 +145,18 @@ export async function unpackRound(text: string): Promise<Round | null> {
   if (!m || !parcel) return null
   const mask = parseInt(m[2], 36)
   return { kind: m[1] === 'a' ? 'ask' : 'answer', parcel, yes: parcel.places.flatMap((_, i) => (Math.floor(mask / 2 ** i) % 2 ? [i] : [])) }
+}
+
+const here = () => `${location.origin}${location.pathname}`
+export const listLink = async (p: Parcel) => `${here()}#list=${await pack(p)}`
+export const roundLink = async (r: Round) => `${here()}#pick=${await packRound(r)}`
+
+/** Takes places or a round out of the address, and out of the history with it. */
+export async function takeArrival(): Promise<Arrival | 'broken' | null> {
+  const { hash } = location
+  if (!/^#(list|pick)=/.test(hash)) return null
+  history.replaceState(null, '', location.pathname + location.search)
+  return (await readArrival(hash)) ?? 'broken'
 }
 
 /** What a link brought: places to look through, or a round of cards. */

@@ -259,6 +259,11 @@ export function keepForLater(storage: Storage_, ops: Op[]) {
   storage.setItem(KEY, JSON.stringify({ values: [], readAt: null, ...old, queue: [...(Array.isArray(old?.queue) ? old.queue : []), ...ops] } satisfies Saved))
 }
 
+/** A list of one's own that begins on this phone. It goes to a sheet if one is ever connected. */
+export function beginList(storage: Storage_, rows: NewRow[]) {
+  storage.setItem(KEY, JSON.stringify({ values: [['id', 'name', 'category', 'source_tabs']], readAt: null, queue: rows.map((row) => ({ type: 'add', row })) } satisfies Saved))
+}
+
 /** Puts a list file in place of the saved list. Changes that have not reached the sheet are kept on top. */
 export function replaceSaved(storage: Storage_, values: Cell[][]) {
   let queue: Op[] = []

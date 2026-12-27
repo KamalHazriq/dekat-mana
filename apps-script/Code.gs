@@ -912,7 +912,7 @@ function trending_(req, who) {
   var area = String(req.area || '').replace(/[^\p{L}\p{N} ,.'()\/-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (!Object.prototype.hasOwnProperty.call(TOPICS, topic) || !area) fail_('bad_request', 'Unknown topic or area.');
   var key = PropertiesService.getUserProperties().getProperty('CLAUDE_KEY');
-  if (!key || (who && !req.peek)) return { state: 'off' };
+  if (!key || who) return { state: 'off' };
   var cache = CacheService.getScriptCache();
   var id = topic + ':' + plain_(area);
   if (cache.get('BUSY:' + id)) return { state: 'busy' };

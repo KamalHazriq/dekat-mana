@@ -16,9 +16,12 @@ const THEMES = [
 ]
 
 export function SettingsSheet({
-  mode, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onPhone, onShare, onDisconnect, search, onClose,
+  mode, guest, onHome, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onPhone, onShare, onDisconnect, search, onClose,
 }: {
   mode: 'sheet' | 'file' | 'sample' | 'preview'
+  /** This is a friend's list. */
+  guest: boolean
+  onHome: () => void
   theme: Theme
   onTheme: (t: Theme) => void
   status: string
@@ -45,11 +48,11 @@ export function SettingsSheet({
 
       {mode !== 'preview' && (
         <section className="mt-7 border-t border-rule pt-5">
-          <h3 className={heading}>Your list</h3>
+          <h3 className={heading}>{guest ? 'This list' : 'Your list'}</h3>
           <p className="mt-1 text-muted">{status}</p>
           <div className="mt-3 space-y-2.5">
             {mode === 'sheet' && (
-              <Button className="w-full" disabled={loading} onClick={onRead}>{loading ? 'Reading your sheet…' : 'Read the sheet again'}</Button>
+              <Button className="w-full" disabled={loading} onClick={onRead}>{loading ? 'Reading the list…' : guest ? 'Read the list again' : 'Read the sheet again'}</Button>
             )}
             {mode === 'sheet' && <Button className="w-full" onClick={onShare}>Share from TikTok straight to Dekat</Button>}
             {mode === 'sheet' && <Button className="w-full" onClick={onPhone}>Connect another phone</Button>}
@@ -57,7 +60,8 @@ export function SettingsSheet({
             {mode !== 'sheet' && <Button look="main" className="w-full" onClick={onConnect}>Connect my Google Sheet</Button>}
             {mode !== 'sheet' && <ImportButton main={false} onImport={onImport} />}
           </div>
-          {(mode === 'sheet' || mode === 'file') && (
+          {guest && <Button look="quiet" className="mt-4 -ml-4" onClick={onHome}>Back to my own list</Button>}
+          {!guest && (mode === 'sheet' || mode === 'file') && (
             <div className="mt-4">
               <Button look="quiet" className="-ml-4" onClick={() => (sure ? onDisconnect() : setSure(true))}>
                 {sure ? 'Tap again to take the list off this phone' : 'Take the list off this phone'}
@@ -73,7 +77,7 @@ export function SettingsSheet({
         </section>
       )}
 
-      {mode !== 'preview' && (
+      {mode !== 'preview' && !guest && (
         <section className="mt-7 border-t border-rule pt-5">
           <h3 className={heading}>Trending places</h3>
           {search === 'on' ? (

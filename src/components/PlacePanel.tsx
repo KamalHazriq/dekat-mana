@@ -216,6 +216,20 @@ export function PlacePanel({
           </div>
         )}
 
+        {place.others.length > 0 && (
+          <ul className="mt-4 space-y-3" aria-label="What the others thought">
+            {place.others.map((o) => (
+              <li key={o.name} className="leading-snug">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span><b>{o.name}</b> {o.visitedAt ? `went ${sayDay(o.visitedAt)}` : 'has been'}</span>
+                  {o.stars > 0 && <OwnStars n={o.stars} className="size-5" />}
+                </span>
+                {o.review && <span className="mt-0.5 block text-[1.0625rem] whitespace-pre-wrap">{o.review}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+
         {place.notes && <p className="mt-5 text-[1.125rem] leading-normal break-words whitespace-pre-wrap">{place.notes}</p>}
 
         {/tiktok\.com/.test(place.link) && <TikTok place={place} />}

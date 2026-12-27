@@ -1,16 +1,18 @@
 import { StrictMode, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App, type Mode } from './App'
-import { PhoneSheet } from './components/PhoneSheet'
+import { needsHomeScreen, PhoneSheet } from './components/PhoneSheet'
 import { UpdateNotice } from './components/UpdateNotice'
 import { artifactSheet } from './data/artifact'
-import type { Backend } from './data/backend'
-import { bridge, takeConnectLink, type Connection } from './data/bridge'
+import { goHome, isGuest, visit } from './data/aside'
+import type { Backend, NewRow } from './data/backend'
+import { bridge, connectLink, readConnectCode, takeConnectLink, type Connection } from './data/bridge'
 import { keepDirectory } from './data/directory'
 import { loadPictures, useTikTokCovers } from './data/pictures'
 import { carryTryout, fileBackend, SAMPLE, tryout } from './data/sample'
-import { clearSaved, ListStore, replaceSaved } from './data/store'
+import { beginList, clearSaved, ListStore, replaceSaved } from './data/store'
 import { deviceStorage, load, save } from './lib/device'
+import { readArrival, takeArrival, type Arrival } from './lib/pack'
 import { takeSharedLink } from './lib/share'
 import type { Cell } from './lib/places'
 import './index.css'
@@ -34,17 +36,28 @@ function setup(connection: Connection | null, fromFile: boolean, starter: Cell[]
 
 /** From the link in the sheet's Dekat menu. Read once, before anything is drawn. */
 const linked = import.meta.env.MODE === 'artifact' ? null : takeConnectLink()
-if (linked) save('connection', linked)
-const carried = linked && storage ? carryTryout(storage) : 0
+
+/** Opens a connection on this phone. A friend's list goes beside one's own; places saved while trying the app only ever go to one's own. */
+function enter(c: Connection): string {
+  if (isGuest(c)) {
+    if (storage) visit(storage, c)
+    return `This is ${c.owner || 'your friend'}’s list`
+  }
+  if (storage && isGuest(load<Connection | null>('connection', null))) goHome(storage)
+  save('connection', c)
+  return greet(storage ? carryTryout(storage) : 0)
+}
 const greet = (n: number) => (n ? `Connected. ${n} ${n === 1 ? 'place' : 'places'} you saved will be in your sheet too` : 'Connected to your sheet')
+const welcome = linked ? enter(linked) : ''
 /** A place shared to the app. */
 const shared = import.meta.env.MODE === 'artifact' ? '' : takeSharedLink()
 
-function Root({ starter }: { starter: Cell[][] | null }) {
+function Root({ starter, brought }: { starter: Cell[][] | null; brought: Arrival | 'broken' | null }) {
   const [connection, setConnection] = useState<Connection | null>(() => (starter ? null : load('connection', null)))
-  const [phone, setPhone] = useState(linked !== null)
+  const [phone, setPhone] = useState(linked !== null && (!isGuest(linked) || needsHomeScreen()))
   const [fromFile, setFromFile] = useState<number>(() => load('fromFile', 0))
-  const [hello, setHello] = useState(linked ? greet(carried) : '')
+  const [hello, setHello] = useState(welcome || (brought === 'broken' ? BROKEN : ''))
+  const [arrival, setArrival] = useState<Arrival | null>(brought === 'broken' ? null : brought)
   const parts = useMemo(() => setup(connection, fromFile > 0, starter), [connection, fromFile, starter])
   const store = useRef(parts.store)
   store.current = parts.store
@@ -56,10 +69,11 @@ function Root({ starter }: { starter: Cell[][] | null }) {
     const onHash = () => {
       const link = takeSharedLink()
       if (link) return setStart(link)
+      void takeArrival().then((a) => a && a !== 'broken' && setArrival(a))
       const c = takeConnectLink()
       if (!c) return
       change(c)
-      setPhone(true)
+      setPhone(!isGuest(c) || needsHomeScreen())
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
@@ -67,15 +81,49 @@ function Root({ starter }: { starter: Cell[][] | null }) {
 
   function change(next: Connection | null) {
     store.current.close()
-    setHello(next ? greet(storage ? carryTryout(storage) : 0) : '')
     // A new code keeps the list and any unsent changes: the script's address changes when it is deployed again.
-    if (storage && !next) clearSaved(storage)
-    if (!next) {
+    if (next) setHello(enter(next))
+    else {
+      setHello('')
+      if (storage) clearSaved(storage)
       save('fromFile', null)
-      setFromFile(0)
+      save('connection', null)
     }
-    save('connection', next)
+    setFromFile(load('fromFile', 0))
     setConnection(next)
+  }
+
+  function home() {
+    store.current.close()
+    const mine = storage ? goHome(storage) : { connection: null, fromFile: 0 }
+    setHello('Back on your own list')
+    setFromFile(mine.fromFile)
+    setConnection(mine.connection)
+  }
+
+  /** Someone with no list yet keeps what a friend sent, and that is where their list begins. */
+  function begin(rows: NewRow[]) {
+    if (!storage) return setHello('This phone does not let Dekat keep places')
+    store.current.close()
+    beginList(storage, rows)
+    carryTryout(storage)
+    const stamp = Date.now()
+    save('fromFile', stamp)
+    setHello(`Saved ${rows.length === 1 ? rows[0].name : `${rows.length} places`}. This list is yours`)
+    setFromFile(stamp)
+  }
+
+  async function openLink(text: string): Promise<string> {
+    const c = readConnectCode(text)
+    if (c) {
+      change(c)
+      return ''
+    }
+    const m = text.match(/#(?:list|pick)=\S+/)
+    const got = m && (await readArrival(m[0]))
+    if (!got) return m ? BROKEN : 'What you copied is not a Dekat link. Copy the whole message, then tap here again.'
+    setArrival(got)
+    return ''
   }
 
   function open(values: Cell[][], count: number) {
@@ -93,11 +141,16 @@ function Root({ starter }: { starter: Cell[][] | null }) {
   return (
     <>
       {!starter && <UpdateNotice />}
-      <App key={`${connection ? connection.url + connection.key.slice(0, 6) : `${parts.mode}${fromFile}`}${start}`} start={start} {...parts} onConnect={change} onDisconnect={() => change(null)} onImport={open} onPhone={() => setPhone(true)} hello={hello} />
+      <App key={`${connection ? connection.url + connection.key.slice(0, 6) : `${parts.mode}${fromFile}`}${start}`} start={start} {...parts} onConnect={change} onDisconnect={() => change(null)} onImport={open} onPhone={() => setPhone(true)} hello={hello}
+        arrival={arrival} onArrived={() => setArrival(null)} onLink={openLink} onBegin={begin} onHome={home} guestOf={isGuest(connection) ? connection!.owner! : null}
+        linkFor={(key, owner) => (connection ? connectLink({ url: connection.url, key, owner }) : '')}
+      />
       {phone && connection && <PhoneSheet connection={connection} onClose={() => setPhone(false)} />}
     </>
   )
 }
+
+const BROKEN = 'That link is not complete. Ask for it again'
 
 async function start() {
   let starter: Cell[][] | null = null
@@ -105,10 +158,11 @@ async function start() {
     starter = await fetch('./places.json').then((r) => r.json()).catch(() => [])
   }
   void loadPictures()
+  const brought = starter ? null : await takeArrival()
   if (!starter) setTimeout(() => void keepDirectory().catch(() => {}), 8_000)
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <Root starter={starter} />
+      <Root starter={starter} brought={brought} />
     </StrictMode>,
   )
 }

@@ -44,6 +44,15 @@ describe('a list shared with somebody', () => {
     ask('update', { ids: ['fo-00000002'], patch: { visited: false, visited_at: '', rating: '' } })
     expect(seen()[1].others).toEqual([])
   })
+  it('does so for changes that arrive together too, as the app sends them', () => {
+    const { ask, seen } = shared()
+    const ops = [{ action: 'update', ids: ['fo-00000002'], patch: { visited: true, rating: 1 } }, { action: 'add', row: { id: 'fo-0000000c', name: 'Lagi', category: 'food', visited: true, rating: 2 } }]
+    expect(ask('many', { ops }).data.said).toEqual(['', ''])
+    expect(seen().map((p) => [p.visited, p.stars, p.others.map((o) => o.stars)])).toEqual([[true, 5, []], [false, 0, [1]], [false, 0, [2]]])
+    // Saying it is somebody else in the request makes no difference.
+    ask('many', { ops: [{ action: 'update', ids: ['fo-00000001'], patch: { visited: true, rating: 1 }, who: '' }], who: '' })
+    expect(seen()[0]).toMatchObject({ stars: 5, others: [{ name: 'Aina', stars: 1 }] })
+  })
   it('shares everything else, and a plan is for both', () => {
     const { ask, seen } = shared()
     expect(ask('update', { ids: ['fo-00000002'], patch: { plan_at: '2027-01-02', cuisine: 'Thai', rating: 4 } }).ok).toBe(true)

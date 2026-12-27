@@ -28,6 +28,8 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
     const d = ref.current
     if (!d) return
     if (!d.open) d.showModal()
+    // Reading starts at the title. Without this the browser puts a ring around Close when nothing was tapped.
+    if (document.activeElement?.getAttribute('aria-label') === 'Close') d.querySelector('h2')?.focus({ preventScroll: true })
     return aboveKeyboard(d)
   }, [])
   return (
@@ -40,7 +42,7 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
     >
       <div className={`flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-hidden' : ''}`}>
         <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
-          <h2 className="text-[1.625rem] leading-tight font-extrabold text-balance">{title}</h2>
+          <h2 tabIndex={-1} className="text-[1.625rem] leading-tight font-extrabold text-balance outline-none">{title}</h2>
           <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel active:bg-press">
             <X className="size-5" />
           </RoundButton>

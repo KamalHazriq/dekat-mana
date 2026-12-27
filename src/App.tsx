@@ -1,8 +1,9 @@
-import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Search, Settings2, Star, X } from 'lucide-react'
+import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Search, Settings2, Star, Users, X } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AreaSheet, type PickedArea } from './components/AreaSheet'
 import { addFresh, InboxSheet } from './components/InboxSheet'
 import { BeenRow } from './components/BeenRow'
+import { DayOutSheet } from './components/DayOutSheet'
 import { DecideSheet, type Option } from './components/DecideSheet'
 import { Discover, SwipeSheet } from './components/Discover'
 import { Elsewhere } from './components/Elsewhere'
@@ -19,10 +20,14 @@ import { PlanSheet, VisitSheet } from './components/VisitSheet'
 import { ConnectForm } from './components/ConnectForm'
 import { minutesAway, PlaceRow, priceOf, walkMinutes, walks, type Away } from './components/PlaceCard'
 import { AddSheet, hasDraft } from './components/PlaceForm'
+import { PeopleSheet } from './components/PeopleSheet'
 import { PlacePanel } from './components/PlacePanel'
+import { ParcelSheet, say, SendSheet } from './components/SendSheet'
 import { ShareSheet } from './components/ShareSheet'
 import { ImportButton, SettingsSheet } from './components/SettingsSheet'
+import { TogetherSheet } from './components/TogetherSheet'
 import { Band, Button, RoundButton, Sheet } from './components/ui'
+import { WithOthers } from './components/WithOthers'
 import type { Backend, NewRow, Op, Patch } from './data/backend'
 import type { Connection } from './data/bridge'
 import { isFind, rowOf, TOPICS, type Find, type Topic } from './data/finds'
@@ -38,6 +43,7 @@ import { ago, keepStorage, load, save } from './lib/device'
 import { BANDS, bandOf, bearing, distance, formatDistance, type Point } from './lib/geo'
 import { foodOf, foodsIn } from './lib/foods'
 import { placeless } from './lib/ideas'
+import { rowFrom, type Arrival } from './lib/pack'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
@@ -61,6 +67,18 @@ interface Props {
   hello: string
   /** A link handed over by the phone's share menu. */
   start: string
+  /** What a friend's link brought. */
+  arrival: Arrival | null
+  onArrived: () => void
+  /** Opens a link that was pasted. Gives back what is wrong with it. */
+  onLink: (text: string) => Promise<string>
+  /** Starts a list of one's own on this phone with these places. */
+  onBegin: (rows: NewRow[]) => void
+  /** The address that opens this list for somebody else. */
+  linkFor: (key: string, owner: string) => string
+  /** Whose list this is, when it is a friend's. */
+  guestOf: string | null
+  onHome: () => void
 }
 
 interface Toast {
@@ -92,7 +110,7 @@ const QUIET = 8
 const PAGE = 30
 const OLD_FIX = 6 * 3600_000
 
-export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello, start }: Props) {
+export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello, start, arrival, onArrived, onLink, onBegin, linkFor, guestOf, onHome }: Props) {
   const snap = useSyncExternalStore(store.subscribe, store.get)
   const gps = mode !== 'preview'
   const { state: loc, retry } = useLocation(gps)
@@ -108,7 +126,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const [query, setQuery] = useState('')
   const [count, setCount] = useState(PAGE)
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | 'decide' | 'swipe' | 'rate' | 'foods' | 'ideas' | null>(() => (start || hasDraft() ? 'add' : null))
+  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | 'decide' | 'swipe' | 'rate' | 'foods' | 'ideas' | 'others' | 'together' | 'dayout' | 'send' | 'people' | null>(() => (start || hasDraft() ? 'add' : null))
   const [toast, setToast] = useState<Toast | null>(() => (hello ? { text: hello } : null))
   const [map, setMap] = useState(mode !== 'preview')
   const [recentre, setRecentre] = useState(0)
@@ -125,6 +143,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const [told, setTold] = useState<Find | null>(null)
   const toldId = useRef('')
   const [allPlans, setAllPlans] = useState(false)
+  /** Places planned for the same day, to be put in order. */
+  const [outing, setOuting] = useState<{ day: string; ids: string[] } | null>(null)
   const [planning, setPlanning] = useState<string | null>(null)
   /** Results of a search that are not on the list. */
   const [extra, setExtra] = useState<Find[]>([])
@@ -358,6 +378,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const a = away(place, metres)
     return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesAway(a) }]
   })
+  function ahead(places: Place[]) {
+    if (origin && places.length && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {})
+  }
+  /** Everything still to go to, nearest first, for choosing a few. */
+  const items = () => {
+    const rest = snap.places.filter(PASS.all)
+    return origin ? [...nearestFirst(rest, origin).map(({ place, metres }) => ({ place, away: away(place, metres) })), ...rest.filter((p) => !hasLocation(p)).map((place) => ({ place, away: null }))] : rest.map((place) => ({ place, away: null }))
+  }
   const noMap = !map
   // Without the map there is no gap above the list, so it must not stay scrolled past where the gap was.
   useEffect(() => {
@@ -451,6 +479,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             </button>
           )}
         </label>
+        <RoundButton label="Plan and share" onClick={() => setForm('others')} className="lift size-12 !rounded-[14px] bg-bg"><Users className="size-5" /></RoundButton>
         <RoundButton label="Settings" onClick={() => setForm('settings')} className="lift size-12 !rounded-[14px] bg-bg"><Settings2 className="size-5" /></RoundButton>
       </div>
 
@@ -532,7 +561,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           options={options()}
           rated={snap.places.filter((p) => p.stars > 0)}
           kind={eating && food && food !== 'other' ? `is:${food}` : filter}
-          onAhead={(places) => { if (origin && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {}) }}
+          onAhead={ahead}
           onOpen={(p) => { closeForm(); openPlace(p) }}
           onPlan={(p) => { closeForm(); setPlanning(p.ids[0]) }}
           onClose={closeForm}
@@ -566,6 +595,59 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         <IdeasRun
           places={placeless(snap.places)} backend={backend} here={here} near={origin}
           onSay={(p, change) => store.change({ type: 'update', ids: p.ids, patch: change })}
+          onClose={closeForm}
+        />
+      )}
+      {form === 'others' && (
+        <WithOthers
+          guestOf={guestOf} canShare={mode === 'sheet' && guestOf === null} onHome={onHome}
+          onDo={(d) => {
+            setOuting(null)
+            if ((d === 'dayout' || d === 'together') && !origin) return setForm('area')
+            setForm(d)
+          }}
+          onLink={async (text) => { const wrong = await onLink(text); if (!wrong) closeForm(); return wrong }}
+          onClose={closeForm}
+        />
+      )}
+      {(form === 'together' || arrival?.type === 'round') && (
+        <TogetherSheet
+          key={arrival ? 'sent' : 'own'}
+          options={options()} round={arrival?.type === 'round' ? arrival.round : null} awayOf={awayOf}
+          onAhead={ahead}
+          mineOf={(p) => byId(p.ids[0]) ?? findDuplicate(snap.places, p.name, '')}
+          onOpen={(p) => { closeForm(); onArrived(); openPlace(p) }}
+          onSay={(text) => setToast({ text })}
+          onClose={() => { closeForm(); onArrived() }}
+        />
+      )}
+      {arrival?.type === 'list' && (
+        <ParcelSheet
+          parcel={arrival.parcel} awayOf={awayOf} onAhead={ahead} has={(p) => mode !== 'sample' && Boolean(findDuplicate(snap.places, p.name, ''))}
+          onSave={(sent) => {
+            const rows = sent.map((s) => rowFrom(s, arrival.parcel.from))
+            onArrived()
+            // Sample places are nobody's list, so theirs begins here.
+            if (mode === 'sample') return onBegin(rows)
+            store.changeAll(rows.map((row) => ({ type: 'add', row })))
+            setToast({ text: `Saved ${rows.length === 1 ? rows[0].name : say(rows.length)}`, undo: backend.canRemove ? () => store.changeAll(rows.map((row) => ({ type: 'remove', id: row.id }))) : undefined })
+          }}
+          onClose={onArrived}
+        />
+      )}
+      {form === 'send' && <SendSheet items={items()} onSay={(text) => setToast({ text })} onClose={closeForm} />}
+      {form === 'people' && <PeopleSheet backend={backend} linkFor={linkFor} onSay={(text) => setToast({ text })} onClose={closeForm} />}
+      {form === 'dayout' && origin && (
+        <DayOutSheet
+          items={items().filter((i) => hasLocation(i.place) && i.place.confidence !== 'low')} start={outing} origin={origin}
+          onSave={(places, day) => {
+            const old = places.map((p) => ({ ids: p.ids, plan: p.planAt }))
+            store.changeAll(places.map((p) => ({ type: 'update', ids: p.ids, patch: { plan_at: day } })))
+            setToast({ text: `Planned for ${sayDay(day).replace(/^on /, '')}`, undo: () => store.changeAll(old.map((o) => ({ type: 'update', ids: o.ids, patch: { plan_at: o.plan } }))) })
+            closeForm()
+          }}
+          onSay={(text) => setToast({ text })}
+          onOpen={(p) => { closeForm(); openPlace(p) }}
           onClose={closeForm}
         />
       )}
@@ -650,6 +732,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       {form === 'settings' && (
         <SettingsSheet
           mode={mode}
+          guest={guestOf !== null}
+          onHome={onHome}
           theme={theme}
           onTheme={setTheme}
           status={listStatus()}
@@ -836,6 +920,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         finds={shownFinds()}
         area={areaNow || 'Kuala Lumpur'}
         connected={mode === 'sheet'}
+        guest={guestOf !== null}
         awayOf={awayOf}
         savedAs={onList}
         onOpen={(f) => openPlace(onList(f) ?? f)}
@@ -888,6 +973,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     // A line saying there is one more takes as much room as the one more.
     const shown = allPlans || next.length === room + 1 ? next : next.slice(0, room)
     if (!asks.length && !next.length) return null
+    // Two or more on one day are worth putting in order.
+    const outings = [...new Set(shown.map((p) => p.planAt))].flatMap((day): [string, string[]][] => {
+      const ids = next.filter((p) => p.planAt === day && hasLocation(p)).map((p) => p.ids[0])
+      return origin && ids.length > 1 && ids.length <= 4 ? [[day, ids]] : []
+    })
     return (
       <section aria-label="Your plans" className="border-b border-rule bg-panel py-1.5">
         {asks.map(({ p, day }) => (
@@ -903,6 +993,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full items-center gap-3 px-5 text-left active:opacity-60">
             <b className="shrink-0">{sayDay(p.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}</b>
             <span className="line-clamp-1 min-w-0">{p.name}</span>
+          </button>
+        ))}
+        {outings.map(([day, ids]) => (
+          <button key={day} type="button" onClick={() => { setOuting({ day, ids }); setForm('dayout') }} className="min-h-11 px-5 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
+            Put {sayDay(day).replace(/^on /, '')} in order
           </button>
         ))}
         {next.length > room + 1 && (
@@ -935,6 +1030,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function empty() {
     const title = 'text-[1.375rem] leading-tight font-extrabold'
     if (!snap.places.length) {
+      if (guestOf !== null && snap.problem) return null
       return (
         <div className="px-5 py-6">
           <p className={title}>{snap.loading ? 'Reading your sheet…' : 'Your list is empty'}</p>
@@ -980,7 +1076,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const ask = inbox.length > QUIET ? inbox.length : inbox.filter((r) => r.same).length
     const lines: string[] = []
     if (problem && mode === 'sheet') {
-      if (problem.code === 'offline') lines.push(`Could not reach your sheet.${readAt ? ` Last read ${ago(readAt)}.` : ''}`)
+      const whose = guestOf === null ? 'your sheet' : `${guestOf || 'your friend'}’s list`
+      if (problem.code === 'offline') lines.push(`Could not reach ${whose}.${readAt ? ` Last read ${ago(readAt)}.` : ''}`)
+      else if (problem.code === 'bad_key' && guestOf !== null) lines.push(`${guestOf || 'Your friend'} no longer shares this list with you.`)
       else if (problem.code === 'bad_key') lines.push('Your connect code no longer works. In your sheet, choose Dekat, then Connect a phone, for a new one.')
       else lines.push(problem.message)
     }
@@ -989,9 +1087,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     }
     if (waiting > 0 && problem) lines.push(`${waiting} ${waiting === 1 ? 'change is' : 'changes are'} kept here and will be sent when it works again.`)
     if (!lines.length && !ask) return null
+    const out = guestOf !== null && problem?.code === 'bad_key'
     return (
       <div role="status" className="space-y-1 border-b border-rule bg-panel px-5 py-1.5">
         {lines.map((l) => <p key={l} className="py-1.5">{l}</p>)}
+        {out && <Button className="mb-2 !bg-ink !text-bg" onClick={onHome}>Back to my own list</Button>}
         {ask > 0 && mode === 'sheet' && (
           <p className="flex items-center justify-between gap-3">
             <span className="font-bold">{ask} new {ask === 1 ? 'name' : 'names'} in your sheet</span>
@@ -1007,8 +1107,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const total = `${n} ${n === 1 ? 'place' : 'places'}`
     if (mode === 'sample') return 'Showing sample places.'
     if (mode === 'file') {
-      return `${total}, from your list file.${snap.waiting ? ` ${snap.waiting} ${snap.waiting === 1 ? 'change' : 'changes'} on this phone will go to your sheet once it is connected.` : ' Connect your sheet to keep both in step.'}`
+      return `${total}, kept on this phone.${snap.waiting ? ` ${snap.waiting} ${snap.waiting === 1 ? 'change' : 'changes'} on this phone will go to your sheet once it is connected.` : ' Connect your sheet to keep both in step.'}`
     }
+    if (guestOf !== null) return `${guestOf || 'A friend'}’s list. ${total}${snap.readAt ? `, read ${ago(snap.readAt)}` : ''}.`
     return snap.readAt ? `${total}, read from your sheet ${ago(snap.readAt)}.` : `${total}, from a saved copy.`
   }
 }
