@@ -77,6 +77,22 @@ export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
   }
 }
 
+/** Minutes from every place to every other, for working out an order. A road that is not known is guessed from the distance. */
+export async function fetchTable(points: Point[]): Promise<number[][]> {
+  const guess = points.map((a) => points.map((b) => (a === b ? 0 : guessMinutes(distance(a, b)))))
+  try {
+    const res = await fetch(`${BASE}/table/v1/driving/${points.map((p, i) => (i ? exact(p) : at(p))).join(';')}?annotations=duration`, { signal: AbortSignal.timeout(12_000) })
+    if (!res.ok) return guess
+    const { durations } = (await res.json()) as { durations?: (number | null)[][] }
+    return guess.map((row, i) => row.map((g, j) => {
+      const s = durations?.[i]?.[j]
+      return i !== j && typeof s === 'number' ? s / 60 : g
+    }))
+  } catch {
+    return guess
+  }
+}
+
 export async function fetchRoute(from: Point, to: Point): Promise<Route | null> {
   const k = key(from, to)
   const known = routes.get(k)

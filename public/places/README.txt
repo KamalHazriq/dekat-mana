@@ -10,3 +10,9 @@ Inc.), AllThePlaces (CC0-1.0).
 First line: town names. Every other line, separated by tabs: name, latitude
 (2.6 + n/100000), longitude (101.2 + n/100000), kind (f food, c cafe,
 a activity), Facebook page, town, street. Numbers are in base 36.
+
+hours.txt: opening hours of places around Kuala Lumpur, from OpenStreetMap,
+taken 27 December 2026 with scripts/hours.mjs. Copyright OpenStreetMap
+contributors, under the Open Database Licence (https://opendatacommons.org/licenses/odbl/).
+Every line, separated by tabs: name, latitude and longitude as above, the hours
+in OpenStreetMap's own form, and m for a mall.

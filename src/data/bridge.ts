@@ -1,5 +1,5 @@
 import type { Cell } from '../lib/places'
-import { BackendError, type Backend, type Candidate, type Op, type Reading, type TikTokInfo } from './backend'
+import { BackendError, type Backend, type Candidate, type HoursReply, type Op, type People, type Reading, type TikTokInfo } from './backend'
 import { searchDirectory, withArea } from './directory'
 import type { Reply } from './finds'
 import { searchOpenStreetMap } from './osm'
@@ -7,6 +7,8 @@ import { searchOpenStreetMap } from './osm'
 export interface Connection {
   url: string
   key: string
+  /** Set in a link given to a friend: whose list it is. */
+  owner?: string
 }
 
 /** Reads the code from the sheet's Dekat menu. Only a Google Apps Script address is accepted. */
@@ -14,18 +16,18 @@ export function readConnectCode(text: string): Connection | null {
   const m = text.trim().match(/dekat:([A-Za-z0-9_-]+)/)
   if (!m) return null
   try {
-    const { u, k } = JSON.parse(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))
+    const { u, k, o } = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))))
     const ok =
       typeof u === 'string' && typeof k === 'string' &&
       /^https:\/\/script\.google\.com\/(?:[\w.-]+\/)*macros\/(?:[\w.-]+\/)*s\/[\w-]+\/exec$/.test(u) && k.length >= 32
-    return ok ? { url: u, key: k } : null
+    return ok ? { url: u, key: k, ...(typeof o === 'string' ? { owner: o.slice(0, 30) } : {}) } : null
   } catch {
     return null
   }
 }
 
-export function writeConnectCode({ url, key }: Connection): string {
-  return `dekat:${btoa(JSON.stringify({ u: url, k: key })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+export function writeConnectCode({ url, key, owner }: Connection): string {
+  return `dekat:${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({ u: url, k: key, ...(owner === undefined ? {} : { o: owner }) })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
 }
 
 /** What follows # never leaves the browser, so the code reaches no server on its way to another phone. */
@@ -37,6 +39,12 @@ export function takeConnectLink(): Connection | null {
   const c = readConnectCode(decodeURIComponent(location.hash.slice(9)))
   history.replaceState(null, '', location.pathname + location.search)
   return c
+}
+
+/** For an action the script in the sheet does not have yet. */
+const oldScript = (e: unknown): never => {
+  if (e instanceof BackendError && e.message === 'Unknown action.') throw new BackendError(e.code, 'The script in your sheet has to be updated first.', false)
+  throw e
 }
 
 export function bridge({ url, key }: Connection): Backend {
@@ -103,5 +111,11 @@ export function bridge({ url, key }: Connection): Backend {
     tiktok: (link) => call<TikTokInfo>('tiktok', { url: link }),
     expandMapsLink: async (link) => (await call<{ url: string }>('mapslink', { url: link })).url,
     trending: (topic, area, how) => call<Reply>('trending', { topic, area, ...how }, 150_000),
+    people: () => call<People>('people').catch(oldScript),
+    invite: (name, me) => call<{ name: string; me: string; key: string }>('invite', { name, me }).catch(oldScript),
+    uninvite: (name) => call<void>('uninvite', { name }),
+    async hours(place) {
+      return call<HoursReply>('hours', place, 90_000).catch(oldScript)
+    },
   }
 }

@@ -6,11 +6,14 @@ import { loadDirectory, searchDirectory, searchWithArea } from '../data/director
 import { readMapsLink } from '../data/fromMaps'
 import { coverBlob, coverOf, rememberVideo } from '../data/pictures'
 import { cuisineIn, findTikTokLink, guessCategory } from '../lib/caption'
+import { FOODS } from '../lib/foods'
+import { keptHours, tidyHours, typedHours } from '../lib/hours'
 import { load, save as keep } from '../lib/device'
 import { distance, formatDistance, type Point } from '../lib/geo'
 import { DOT, sortOf, TYPES } from '../lib/kinds'
 import { findMapsLink } from '../lib/maps'
 import { fold, findDuplicate, newId, type Category, type Place } from '../lib/places'
+import { HoursField } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
 import { Button, Choice, Field, field, Sheet } from './ui'
 
@@ -21,6 +24,7 @@ interface Draft {
   what: string
   price: string
   notes: string
+  hours: string
   link: string
   caption: string
   spot: Candidate | null
@@ -55,7 +59,7 @@ export function AddSheet({
   const nameRef = useRef<HTMLInputElement>(null)
   const [draft] = useState<Draft>(() => {
     const old = start ? null : load<Partial<Draft> | null>('draft', null)
-    return { name: '', hint: '', category: startAs, what: '', price: '', notes: '', link: '', caption: '', spot: null, ...old }
+    return { name: '', hint: '', category: startAs, what: '', price: '', notes: '', hours: '', link: '', caption: '', spot: null, ...old }
   })
   const [d, setD] = useState(draft)
   const set = (part: Partial<Draft>) => setD((old) => ({ ...old, ...part }))
@@ -124,7 +128,7 @@ export function AddSheet({
   }
 
   function fillIn(got: Awaited<ReturnType<typeof fillFromTikTok>>, caption: string, more: Partial<Draft> = {}) {
-    set({ name: got.name, hint: got.hint, spot: got.spot, what: got.cuisine, price: got.price, notes: got.notes, caption, ...(got.category ? { category: got.category } : {}), ...more })
+    set({ name: got.name, hint: got.hint, spot: got.spot, what: got.cuisine, price: got.price, notes: got.notes, hours: typedHours(got.hours), caption, ...(got.category ? { category: got.category } : {}), ...more })
     setOthers(got.others)
     setMessage(
       !got.name ? (got.others.length ? 'The post does not say the name plainly. Is it one of these?' : 'The post does not say which place it is. Type the name.')
@@ -210,7 +214,7 @@ export function AddSheet({
     const { spot } = d
     const row: NewRow = {
       id: newId(d.category), name: d.name.trim().slice(0, 200), category: d.category, notes: d.notes.trim(), source_link: d.link, visited: false,
-      price_raw: d.price.trim(), ...(isFood(d.category) ? { cuisine: d.what.trim() } : { primary_type: d.what.trim() }),
+      price_raw: d.price.trim(), ...(tidyHours(d.hours) ? { hours: tidyHours(d.hours) } : {}), ...(isFood(d.category) ? { cuisine: d.what.trim() } : { primary_type: d.what.trim() }),
       ...(spot
         ? {
             lat: spot.lat, lng: spot.lng, address: spot.address, area: spot.area, city: spot.city,
@@ -312,7 +316,7 @@ export function AddSheet({
             <>
               <Field label="Type"><Choice label="Type" value={d.category} options={TYPES} onChange={(category) => set({ category })} /></Field>
               <LocationFinder backend={backend} suggested={[d.name.trim(), d.hint].filter(Boolean).join(', ')} here={here} near={near} chosen={d.spot} onChoose={choose} />
-              <Details id={id} category={d.category} what={d.what} price={d.price} notes={d.notes} onChange={set} />
+              <Details id={id} category={d.category} what={d.what} price={d.price} notes={d.notes} hours={d.hours} onChange={set} />
             </>
           )}
         </div>
@@ -321,24 +325,27 @@ export function AddSheet({
   )
 }
 
-function Details({ id, category, what, price, notes, onChange }: {
+function Details({ id, category, what, price, notes, hours, onChange }: {
   id: string
   category: Category
   what: string
   price: string
   notes: string
-  onChange: (part: { what?: string; price?: string; notes?: string }) => void
+  hours: string
+  onChange: (part: { what?: string; price?: string; notes?: string; hours?: string }) => void
 }) {
   return (
     <>
       <div className="grid grid-cols-[3fr_2fr] gap-3">
         <Field label={isFood(category) ? 'Kind of food' : 'What it is'} htmlFor={`${id}-what`}>
-          <input id={`${id}-what`} className={field} value={what} maxLength={60} autoCapitalize="sentences" onChange={(e) => onChange({ what: e.target.value })} />
+          <input id={`${id}-what`} className={field} value={what} maxLength={60} autoCapitalize="sentences" list={isFood(category) ? `${id}-kinds` : undefined} onChange={(e) => onChange({ what: e.target.value })} />
+          <datalist id={`${id}-kinds`}>{FOODS.map((f) => <option key={f.value} value={f.label} />)}</datalist>
         </Field>
         <Field label="Price" htmlFor={`${id}-price`}>
           <input id={`${id}-price`} className={field} value={price} maxLength={60} placeholder="RM" onChange={(e) => onChange({ price: e.target.value })} />
         </Field>
       </div>
+      <HoursField value={hours} onChange={(v) => onChange({ hours: v })} />
       <Field label="Notes" htmlFor={`${id}-notes`}>
         <textarea id={`${id}-notes`} rows={3} maxLength={900} className={`${field} block resize-none py-2.5`} value={notes} onChange={(e) => onChange({ notes: e.target.value })} />
       </Field>
@@ -354,16 +361,17 @@ export function EditSheet({ place, onSave, onRemove, onClose }: {
   onClose: () => void
 }) {
   const id = useId()
-  const first = { name: place.name, category: place.category, what: isFood(place.category) ? place.cuisine : place.type, price: place.price, notes: place.notes, link: place.link, area: place.area }
+  const first = { name: place.name, category: place.category, what: isFood(place.category) ? place.cuisine : place.type, price: place.price, notes: place.notes, hours: typedHours(place.hours), link: place.link, area: place.area }
   const [d, setD] = useState(first)
   const [sure, setSure] = useState(false)
   const set = (part: Partial<typeof first>) => setD((old) => ({ ...old, ...part }))
+  const badHours = d.hours.trim() !== '' && !tidyHours(d.hours)
   const badLink = d.link.trim() !== '' && !/^https:\/\/\S+$/i.test(d.link.trim())
 
   function save() {
     const change: Patch = {}
     const undo: Patch = {}
-    const put = (k: 'name' | 'price_raw' | 'notes' | 'source_link' | 'area' | 'cuisine' | 'primary_type', now: string, was: string) => {
+    const put = (k: 'name' | 'price_raw' | 'notes' | 'source_link' | 'area' | 'cuisine' | 'primary_type' | 'hours', now: string, was: string) => {
       if (now.trim() === was) return
       change[k] = now.trim()
       undo[k] = was
@@ -373,6 +381,7 @@ export function EditSheet({ place, onSave, onRemove, onClose }: {
     put('notes', d.notes, place.notes)
     put('source_link', d.link, place.link)
     put('area', d.area, place.area)
+    put('hours', keptHours(d.hours, place.hours), place.hours)
     put(isFood(d.category) ? 'cuisine' : 'primary_type', d.what, isFood(d.category) ? place.cuisine : place.type)
     if (d.category !== place.category) {
       change.category = d.category
@@ -383,7 +392,7 @@ export function EditSheet({ place, onSave, onRemove, onClose }: {
   }
 
   return (
-    <Sheet title="Edit" onClose={onClose} footer={<Button look="main" onClick={save} disabled={!d.name.trim() || badLink} className="w-full text-[1.1875rem]">Save changes</Button>}>
+    <Sheet title="Edit" onClose={onClose} footer={<Button look="main" onClick={save} disabled={!d.name.trim() || badLink || badHours} className="w-full text-[1.1875rem]">Save changes</Button>}>
       <div className="space-y-5">
         <Field label="Name" htmlFor={`${id}-name`}>
           <input id={`${id}-name`} className={field} value={d.name} maxLength={200} onChange={(e) => set({ name: e.target.value })} autoComplete="off" />
@@ -392,7 +401,7 @@ export function EditSheet({ place, onSave, onRemove, onClose }: {
         <Field label="Area" htmlFor={`${id}-area`}>
           <input id={`${id}-area`} className={field} value={d.area} maxLength={120} onChange={(e) => set({ area: e.target.value })} autoComplete="off" />
         </Field>
-        <Details id={id} category={d.category} what={d.what} price={d.price} notes={d.notes} onChange={set} />
+        <Details id={id} category={d.category} what={d.what} price={d.price} notes={d.notes} hours={d.hours} onChange={set} />
         <Field label="Link" htmlFor={`${id}-link`} hint={badLink && <p role="alert" className="mt-1.5 text-warn">A link starts with https://</p>}>
           <input id={`${id}-link`} type="url" className={field} value={d.link} placeholder="https://" aria-invalid={badLink} autoCapitalize="none" autoCorrect="off" onChange={(e) => set({ link: e.target.value })} />
         </Field>

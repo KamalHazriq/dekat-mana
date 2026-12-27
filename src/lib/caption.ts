@@ -1,3 +1,4 @@
+import { tidyHours } from './hours'
 /**
  * Finds the place in a TikTok caption.
  *
@@ -114,6 +115,12 @@ export function usefulLines(caption: string): string {
     .filter((l) => l.length < 140 && (TIME.test(l) || /\bRM\s?\d/i.test(l)))
     .slice(0, 5)
     .join('\n')
+}
+
+/** Opening hours in a post, from the lines that give times or a day off. */
+export function hoursSaid(text: string): string {
+  const lines = text.split('\n').filter((l) => l.length < 160 && (/\d\s*(?:am|pm|pagi|petang|ptg|malam|mlm)?\s*(?:-|–|—|to|until|hingga|sampai)\s*\d/i.test(l) || /\b(?:closed|tutup|24 ?(?:hours|jam))\b/i.test(l)))
+  return tidyHours(lines.join('\n'))
 }
 
 export function priceIn(text: string): string {

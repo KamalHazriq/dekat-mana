@@ -85,13 +85,16 @@ export function LinkButton({ href, children, look = 'plain', className = '', onC
 }
 
 /** One choice out of a few, drawn as words in a sentence. The phone's own menu does the choosing. */
-export function Pill<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+export function Pill<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; /** Set under a heading of its own. */ group?: string }[]; onChange: (v: T) => void }) {
+  const line = (o: { value: T; label: string }) => <option key={o.value} value={o.value}>{o.label}</option>
+  const groups = [...new Set(options.flatMap((o) => (o.group ? [o.group] : [])))]
   return (
     <span className="relative inline-flex min-h-12 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-ui bg-panel pr-3 pl-4 font-bold hover:bg-press has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me">
       <span className="truncate" aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
       <ChevronDown className="size-5 shrink-0 text-muted" strokeWidth={2.5} aria-hidden="true" />
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="absolute inset-0 size-full cursor-pointer appearance-none bg-bg text-ink opacity-0">
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {options.filter((o) => !o.group).map(line)}
+        {groups.map((g) => <optgroup key={g} label={g}>{options.filter((o) => o.group === g).map(line)}</optgroup>)}
       </select>
     </span>
   )

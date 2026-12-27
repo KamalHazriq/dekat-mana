@@ -22,6 +22,14 @@ export function directionsUrl(p: Place & Point): string {
   return `https://www.google.com/maps/dir/?${q}`
 }
 
+/** Google Maps with several stops on the way. A phone's browser takes three between here and the last one. */
+export function tripUrl(stops: (Place & Point)[]): string {
+  const at = (p: Point) => `${p.lat},${p.lng}`
+  const q = new URLSearchParams({ api: '1', travelmode: 'driving', destination: at(stops[stops.length - 1]) })
+  if (stops.length > 1) q.set('waypoints', stops.slice(0, -1).map(at).join('|'))
+  return `https://www.google.com/maps/dir/?${q}`
+}
+
 export function wazeUrl(p: Point): string {
   return `https://waze.com/ul?ll=${p.lat}%2C${p.lng}&navigate=yes`
 }

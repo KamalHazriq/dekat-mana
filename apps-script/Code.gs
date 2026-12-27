@@ -15,10 +15,18 @@ var TAB = 'places (1)';
 /** The only columns the app may change. */
 var EDITABLE = ['name', 'category', 'cuisine', 'price_raw', 'visited', 'visited_at', 'rating', 'lat', 'lng', 'address',
   'geo_confidence', 'google_name', 'place_id', 'google_rating', 'google_reviews', 'primary_type', 'area', 'city',
-  'notes', 'source_link', 'hidden', 'review', 'plan_at', 'earlier_visits'];
+  'notes', 'source_link', 'hidden', 'review', 'plan_at', 'earlier_visits', 'hours'];
 
 /** Columns the app adds to its table when they are first needed. */
-var ADDABLE = ['hidden', 'review', 'plan_at', 'earlier_visits'];
+var ADDABLE = ['hidden', 'review', 'plan_at', 'earlier_visits', 'hours', 'people'];
+
+/**
+ * What belongs to one person. For you these are the ordinary columns. For somebody you
+ * share the list with, they go under their name in the "people" column, so nobody's
+ * stars replace anybody else's.
+ */
+var PERSONAL = ['visited', 'visited_at', 'rating', 'review', 'earlier_visits'];
+var MOST_PEOPLE = 10;
 
 /**
  * The tabs you type into yourself. Columns are found by heading, so they can be
@@ -88,7 +96,9 @@ function connectPhone() {
 }
 
 function resetKey() {
-  PropertiesService.getScriptProperties().setProperty('KEY', newKey_());
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('KEY', newKey_());
+  props.deleteProperty('PEOPLE');
   connectPhone();
 }
 
@@ -105,15 +115,15 @@ function doGet() {
 function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
-    var key = PropertiesService.getScriptProperties().getProperty('KEY');
-    if (!key || typeof req.key !== 'string' || !same_(req.key, key)) {
+    var who = whose_(req.key);
+    if (who === null) {
       return reply_({ ok: false, error: 'bad_key', message: 'The connect code is wrong or out of date.' });
     }
     var run = ACTIONS[req.action];
     if (!run || !Object.prototype.hasOwnProperty.call(ACTIONS, req.action)) {
       return reply_({ ok: false, error: 'bad_request', message: 'Unknown action.' });
     }
-    return reply_({ ok: true, data: run(req) });
+    return reply_({ ok: true, data: run(req, who) });
   } catch (err) {
     return reply_({
       ok: false,
@@ -123,25 +133,42 @@ function doPost(e) {
   }
 }
 
+/** Whose key this is: '' for yours, a name for somebody you share with, or null for nobody's. */
+function whose_(key) {
+  var props = PropertiesService.getScriptProperties();
+  var mine = props.getProperty('KEY');
+  if (!mine || typeof key !== 'string') return null;
+  if (same_(key, mine)) return '';
+  var all = people_();
+  var found = null;
+  Object.keys(all).forEach(function (name) { if (same_(key, all[name].key)) found = name; });
+  return found;
+}
+
 var CHANGES = {
-  add: function (req) { return add_(req.row || {}, req.from); },
-  update: function (req) { return update_(req.ids || [], req.patch || {}); },
-  remove: function (req) { return remove_(String(req.id || '')); },
+  add: function (req, who) { return add_(req.row || {}, req.from, who); },
+  update: function (req, who) { return update_(req.ids || [], req.patch || {}, who); },
+  remove: function (req, who) { return remove_(String(req.id || ''), who); },
   link: function (req) { return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
 };
 
 var ACTIONS = {
-  list: function () { return sync_().rows; },
-  sync: function () { return sync_(); },
-  add: function (req) { return locked_(function () { return CHANGES.add(req); }); },
-  update: function (req) { return locked_(function () { return CHANGES.update(req); }); },
-  remove: function (req) { return locked_(function () { return CHANGES.remove(req); }); },
+  list: function (req, who) { return sync_(who).rows; },
+  sync: function (req, who) { return sync_(who); },
+  add: function (req, who) { return locked_(function () { return CHANGES.add(req, who); }); },
+  update: function (req, who) { return locked_(function () { return CHANGES.update(req, who); }); },
+  remove: function (req, who) { return locked_(function () { return CHANGES.remove(req, who); }); },
   link: function (req) { return locked_(function () { return CHANGES.link(req); }); },
-  many: function (req) { return locked_(function () { return many_([].concat(req.ops || [])); }); },
+  many: function (req, who) { return locked_(function () { return many_([].concat(req.ops || []), who); }); },
   lookup: function (req) { return lookup_(String(req.query || ''), req.near); },
   tiktok: function (req) { return tiktok_(String(req.url || '')); },
   mapslink: function (req) { return expandMaps_(String(req.url || '')); },
-  trending: function (req) { return trending_(req); },
+  // These are paid for with your own Claude key, so only your phones can start them.
+  trending: function (req, who) { return trending_(req, who); },
+  hours: function (req, who) { return who ? { state: 'off' } : hours_(req); },
+  people: function (req, who) { onlyMe_(who); return { me: owner_(), people: Object.keys(people_()) }; },
+  invite: function (req, who) { onlyMe_(who); return locked_(function () { return invite_(req.name, req.me); }); },
+  uninvite: function (req, who) { onlyMe_(who); return locked_(function () { return uninvite_(String(req.name || '')); }); },
 };
 
 function reply_(body) {
@@ -155,6 +182,80 @@ function same_(a, b) {
   return diff === 0;
 }
 
+function onlyMe_(who) {
+  if (who) fail_('not_allowed', 'Only the person whose sheet it is can do that.');
+}
+
+/** The people you share the list with, each with a key of their own, so one can be taken off without the others noticing. */
+function people_() {
+  try {
+    return JSON.parse(PropertiesService.getScriptProperties().getProperty('PEOPLE') || '{}');
+  } catch (err) {
+    return {};
+  }
+}
+
+function owner_() {
+  return PropertiesService.getScriptProperties().getProperty('OWNER') || '';
+}
+
+function personName_(text) {
+  var name = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .'\u2019-]{0,29}$/u.test(name)) fail_('bad_request', 'Write a name of up to 30 letters.');
+  return name;
+}
+
+/** Asking again for the same name gives the same key, so a lost link can be sent again. */
+function invite_(name, me) {
+  name = personName_(name);
+  var props = PropertiesService.getScriptProperties();
+  if (me) props.setProperty('OWNER', personName_(me));
+  if (plain_(name) === plain_(owner_())) fail_('bad_request', 'That is your own name. Write theirs.');
+  var all = people_();
+  var known = Object.keys(all).filter(function (n) { return plain_(n) === plain_(name); })[0];
+  if (!known) {
+    if (Object.keys(all).length >= MOST_PEOPLE) fail_('bad_request', 'A list can be shared with ' + MOST_PEOPLE + ' people.');
+    all[name] = { key: newKey_() };
+    props.setProperty('PEOPLE', JSON.stringify(all));
+    known = name;
+  }
+  return { name: known, me: owner_(), key: all[known].key };
+}
+
+/** Their phone stops working at once. What they wrote about places stays in the sheet. */
+function uninvite_(name) {
+  var all = people_();
+  if (Object.prototype.hasOwnProperty.call(all, name)) delete all[name];
+  PropertiesService.getScriptProperties().setProperty('PEOPLE', JSON.stringify(all));
+  return { people: Object.keys(all) };
+}
+
+/** Splits a change into what is shared and what is this person's own. */
+function split_(patch, who) {
+  var out = { shared: {}, own: null };
+  Object.keys(patch).forEach(function (name) {
+    if (who && PERSONAL.indexOf(name) >= 0) (out.own = out.own || {})[name] = typeof patch[name] === 'string' ? patch[name].slice(0, MAX_TEXT) : patch[name];
+    else out.shared[name] = patch[name];
+  });
+  return out;
+}
+
+/** Writes one person's visit and stars into the "people" cell of a row. */
+function writePerson_(s, row, who, own) {
+  addColumns_(s, { people: '' });
+  var cell = s.getRange(row, columns_(s).people);
+  var all = {};
+  try { all = JSON.parse(cell.getValue() || '{}') || {}; } catch (err) { /* written over by hand */ }
+  var mine = Object.prototype.hasOwnProperty.call(all, who) ? all[who] : {};
+  Object.keys(own).forEach(function (k) {
+    if (own[k] === '' || own[k] === false || own[k] === null) delete mine[k];
+    else mine[k] = own[k];
+  });
+  if (Object.keys(mine).length) all[who] = mine;
+  else delete all[who];
+  cell.setValue(Object.keys(all).length ? JSON.stringify(all) : '');
+}
+
 function fail_(code, message) {
   var err = new Error(message);
   err.code = code;
@@ -165,14 +266,14 @@ function fail_(code, message) {
  * Several changes in one go. Answers with a word for each one it got to: empty when it
  * worked, or why not. It stops after a while, and the phone sends the rest again.
  */
-function many_(ops) {
+function many_(ops, who) {
   var said = [];
   var start = Date.now();
   for (var i = 0; i < ops.length && i < 40 && (!i || Date.now() - start < 12000); i++) {
     try {
       var op = ops[i] || {};
       if (!Object.prototype.hasOwnProperty.call(CHANGES, op.action)) fail_('bad_request', 'Unknown action.');
-      CHANGES[op.action](op);
+      CHANGES[op.action](op, who);
       said.push('');
     } catch (err) {
       if (!err || err.code !== 'bad_request') {
@@ -264,16 +365,24 @@ function addColumns_(s, row) {
   });
 }
 
-function add_(row, from) {
+function add_(row, from, who) {
   var id = String(row.id || '');
   if (!/^[a-z]{2}-[0-9a-f]{8}$/.test(id) || !String(row.name || '').trim()) {
     fail_('bad_request', 'A new place needs an id and a name.');
   }
+  delete row.people;
+  var parts = split_(row, who);
+  row = parts.shared;
   var s = sheet_();
   addColumns_(s, row);
   var cols = columns_(s);
   // The phone resends when a reply is lost. The same id again means it already worked.
-  if (rowsById_(s, cols.id)[id]) return { id: id, already: true };
+  var there = rowsById_(s, cols.id)[id];
+  if (there) {
+    // Or that a place which was only hidden is wanted back.
+    if (cols.hidden && String(s.getRange(there, cols.hidden).getValue()).toLowerCase() === 'true') s.getRange(there, cols.hidden).setValue('');
+    return { id: id, already: true };
+  }
   // Two phones can find the same new name in your tab. The first one adds it.
   if (from) {
     var known = learned_(String(from.tab))[String(from.key)];
@@ -288,23 +397,29 @@ function add_(row, from) {
   Object.keys(cols).forEach(function (name) {
     if (Object.prototype.hasOwnProperty.call(row, name)) cells[cols[name] - 1] = safe_(row[name]);
   });
-  s.getRange(s.getLastRow() + 1, 1, 1, cells.length).setValues([cells]);
+  var at = s.getLastRow() + 1;
+  s.getRange(at, 1, 1, cells.length).setValues([cells]);
+  if (parts.own && (parts.own.visited || parts.own.rating)) writePerson_(s, at, who, parts.own);
   if (from) learn_(String(from.tab), [from.key], id);
   // Your own tab is a copy for you. If it cannot be written, the place is still saved.
   else quietly_(function () { writeOwn_(row); });
   return { id: id };
 }
 
-function update_(ids, patch) {
+function update_(ids, patch, who) {
   Object.keys(patch).forEach(function (name) {
     if (EDITABLE.indexOf(name) < 0) fail_('bad_request', 'The app may not change "' + name + '".');
   });
   var s = sheet_();
+  var parts = split_(patch, who);
+  patch = parts.shared;
   addColumns_(s, patch);
   var cols = columns_(s);
   var rows = rowsById_(s, cols.id);
   var found = ids.map(function (id) { return rows[String(id)]; }).filter(Boolean);
   if (!found.length) fail_('not_found', 'That place is no longer in the sheet.');
+  if (parts.own) writePerson_(s, found[0], who, parts.own);
+  if (!Object.keys(patch).length) return { updated: found.length };
   // Which of your own rows these are has to be known before a name changes.
   var own = quietly_(function () { return ownRowsOf_(ids); }) || [];
   Object.keys(patch).forEach(function (name) {
@@ -316,13 +431,19 @@ function update_(ids, patch) {
 }
 
 /** Takes back a place added in the app. Your own rows are never deleted: the app hides those instead. */
-function remove_(id) {
+function remove_(id, who) {
   var s = sheet_();
   var cols = columns_(s);
   var r = rowsById_(s, cols.id)[id];
   if (!r) return { removed: 0 };
   if (!cols.source_tabs || String(s.getRange(r, cols.source_tabs).getValue()) !== 'App') {
     fail_('not_allowed', 'Only places added from the app can be removed here.');
+  }
+  // A row with somebody else's stars on it is hidden, not deleted, and so is one that somebody else takes off.
+  if (who || (cols.people && String(s.getRange(r, cols.people).getValue()))) {
+    addColumns_(s, { hidden: true });
+    s.getRange(r, columns_(s).hidden).setValue(true);
+    return { removed: 1 };
   }
   quietly_(function () { ownRowsOf_([id]).forEach(clearOwn_); });
   s.deleteRow(r);
@@ -445,7 +566,7 @@ function placesOf_(rows) {
 }
 
 /** The app's table with your own tabs laid over it, and the names in your tabs it does not have yet. */
-function sync_() {
+function sync_(who) {
   var rows = readAll_();
   // Shown to the phone even before the table has this column of its own.
   if (rows[0].map(function (h) { return String(h).trim().toLowerCase(); }).indexOf('plan_at') < 0) {
@@ -484,7 +605,8 @@ function sync_() {
     });
   });
   if (at('visited') >= 0) Object.keys(done).forEach(function (id) { byId[id][at('visited')] = done[id]; });
-  return { rows: rows, fresh: fresh.slice(0, 400), tabs: tabs };
+  // New names in your own tabs are for you to look at.
+  return who ? { rows: rows, fresh: [], tabs: {}, who: who, owner: owner_() } : { rows: rows, fresh: fresh.slice(0, 400), tabs: tabs, who: '', owner: owner_() };
 }
 
 /** Which of your own rows stand for these places. */
@@ -743,6 +865,8 @@ var CLAUDE = 'https://api.anthropic.com/v1/';
 var MODEL = 'claude-haiku-5-5';
 /** Each look is five searches at a cent each, so this limits what a day can cost. */
 var LOOKS_A_DAY = 20;
+/** Opening hours are one or two searches each. */
+var HOURS_A_DAY = 60;
 
 var TOPICS = {
   food: 'restaurants, stalls and other places to eat a meal (not cafes)',
@@ -783,12 +907,12 @@ function claudeHeaders_(key) {
  * waits. So the answer is also kept here for six hours, and the phone can ask for it
  * again with `peek`, which never starts a new look.
  */
-function trending_(req) {
+function trending_(req, who) {
   var topic = String(req.topic || '');
   var area = String(req.area || '').replace(/[^\p{L}\p{N} ,.'()\/-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
   if (!Object.prototype.hasOwnProperty.call(TOPICS, topic) || !area) fail_('bad_request', 'Unknown topic or area.');
   var key = PropertiesService.getUserProperties().getProperty('CLAUDE_KEY');
-  if (!key) return { state: 'off' };
+  if (!key || (who && !req.peek)) return { state: 'off' };
   var cache = CacheService.getScriptCache();
   var id = topic + ':' + plain_(area);
   if (cache.get('BUSY:' + id)) return { state: 'busy' };
@@ -799,7 +923,7 @@ function trending_(req) {
     if (why) fail_('no_trends', why);
     return { state: 'none' };
   }
-  countLook_();
+  countLook_('LOOKS', LOOKS_A_DAY);
   cache.removeAll(['DONE:' + id, 'WHY:' + id]);
   cache.put('BUSY:' + id, '1', 330);
   try {
@@ -815,13 +939,58 @@ function trending_(req) {
   }
 }
 
-function countLook_() {
+function countLook_(name, most) {
   var props = PropertiesService.getScriptProperties();
   var today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
-  var was = String(props.getProperty('LOOKS') || '').split(' ');
+  var was = String(props.getProperty(name) || '').split(' ');
   var n = was[0] === today ? Number(was[1]) || 0 : 0;
-  if (n >= LOOKS_A_DAY) fail_('no_trends', 'That was ' + LOOKS_A_DAY + ' looks today, which is the most in a day. It works again tomorrow.');
-  props.setProperty('LOOKS', today + ' ' + (n + 1));
+  if (n >= most) fail_('no_trends', 'That was ' + most + ' looks today, which is the most in a day. It works again tomorrow.');
+  props.setProperty(name, today + ' ' + (n + 1));
+}
+
+/**
+ * When one place is open, from the web. Only its name and area are sent. The answer is
+ * shown to you before it is saved, with the page it came from.
+ */
+function hours_(req) {
+  var tidy = function (v, max) { return String(v || '').replace(/\s+/g, ' ').trim().slice(0, max); };
+  var name = tidy(req.name, 120);
+  var area = tidy(req.area, 120);
+  if (!name) fail_('bad_request', 'Which place?');
+  var key = PropertiesService.getUserProperties().getProperty('CLAUDE_KEY');
+  if (!key) return { state: 'off' };
+  countLook_('HOURS', HOURS_A_DAY);
+  var text = { type: 'string' };
+  var job = { searches: 0, said: '', tries: 0, open: true, why: '', body: {
+    model: MODEL,
+    max_tokens: 6000,
+    output_config: {
+      effort: 'low',
+      format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false, required: ['hours', 'source'], properties: { hours: text, source: text } } },
+    },
+    tools: [{
+      type: 'web_search_20260318', name: 'web_search', max_uses: 2, allowed_callers: ['direct'],
+      user_location: { type: 'approximate', country: 'MY', timezone: 'Asia/Kuala_Lumpur' },
+    }],
+    messages: [{
+      role: 'user',
+      content: 'Search the web for the opening hours of "' + name + '"' + (area ? ' in ' + area : '') + ', Malaysia. Use this branch only, not another one.\n\n' +
+        '- hours: in OpenStreetMap form, such as "Mo-Fr 10:00-22:00; Sa,Su 09:00-23:00; Tu off". A plain "10:00-22:00" means every day\n' +
+        '- source: the full address of the search result that says so\n' +
+        'If no page gives them, or the pages disagree and none is clearly newer, leave both as empty strings. Do not guess.',
+    }],
+  } };
+  var seen = {};
+  for (var turn = 0; turn < 5 && job.open; turn++) {
+    if (job.tries) Utilities.sleep(3000 * turn);
+    claude_([job], key).forEach(function (res) { hear_(job, res, seen); });
+  }
+  if (job.why) fail_('no_trends', job.why);
+  var said = {};
+  try { said = JSON.parse(job.said); } catch (err) { /* cut short */ }
+  var from = seen[bareUrl_(String(said.source || ''))];
+  // Without a page the search really returned, it is a guess.
+  return from && said.hours ? { state: 'done', hours: tidy(said.hours, 200), source: from.url } : { state: 'none' };
 }
 
 /** Two shorter searches at the same time: quicker than one long one, and if one fails the other still counts. */

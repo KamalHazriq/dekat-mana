@@ -1,6 +1,9 @@
 import { Navigation, RotateCcw } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { Hours } from '../hooks/useHours'
 import { load, save } from '../lib/device'
+import { foodOf, foodsIn } from '../lib/foods'
+import { signOf } from '../lib/hours'
 import { directionsUrl, wazeUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
 import { appeal, because, hourly, liking, shuffled } from '../lib/pick'
@@ -31,7 +34,7 @@ const KINDS = [
   { value: 'activity', label: 'An activity' },
   { value: 'date', label: 'A date' },
 ]
-const isKind = (p: Place, kind: string) => kind === 'all' || p.category === kind || (kind === 'date' && p.category === 'travel')
+const isKind = (p: Place, kind: string) => kind.startsWith('is:') ? foodOf(p) === kind.slice(3) : kind === 'all' || p.category === kind || (kind === 'date' && p.category === 'travel')
 const TITLE: Record<string, string> = { food: 'Where to eat?', cafe: 'Which cafe?', activity: 'What to do?', date: 'Where for a date?' }
 
 /** "Not today" is remembered until midnight, so closing and opening again does not start over. */
@@ -52,10 +55,15 @@ export function DecideSheet({ options: every, rated, kind: asked, onAhead, onOpe
   onClose: () => void
 }) {
   // The pile is dealt once: driving times that arrive later must not reshuffle it under a finger.
+  const clock = useContext(Hours)
   const [pile] = useState(() => {
     const hour = new Date().getHours()
+    const shut = (o: Option) => (signOf(clock.of(o.place), o.minutes)?.state === 'closed' ? 1 : 0)
     return shuffled(every, (o) => appeal(o.minutes, o.place.googleRating, o.place.googleReviews) * hourly(o.place.category, hour) * liking(o.place, rated))
+      // Closed ones come last, and say so.
+      .sort((a, b) => shut(a) - shut(b))
   })
+  const foods = useMemo(() => foodsIn(every.map((o) => o.place)), [every])
   const [kind, setKind] = useState(asked)
   const options = every.filter((o) => isKind(o.place, kind))
   const fresh = useMemo(() => new Map(every.map((o) => [o.place.ids[0], o])), [every])
@@ -108,10 +116,10 @@ export function DecideSheet({ options: every, rated, kind: asked, onAhead, onOpe
     )
   }
   return (
-    <Sheet tall title={TITLE[kind] ?? 'Where to?'} onClose={onClose}>
+    <Sheet tall title={TITLE[kind === 'is:coffee' ? 'cafe' : kind.startsWith('is:') ? 'food' : kind] ?? 'Where to?'} onClose={onClose}>
       <div className="flex flex-col">
         <div className="flex gap-2">
-          <Pill label="What for" value={kind} options={KINDS.filter((k) => k.value === kind || every.some((o) => isKind(o.place, k.value)))} onChange={setKind} />
+          <Pill label="What for" value={kind} options={[...KINDS.filter((k) => k.value === kind || every.some((o) => isKind(o.place, k.value))), ...foods.map((f) => ({ value: `is:${f.value}`, label: f.label, group: 'Kind of food' }))]} onChange={setKind} />
           <Pill label="How far" value={reach} options={REACH} onChange={(r) => { shown.current = ''; setReach(r); save('reach', r) }} />
         </div>
         <div className="mt-4 flex min-h-0 flex-1 flex-col">

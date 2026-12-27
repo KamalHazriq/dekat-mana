@@ -1,20 +1,23 @@
-import { CalendarDays, Camera, Check, ExternalLink, MapPin, Navigation, Pencil, Play, Send, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { CalendarDays, Camera, Check, Clock, ExternalLink, MapPin, Navigation, Pencil, Play, Send, Trash2, X } from 'lucide-react'
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Backend, Candidate, Patch } from '../data/backend'
 import { googleKey, loadGoogle, refused } from '../data/google'
 import { dropPicture, ownPhoto } from '../data/pictures'
 import type { Drive } from '../data/routes'
+import { Hours, useSign } from '../hooks/useHours'
 import { bearing, compassWord, distance, formatDistance, type Point } from '../lib/geo'
 import { load } from '../lib/device'
+import { sayWeek } from '../lib/hours'
 import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { describe, hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
 import { startTrip } from '../lib/trips'
 import { dayKey, sayDay, sayEarlier } from '../lib/visits'
+import { HoursSheet } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
 import { useSeen } from './Picture'
-import { priceOf, Rating, walks, Words } from './PlaceCard'
+import { minutesAway, priceOf, Rating, walks, Words } from './PlaceCard'
 import { OwnStars } from './BeenRow'
 import { EditSheet } from './PlaceForm'
 import { Button, heading, LinkButton, RoundButton } from './ui'
@@ -50,6 +53,9 @@ export function PlacePanel({
   const id = place.ids[0]
   const rough = Boolean(areaName)
   const price = metres === null ? null : priceOf({ metres, rough, drive })
+  const [timing, setTiming] = useState(false)
+  const hours = useContext(Hours).of(place)
+  const door = useSign(place, metres === null ? 0 : minutesAway({ metres, rough, drive }))
 
   function relocate(c: Candidate | null) {
     if (!c) return
@@ -117,6 +123,7 @@ export function PlacePanel({
                 <span className={`size-2.5 shrink-0 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
                 <span><Words of={describe(place)} /></span>
               </p>
+              {door && <p className={`mt-1 leading-snug font-bold ${door.state === 'closed' ? 'text-warn' : ''}`}>{door.text}</p>}
             </div>
             {!photo && closeButton}
           </div>
@@ -158,7 +165,7 @@ export function PlacePanel({
       <div className="px-5">
         {!located && !fixing && (
           <div className="mt-4">
-            <p className="text-muted">Saved without a location, so it is not on the map.</p>
+            <p className="text-muted">{place.anywhere ? 'You can do this in many places, so it is not on the map.' : 'Saved without a location, so it is not on the map.'}</p>
             <div className="mt-3 flex gap-2.5">
               <Button look="main" className="flex-1" onClick={() => setFixing(true)}>Set the location</Button>
               <LinkButton href={mapsSearchUrl([place.name, where].filter(Boolean).join(' '))} className="flex-1">Search Google Maps</LinkButton>
@@ -218,6 +225,12 @@ export function PlacePanel({
           {place.link && !/tiktok\.com/.test(place.link) && (
             <Line icon={<ExternalLink className="size-5" />} href={place.link}>{hostOf(place.link)}</Line>
           )}
+          {(located || hours) && (
+            <Line icon={<Clock className="size-5" />} onClick={() => setTiming(true)}>
+              {hours ? sayWeek(hours) || hours : 'Add opening hours'}
+              {hours && <span className="block text-[0.9375rem] text-muted">{place.hours ? 'Change the hours' : 'From OpenStreetMap. Tap if they are wrong'}</span>}
+            </Line>
+          )}
           {located && <Line icon={<ExternalLink className="size-5" />} href={mapsUrl(place)}>Photos, hours and reviews on Google Maps</Line>}
           {located && !fixing && (
             <Line icon={<MapPin className="size-5" />} onClick={() => setFixing(true)}>
@@ -230,6 +243,7 @@ export function PlacePanel({
           <Line icon={<Pencil className="size-5" />} onClick={() => setEditing(true)}>Edit or remove</Line>
         </ul>
       </div>
+      {timing && <HoursSheet place={place} backend={backend} onSave={(change, undo) => onPatch(change, 'Hours saved', undo)} onClose={() => setTiming(false)} />}
       {editing && (
         <EditSheet
           place={place}

@@ -1,9 +1,19 @@
+import { foodLabel, foodOf } from './foods'
 import { distance, isPoint, type Point } from './geo'
 import { cleanDay, readDays } from './visits'
 
 export type Category = 'food' | 'cafe' | 'activity' | 'date' | 'travel'
 export type Confidence = 'high' | 'medium' | 'low' | 'none'
 export type Kind = 'food' | 'activity'
+
+/** How it was for somebody else who uses the same list. */
+export interface Visitor {
+  name: string
+  visited: boolean
+  visitedAt: string
+  stars: number
+  review: string
+}
 
 export interface Place {
   /** First id is the row shown. The rest are rows for the same shop, saved twice under different spellings. */
@@ -36,6 +46,11 @@ export interface Place {
   planAt: string
   link: string
   notes: string
+  /** Opening hours as they stand in the sheet, or ''. */
+  hours: string
+  /** An idea that can be done in many places, said by hand, so it is not asked about again. */
+  anywhere: boolean
+  others: Visitor[]
   addedInApp: boolean
   /** A public picture of the place, only in the sample list. */
   picture: string
@@ -114,8 +129,31 @@ function money(s: string): string {
   return /^\d+(\s*-\s*\d+)?$/.test(t) ? `RM${t}` : t
 }
 
+/** What belongs to one person: their visits, their stars and their words. Everything else is shared. */
+export const PERSONAL = ['visited', 'visited_at', 'rating', 'review', 'earlier_visits'] as const
+type Own = Partial<Record<(typeof PERSONAL)[number], Cell>>
+
+/** The column that keeps what other people on the list thought: {"Aina":{"visited":true,"rating":4}}. */
+export function readPeople(cell: Cell): Record<string, Own> {
+  try {
+    const all: unknown = JSON.parse(str(cell) || '{}')
+    return all && typeof all === 'object' && !Array.isArray(all) ? (all as Record<string, Own>) : {}
+  } catch {
+    return {}
+  }
+}
+
+const isTrue = (v: Cell) => str(v).toLowerCase() === 'true'
+const starsOf = (v: Cell) => Math.max(0, Math.min(5, Math.round(num(v) ?? 0)))
+
+/** Whose list this is on this phone. The sheet's owner has the ordinary columns; `who` names anyone else. */
+export interface Reader {
+  who?: string
+  owner?: string
+}
+
 /** Turns the sheet's rows into places. Columns are found by heading, so they can be moved or added to. */
-export function parseSheet(values: Cell[][]): Place[] {
+export function parseSheet(values: Cell[][], { who = '', owner = '' }: Reader = {}): Place[] {
   if (values.length === 0) return []
   const head = values[0].map((h) => str(h).toLowerCase())
   if (!head.includes('id') || !head.includes('name')) {
@@ -139,6 +177,13 @@ export function parseSheet(values: Cell[][]): Place[] {
     const confidence = str(get('geo_confidence')).toLowerCase()
     const cuisine = str(get('cuisine'))
     const link = str(get('source_link'))
+    const people = readPeople(get('people'))
+    const inColumns: Own = Object.fromEntries(PERSONAL.map((k) => [k, get(k)]))
+    const mine = who ? (Object.hasOwn(people, who) ? people[who] : {}) : inColumns
+    const others = [...(who ? [[owner || 'The owner', inColumns] as const] : []), ...Object.entries(people).filter(([n]) => n !== who)]
+      .map(([n, o]): Visitor => ({ name: n, visited: isTrue(o?.visited), visitedAt: cleanDay(str(o?.visited_at)), stars: starsOf(o?.rating), review: str(o?.review) }))
+      .filter((o) => o.visited || o.stars > 0)
+    const visitedAt = cleanDay(str(mine.visited_at))
     out.push({
       ids: [id],
       name: tidy.name,
@@ -161,14 +206,17 @@ export function parseSheet(values: Cell[][]): Place[] {
       googleRating: num(get('google_rating')),
       googleReviews: num(get('google_reviews')),
       type: str(get('primary_type')),
-      visited: str(get('visited')).toLowerCase() === 'true',
-      visitedAt: cleanDay(str(get('visited_at'))),
-      earlier: readDays(str(get('earlier_visits'))).filter((d) => d !== cleanDay(str(get('visited_at')))),
-      stars: Math.max(0, Math.min(5, Math.round(num(get('rating')) ?? 0))),
-      review: str(get('review')),
-      planAt: str(get('visited')).toLowerCase() === 'true' ? '' : cleanDay(str(get('plan_at'))),
+      visited: isTrue(mine.visited),
+      visitedAt,
+      earlier: readDays(str(mine.earlier_visits)).filter((d) => d !== visitedAt),
+      stars: starsOf(mine.rating),
+      review: str(mine.review),
+      planAt: isTrue(mine.visited) ? '' : cleanDay(str(get('plan_at'))),
       link: https(link),
       notes: str(get('notes')),
+      hours: str(get('hours')),
+      anywhere: !located && confidence === 'anywhere',
+      others,
       addedInApp: str(get('source_tabs')) === 'App',
       picture: https(str(get('picture'))),
       picturePage: https(str(get('picture_page'))),
@@ -205,6 +253,8 @@ export function mergeSameShop(places: Place[]): Place[] {
     first.link ||= p.link
     first.notes ||= p.notes
     first.price ||= p.price
+    first.hours ||= p.hours
+    first.others = [...first.others, ...p.others.filter((o) => !first.others.some((f) => f.name === o.name))]
   }
   return out
 }
@@ -227,7 +277,8 @@ export const fold = (s: string) =>
 export function matches(p: Place, query: string): boolean {
   const words = fold(query).split(/\s+/).filter(Boolean)
   if (words.length === 0) return true
-  const hay = fold([p.name, p.matchedName, p.area, p.city, p.cuisine, p.type, p.notes, p.review, p.address].join(' '))
+  const kind = foodOf(p)
+  const hay = fold([p.name, kind && foodLabel(kind), p.matchedName, p.area, p.city, p.cuisine, p.type, p.notes, p.review, p.address].join(' '))
   return words.every((w) => hay.includes(w))
 }
 
@@ -275,11 +326,20 @@ function withTown(area: string, city: string): string {
   return /^(seksyen|section)\b/i.test(area) ? `${area}, ${city}` : area
 }
 
+/** "Bowling" is an idea and "Wangsa Bowl" is where it is done, so the second is worth saying. */
+const venue = (p: Place) => {
+  if (p.category !== 'date' || !p.matchedName || p.confidence !== 'high') return ''
+  const [a, b] = [p.name, p.matchedName].map((s) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim())
+  return a.includes(b) || (a.includes(' ') && b.startsWith(a)) ? '' : p.matchedName
+}
+
 /** What to show under the name: the most specific thing known, never a repeat of the name. */
 export function describe(p: Place): string {
-  const what = p.cuisine && p.cuisine !== 'Coffee' ? p.cuisine : p.type || LABEL[p.category]
+  // "Restaurant" says less than "Japanese", and for a cafe its own word is better.
+  const kind = foodOf(p)
+  const what = p.cuisine && p.cuisine !== 'Coffee' ? p.cuisine : (kind && kind !== 'coffee' && foodLabel(kind)) || p.type || LABEL[p.category]
   const where = p.area || p.city || areaFromAddress(p.address)
-  return [what, where].filter(Boolean).join(', ')
+  return [venue(p) || what, where].filter(Boolean).join(', ')
 }
 
 export const LABEL: Record<Category, string> = {

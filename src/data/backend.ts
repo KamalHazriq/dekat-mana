@@ -26,6 +26,7 @@ export interface NewRow {
   review?: string
   plan_at?: string
   earlier_visits?: string
+  hours?: string
 }
 
 export type Patch = Partial<{
@@ -55,6 +56,8 @@ export type Patch = Partial<{
   area: string
   city: string
   notes: string
+  /** Opening hours, written the way OpenStreetMap does. */
+  hours: string
 }>
 
 /** A name typed into one of the person's own tabs that the app's table does not have. */
@@ -75,6 +78,15 @@ export interface Reading {
   fresh: FreshRow[]
   /** For each tab, the places its rows stand for. */
   tabs: Record<string, string[]>
+  /** The person this phone belongs to, when it is not the sheet's owner. */
+  who?: string
+  owner?: string
+}
+
+export interface People {
+  /** What the owner is called. */
+  me: string
+  people: string[]
 }
 
 export type Op =
@@ -111,6 +123,9 @@ export interface TikTokInfo {
   cover?: string
 }
 
+/** What a web search says about when a place is open. */
+export type HoursReply = { state: 'off' } | { state: 'none' } | { state: 'done'; hours: string; source: string }
+
 export interface Backend {
   /** Whether a place added by mistake can be taken out again. */
   canRemove: boolean
@@ -126,6 +141,13 @@ export interface Backend {
   expandMapsLink?(url: string): Promise<string>
   /** What people are talking about near an area. `peek` only asks whether an answer is ready. */
   trending?(topic: Topic, area: string, how: { again?: boolean; peek?: boolean }): Promise<Reply>
+  /** Looks up opening hours on the web. */
+  hours?(place: { name: string; area: string }): Promise<HoursReply>
+  /** Who the list is shared with. Only for the owner of the sheet. */
+  people?(): Promise<People>
+  /** Gives somebody a key of their own. */
+  invite?(name: string, me: string): Promise<{ name: string; me: string; key: string }>
+  uninvite?(name: string): Promise<void>
 }
 
 /** `retry` means the change was not refused, only undelivered, so it is kept and sent again. */

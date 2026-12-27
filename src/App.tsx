@@ -7,6 +7,9 @@ import { DecideSheet, type Option } from './components/DecideSheet'
 import { Discover, SwipeSheet } from './components/Discover'
 import { Elsewhere } from './components/Elsewhere'
 import { FindPanel } from './components/FindPanel'
+import { FoodRow, type FoodPick } from './components/FoodRow'
+import { FoodRun } from './components/FoodRun'
+import { IdeasRun } from './components/IdeasRun'
 import { Grabber, Grip, hiddenBelow, Panel, usePanel } from './components/Panel'
 import { RateRun } from './components/RateRun'
 import { SearchIdeas } from './components/SearchIdeas'
@@ -14,7 +17,7 @@ import { Compass } from './components/Way'
 import { Tabs, type Tab } from './components/Tabs'
 import { PlanSheet, VisitSheet } from './components/VisitSheet'
 import { ConnectForm } from './components/ConnectForm'
-import { PlaceRow, priceOf, walkMinutes, walks, type Away } from './components/PlaceCard'
+import { minutesAway, PlaceRow, priceOf, walkMinutes, walks, type Away } from './components/PlaceCard'
 import { AddSheet, hasDraft } from './components/PlaceForm'
 import { PlacePanel } from './components/PlacePanel'
 import { ShareSheet } from './components/ShareSheet'
@@ -28,10 +31,13 @@ import { copyPicture, ownPhoto, usePicture } from './data/pictures'
 import { fetchDrives, fetchRoute, guessMinutes, knownDrive, type Route } from './data/routes'
 import type { ListStore } from './data/store'
 import { useCompass } from './hooks/useCompass'
+import { Hours, useClock } from './hooks/useHours'
 import { useLocation } from './hooks/useLocation'
 import { useTrending } from './hooks/useTrending'
 import { ago, keepStorage, load, save } from './lib/device'
 import { BANDS, bandOf, bearing, distance, formatDistance, type Point } from './lib/geo'
+import { foodOf, foodsIn } from './lib/foods'
+import { placeless } from './lib/ideas'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
@@ -96,12 +102,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const [tab, setTab] = useState<Tab>(() => TAB(load('tab', 'near')))
   const [filter, setFilter] = useState<Filter>(() => (((f) => (f in PASS ? f : 'all')) as (f: string) => Filter)(load('filter', 'all')))
   const [topic, setTopic] = useState<Topic>(() => ((t: Topic) => (TOPICS.includes(t) ? t : 'food'))(load('topic', 'food')))
+  const [food, setFood] = useState<FoodPick>('')
   const [order, setOrder] = useState<'latest' | 'best'>('latest')
   const [area, setArea] = useState<PickedArea | null>(() => load('area', null))
   const [query, setQuery] = useState('')
   const [count, setCount] = useState(PAGE)
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | 'decide' | 'swipe' | 'rate' | null>(() => (start || hasDraft() ? 'add' : null))
+  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | 'decide' | 'swipe' | 'rate' | 'foods' | 'ideas' | null>(() => (start || hasDraft() ? 'add' : null))
   const [toast, setToast] = useState<Toast | null>(() => (hello ? { text: hello } : null))
   const [map, setMap] = useState(mode !== 'preview')
   const [recentre, setRecentre] = useState(0)
@@ -131,7 +138,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   useEffect(() => save('filter', filter), [filter])
   useEffect(() => save('topic', topic), [topic])
   useEffect(() => save('area', area), [area])
-  useEffect(() => setCount(PAGE), [tab, filter, query])
+  useEffect(() => setCount(PAGE), [tab, filter, query, food])
+  useEffect(() => setFood(''), [filter])
 
   // Read the sheet on opening, on coming back to the app, and when the signal returns.
   useEffect(() => {
@@ -181,9 +189,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const trend = useTrending(backend, origin, tab === 'new', said)
   const { finds } = trend.shelf[topic]
   const newFinds = useMemo(() => finds.filter((f) => !trend.passed.includes(f.ids[0])), [finds, trend.passed])
+  /** Places to eat can be narrowed to one kind of food. */
+  const eating = tab === 'near' && !searching && (filter === 'food' || filter === 'cafe')
+  const isFood = (p: Place) => !food || !eating || (foodOf(p) || 'other') === food
   const shown = useMemo<Place[]>(
-    () => (searching ? snap.places.filter((p) => matches(p, query)) : tab === 'new' ? newFinds : tab === 'been' ? snap.places.filter((p) => p.visited) : snap.places.filter(PASS[filter])),
-    [snap.places, newFinds, tab, filter, query, searching],
+    () => (searching ? snap.places.filter((p) => matches(p, query)) : tab === 'new' ? newFinds : tab === 'been' ? snap.places.filter((p) => p.visited) : snap.places.filter((p) => PASS[filter](p) && isFood(p))),
+    [snap.places, newFinds, tab, filter, query, searching, food],
   )
   // By length of trip, then by the minutes shown beside each place.
   const near = useMemo(() => {
@@ -325,7 +336,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       const row: NewRow = {
         id: p.ids[0], name: p.name, category: p.category, area: p.area, city: p.city, lat: p.lat ?? '', lng: p.lng ?? '', address: p.address, notes: p.notes,
         geo_confidence: p.confidence === 'none' ? 'skipped' : p.confidence, google_name: p.matchedName, place_id: p.placeId, source_link: p.link, cuisine: p.cuisine,
-        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, earlier_visits: p.earlier.join(', '), rating: p.stars || '', review: p.review, plan_at: p.planAt,
+        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, earlier_visits: p.earlier.join(', '), rating: p.stars || '', review: p.review, plan_at: p.planAt, hours: p.hours,
       }
       store.change({ type: 'remove', id: p.ids[0] })
       setToast({ text: `Removed ${p.name}`, undo: () => store.change({ type: 'add', row }) })
@@ -343,10 +354,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, ...(origin && { drive: knownDrive(origin, p), bearing: bearing(origin, p) }) })
   const awayOf = (p: Place): Away | null => (origin && hasLocation(p) ? away(p, distance(origin, p)) : null)
-  const minutesOf = (a: Away) => (walks(a.metres, a.rough) ? walkMinutes(a.metres) : a.drive ? Math.round(a.drive.seconds / 60) : Math.round(guessMinutes(a.metres)))
   const options = (): Option[] => (origin ? nearestFirst(snap.places.filter(PASS.all), origin) : []).flatMap(({ place, metres }) => {
     const a = away(place, metres)
-    return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesOf(a) }]
+    return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesAway(a) }]
   })
   const noMap = !map
   // Without the map there is no gap above the list, so it must not stay scrolled past where the gap was.
@@ -386,10 +396,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const onMap = useMemo(() => (extra.length ? [...shown, ...extra] : shown), [shown, extra])
   const head = whereText()
+  const clock = useClock()
 
   return (
     // Left and right only mean something from where the phone really is.
     <Compass.Provider value={here && !area ? compass : null}>
+    <Hours.Provider value={clock}>
     <div className={`shell fixed inset-0 overflow-hidden bg-panel ${noMap ? 'no-map' : ''}`}>
       {map && (
         <MapGuard onFail={() => setMap(false)}>
@@ -404,7 +416,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               heading={compass.on ? compass.heading : null}
               picked={picked}
               route={route && picked && route.id === picked.ids[0] ? route.route.line : null}
-              frame={`${recentre}|${tab}|${tab === 'new' ? `${topic}${newFinds.length > 0}` : filter}|${settled}|${searching ? (near[0]?.place ?? extra[0])?.ids[0] ?? '' : ''}`}
+              frame={`${recentre}|${tab}|${tab === 'new' ? `${topic}${newFinds.length > 0}` : filter + food}|${settled}|${searching ? (near[0]?.place ?? extra[0])?.ids[0] ?? '' : ''}`}
               covered={covered}
               onPick={openId}
               onFail={() => setMap(false)}
@@ -519,7 +531,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         <DecideSheet
           options={options()}
           rated={snap.places.filter((p) => p.stars > 0)}
-          kind={filter}
+          kind={eating && food && food !== 'other' ? `is:${food}` : filter}
           onAhead={(places) => { if (origin && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {}) }}
           onOpen={(p) => { closeForm(); openPlace(p) }}
           onPlan={(p) => { closeForm(); setPlanning(p.ids[0]) }}
@@ -540,6 +552,20 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         <RateRun
           places={snap.places.filter((p) => p.visited && !p.stars)}
           onRate={(p, change) => store.change({ type: 'update', ids: p.ids, patch: change })}
+          onClose={closeForm}
+        />
+      )}
+      {form === 'foods' && (
+        <FoodRun
+          places={snap.places.filter((p) => PASS[filter](p) && !foodOf(p) && (p.category === 'food' || p.category === 'cafe'))}
+          onSay={(p, change) => store.change({ type: 'update', ids: p.ids, patch: change })}
+          onClose={() => { setForm(null); setFood('') }}
+        />
+      )}
+      {form === 'ideas' && (
+        <IdeasRun
+          places={placeless(snap.places)} backend={backend} here={here} near={origin}
+          onSay={(p, change) => store.change({ type: 'update', ids: p.ids, patch: change })}
           onClose={closeForm}
         />
       )}
@@ -660,6 +686,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         )}
       </div>
     </div>
+    </Hours.Provider>
     </Compass.Provider>
   )
 
@@ -745,6 +772,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       <>
         {notice()}
         {plans()}
+        {kinds()}
         {near.length > 0 && origin && groups()}
         {near.length > count && <More onSeen={() => setCount((c) => c + PAGE)} />}
         {origin && near.length <= count && noPin()}
@@ -753,12 +781,34 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     )
   }
 
+  /** The kinds of food, once there is more than one to choose from. */
+  function kinds() {
+    if (!eating) return null
+    const all = snap.places.filter(PASS[filter])
+    const known = foodsIn(all)
+    const unknown = all.length - known.reduce((n, k) => n + k.count, 0)
+    return known.length + (unknown ? 1 : 0) > 1 && <FoodRow kinds={known} unknown={unknown} value={food} onChange={(f) => { setFood(f); list.go('half', false) }} onSort={() => setForm('foods')} />
+  }
+
   function noPin() {
-    return loose.length > 0 && (
-      <section>
-        {near.length > 0 && <Band label="No location yet" count={loose.length} />}
-        <ul>{loose.slice(0, 120).map((p) => <PlaceRow key={p.ids[0]} place={p} away={null} onOpen={openPlace} />)}</ul>
+    const ask = searching ? 0 : placeless(loose).length
+    const part = (label: string, places: Place[], more?: ReactNode) => places.length > 0 && (
+      <section key={label}>
+        {(near.length > 0 || label === 'Anywhere') && <Band label={label} count={places.length} />}
+        {more}
+        <ul>{places.slice(0, 120).map((p) => <PlaceRow key={p.ids[0]} place={p} away={null} onOpen={openPlace} />)}</ul>
       </section>
+    )
+    return (
+      <>
+        {part('No location yet', loose.filter((p) => !p.anywhere), ask > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2">
+            <p className="min-w-0 flex-1 basis-48 leading-snug text-muted">Say where, and they join the list by distance.</p>
+            <Button className="min-h-11" onClick={() => setForm('ideas')}>{ask === 1 ? 'Choose a place' : 'Choose places'}</Button>
+          </div>
+        ))}
+        {part('Anywhere', loose.filter((p) => p.anywhere))}
+      </>
     )
   }
 
