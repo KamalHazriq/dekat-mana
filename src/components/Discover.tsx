@@ -8,7 +8,7 @@ import { Deck } from './Deck'
 import { DeckCard } from './DeckCard'
 import { FindRow } from './FindRow'
 import type { Away } from './PlaceCard'
-import { Band, Button, Sheet } from './ui'
+import { Band, Button, heading, Sheet } from './ui'
 
 const WORDS: Record<Topic, string> = { food: 'makan viral', cafe: 'cafe viral', activity: 'things to do', date: 'date ideas' }
 
@@ -77,7 +77,7 @@ export function Discover({ topic, trend, finds, area, connected, awayOf, savedAs
       </a>
       {trend.search !== 'on' && (
         <section className="border-t border-rule bg-panel px-5 pt-4 pb-5 [&_button]:!bg-ink [&_button]:!text-bg">
-          <h2 className="text-[1.25rem] leading-tight font-extrabold">Get a fresh list whenever you like</h2>
+          <h2 className={heading}>Get a fresh list whenever you like</h2>
           <TurnOn connected={connected} onConnect={onConnect} />
         </section>
       )}

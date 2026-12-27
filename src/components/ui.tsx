@@ -131,10 +131,13 @@ export function Field({ label, htmlFor, hint, children }: { label: string; htmlF
 export const field =
   'min-h-12 w-full rounded-ui border-2 border-transparent bg-panel px-3 placeholder:text-muted focus:border-ink focus:outline-none disabled:opacity-60'
 
+/** A heading inside a page: larger than the words under it, smaller than the page's own title. */
+export const heading = 'text-[1.25rem] leading-tight font-extrabold'
+
 /** The heading over a stretch of the list, with how many are in it. */
 export function Band({ label, count }: { label: string; count: number }) {
   return (
-    <h2 className="flex items-baseline justify-between px-5 pt-3 pb-0 text-[1.0625rem] leading-tight font-extrabold">
+    <h2 className={`flex items-baseline justify-between px-5 pt-4 pb-0 ${heading}`}>
       {label} <span className="tnum text-[0.9375rem] font-normal text-muted">{count}</span>
     </h2>
   )

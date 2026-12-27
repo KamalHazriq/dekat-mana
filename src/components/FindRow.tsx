@@ -3,7 +3,7 @@ import type { Find } from '../data/finds'
 import { DOT, sortOf } from '../lib/kinds'
 import { describe, hasLocation, LABEL } from '../lib/places'
 import { sayUntil } from '../lib/visits'
-import { priceOf, Rating, type Away } from './PlaceCard'
+import { priceOf, Rating, Words, type Away } from './PlaceCard'
 
 /** A line for a place that is not on the list yet, with its own button to put it there. */
 export function FindRow({ find, away, saved, onOpen, onSave }: {
@@ -35,11 +35,11 @@ export function FindRow({ find, away, saved, onOpen, onSave }: {
           <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
             <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${DOT[sortOf(find)]}`} aria-hidden="true" />
             {/* Two branches of one shop have the same name and town, so a search shows the address. */}
-            {(!find.source && find.address && `${LABEL[find.category]}, ${find.address}`) || describe(find)}{' '}<span className="text-ink"><Rating place={find} /></span>
+            <Words of={(!find.source && find.address && `${LABEL[find.category]}, ${find.address}`) || describe(find)} />{' '}<span className="text-ink"><Rating place={find} /></span>
           </span>
           {/* What it costs and when it ends lead the words, so neither breaks up the line above. */}
           {(find.why || find.price || find.until) && (
-            <span className="mt-1 line-clamp-3 text-[1rem] leading-snug">
+            <span className="pretty mt-1 line-clamp-3 text-[1rem] leading-snug">
               {find.price && <b>{find.price}. </b>}{find.until && <b>Until {sayUntil(find.until)}. </b>}{find.why}
             </span>
           )}
