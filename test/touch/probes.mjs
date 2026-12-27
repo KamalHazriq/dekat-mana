@@ -1,10 +1,11 @@
 /** Closer looks at single suspicions. node test/touch/probes.mjs [part of a name] */
+import { ideas } from './screens.mjs'
 import { chromium, fakeSheet, open, OUT, serve, values, wait } from './lib.mjs'
 const server = await serve(), browser = await chromium.launch(), only = process.argv[2]
 const c = (n) => values[0].indexOf(n), rows = values.slice(1)
 const btn = (o, n) => o.page.getByRole('button', { name: n }).first()
 const goTo = async (o, n) => { await o.tap(o.page.getByPlaceholder('Search any place')); await o.page.keyboard.insertText(String(n)); await wait(700); await o.page.keyboard.press('Enter'); await o.tap(o.page.locator('.sheet-body li button').first()); await wait(400) }
-const box = (o) => o.page.evaluate(() => { const d = [...document.querySelectorAll('dialog[open]')].pop(), s = d.querySelector('.overflow-y-auto'), r = d.getBoundingClientRect(); return { sheet: `${Math.round(r.top)}-${Math.round(r.bottom)}`, slid: d.scrollTop, spare: d.scrollHeight - d.clientHeight, at: Math.round(s.scrollTop), max: s.scrollHeight - s.clientHeight, room: s.clientHeight, words: Math.round(d.querySelector('textarea')?.scrollTop ?? -1) } })
+const box = (o) => o.page.evaluate(() => { const d = [...document.querySelectorAll('dialog[open]')].pop(), s = d.querySelector(d.hasAttribute('data-tight') ? '.sheet-in' : '.sheet-words'), r = d.getBoundingClientRect(); return { sheet: `${Math.round(r.top)}-${Math.round(r.bottom)}`, slid: d.scrollTop, spare: d.scrollHeight - d.clientHeight, at: Math.round(s.scrollTop), max: s.scrollHeight - s.clientHeight, room: s.clientHeight, words: Math.round(d.querySelector('textarea')?.scrollTop ?? -1) } })
 const kb = async (o, px) => { await o.page.evaluate((px) => { const v = visualViewport, H = innerHeight; Object.defineProperty(v, 'height', { configurable: true, get: () => H - px }); v.dispatchEvent(new Event('resize')) }, px); await wait(300) }
 const long = rows.find((r) => String(r[1]).includes('Panjang') && r[c('visited')] !== true && r[c('lat')] !== '')[1]
 const talk = rows.find((r) => r[c('notes')].length > 400 && r[c('visited')] !== true && r[c('lat')] !== '')[1]
@@ -55,7 +56,7 @@ tests['a message over the list'] = async (size) => {
 }
 tests['on its side'] = async (size) => {
   const o = await open(browser, server.url, size)
-  console.log(size.w, size.h, 'the "Show where I am" button:', await o.page.evaluate(() => { const b = document.querySelector('[aria-label="Show where I am"]'), r = b.getBoundingClientRect(); let free = 0, n = 0; for (let x = r.left + 2; x < r.right; x += 4) for (let y = r.top + 2; y < r.bottom; y += 4) { n++; if (b.contains(document.elementFromPoint(x, y))) free++ } return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}, ${Math.round((free / n) * 100)}% of it can be touched` }))
+  console.log(size.w, size.h, 'the "Show where I am" button:', await o.page.evaluate(() => { const b = [...document.querySelectorAll('[aria-label="Show where I am"]')].find((x) => x.offsetWidth), r = b.getBoundingClientRect(); let free = 0, n = 0; for (let x = r.left + 2; x < r.right; x += 4) for (let y = r.top + 2; y < r.bottom; y += 4) { n++; if (b.contains(document.elementFromPoint(x, y))) free++ } return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}, ${Math.round((free / n) * 100)}% of it can be touched` }))
   await o.tap('Discover'); await wait(600); const l = o.page.locator('.sheet-body a[href*="tiktok.com/search"]').last(); let s = await o.bring(l, 40); const at = () => o.page.evaluate(() => Math.round(document.querySelector('.sheet-scroll').scrollTop))
   for (const d of [-60, 60]) { s = await o.spot(l); const a = await at(); await o.swipe(s.x, s.y, 0, d, { end: false }); await wait(60); const m = await at(); await o.send('touchEnd'); await o.settle(); console.log(`   TikTok link at ${Math.round(s.y)} (${s.ok}), finger ${d}: ${a} > ${m} > ${await at()}`) }
   await o.page.screenshot({ path: `${OUT}/side-${size.w}.png` }); return o
@@ -75,14 +76,25 @@ tests['filter row'] = async (size) => {
 tests['two taps on Close'] = async (size) => {
   const o = await open(browser, server.url, size)
   for (const [n, b] of [['Settings', 'Settings'], ['Add', /^Add$/], ['Pick', /^Pick/]]) {
-    await o.tap(btn(o, b)); await wait(400); const s = await o.spot(btn(o, 'Close')); await o.page.evaluate(() => (window.__clicks = [])); await o.doubleTapAt(s.x, s.y); await wait(900)
+    await o.tap(btn(o, b)); await wait(400); const s = await o.spot(btn(o, /^Close$/)); await o.page.evaluate(() => (window.__clicks = [])); await o.doubleTapAt(s.x, s.y); await wait(900)
     const place = await o.page.locator('article h2').count() ? await o.page.locator('article h2').textContent() : ''
     console.log(size.w, size.h, `Close on ${n} at ${Math.round(s.x)},${Math.round(s.y)}: pressed`, JSON.stringify(await o.page.evaluate(() => window.__clicks)), place ? `opened ${place}` : 'nothing opened', '| sheets', await o.page.locator('dialog[open]').count())
     if (await o.page.locator('dialog[open]').count()) await o.tap('Close'); if (place) await o.tap('Back to the list'); await wait(400)
   }
   return o
 }
+tests['two taps in the run of places'] = async (size) => {
+  const o = await open(browser, server.url, size); await ideas({ ...o, ideas: 'Food' })
+  const n = () => o.page.evaluate(() => JSON.parse(localStorage.getItem('dekat.list')).queue.map((q) => `${q.ids?.[0]} ${JSON.stringify(q.patch).slice(0, 60)}`))
+  for (const b of ['Anywhere', 'Skip']) { const at = () => o.page.locator('dialog[open] .tnum').first().textContent(); const s = await o.spot(o.page.locator('dialog[open]').getByRole('button', { name: b, exact: true })); const a = [await at(), (await n()).length]; await o.doubleTapAt(s.x, s.y); await wait(700); console.log(size.w, size.h, `two quick taps on ${b}: ${a[0]} > ${await at().catch(() => 'done')}, changes ${a[1]} > ${(await n()).length}`) }
+  return o
+}
+tests['a finger on the words'] = async (size) => {
+  const o = await open(browser, server.url, size); const at = () => o.page.evaluate(() => Math.round([...document.querySelectorAll('.sheet-scroll')].filter((e) => !e.inert).pop().scrollTop))
+  await o.tap('Been'); await wait(500); let s = await o.bring(o.page.locator('.sheet-body section h2').first()); let a = await at(); await o.swipe(s.x, s.y, 0, -100, { hold: 60 }); console.log(size.w, size.h, size.font, `heading at ${Math.round(s.y)} (${s.ok}): ${a} > ${await at()}`)
+  await o.tap('Nearby'); await goTo(o, talk); const p = o.page.locator('article p.whitespace-pre-wrap').first(); s = await o.bring(p); a = await at(); await o.swipe(s.x, Math.min(size.h - 60, Math.max(s.y, 220)), 0, -100, { hold: 60 }); console.log(`   notes at ${Math.round(s.y)} (${s.ok}): ${a} > ${await at()}`); return o
+}
 const S = (w, h, font) => ({ w, h, font, seed: { swiped: true, reach: 'any' } })
-const runs = { 'two taps on Close': [S(390, 844), S(320, 568), S(375, 667)], 'filter row': [S(390, 844, 150), S(320, 568, 125)], 'on its side': [S(844, 390), S(667, 375)], 'two taps on a row': [S(320, 568), S(375, 667), S(390, 844)], 'a message over the list': [S(390, 844), S(320, 568)], 'textarea trap': [S(375, 667), S(390, 844, 125)], 'keyboard and long title': [S(390, 844), S(390, 664), S(375, 667), S(320, 568)], 'sheet slides inside itself': [S(390, 844)], 'tiktok player': [S(390, 844), S(375, 667)], 'discover sideways and links': [S(390, 844, 150), S(390, 844, 125), S(320, 568)] }
+const runs = { 'a finger on the words': [S(667, 375), S(844, 390), S(390, 844, 150)], 'two taps in the run of places': [S(390, 844)], 'two taps on Close': [S(390, 844), S(320, 568), S(375, 667)], 'filter row': [S(390, 844, 150), S(320, 568, 125)], 'on its side': [S(844, 390), S(667, 375)], 'two taps on a row': [S(320, 568), S(375, 667), S(390, 844)], 'a message over the list': [S(390, 844), S(320, 568)], 'textarea trap': [S(375, 667), S(390, 844, 125)], 'keyboard and long title': [S(390, 844), S(390, 664), S(375, 667), S(320, 568)], 'sheet slides inside itself': [S(390, 844)], 'tiktok player': [S(390, 844), S(375, 667)], 'discover sideways and links': [S(390, 844, 150), S(390, 844, 125), S(320, 568)] }
 for (const [n, go] of Object.entries(tests)) if (!only || n.includes(only)) { console.log('--', n); for (const s of runs[n]) { try { await (await go(s)).ctx.close() } catch (e) { console.log('broke', s.w, s.h, e.message.slice(0, 300)) } } }
 await browser.close(); server.close()

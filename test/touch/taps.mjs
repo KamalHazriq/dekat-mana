@@ -1,6 +1,6 @@
 /** Every control pressed with a finger, and what came of it. node test/touch/taps.mjs [w x h] [part of a name] */
 import { chromium, fakeSheet, open, OUT, serve, values, wait } from './lib.mjs'
-import { writeFileSync } from 'node:fs'
+import { dayout, ideas, others, slide, swipeAll, tick, together } from './screens.mjs'
 const [w, h] = (process.argv[2] ?? '390x844').split('x').map(Number), only = process.argv[3]
 const server = await serve(), browser = await chromium.launch()
 const c = (n) => values[0].indexOf(n), rows = values.slice(1)
@@ -126,7 +126,42 @@ const tests = {
     if (await sheets(o)) await o.tap('Close'); if (await btn(o, 'Back to the list').count()) await o.tap('Back to the list'); await wait(300)
     await o.page.evaluate(() => (window.__clicks = [])); s = await o.bring(row); await o.swipe(s.x, Math.min(s.y, h - 90), 0, -120); say('a swipe that starts on a row presses nothing', (await o.page.evaluate(() => window.__clicks.length)) === 0, JSON.stringify(await o.page.evaluate(() => window.__clicks)))
     await o.tap(btn(o, 'Settings')); await o.page.evaluate(() => (window.__clicks = [])); s = await o.spot(btn(o, 'Connect my Google Sheet')); if (s.ok) await o.swipe(s.x, s.y, 0, -120); say('a swipe that starts on a button in Settings presses nothing', (await o.page.evaluate(() => window.__clicks.length)) === 0)
-    const d = o.page.locator('dialog[open]'); const x = await o.spot(btn(o, 'Close')); await o.doubleTapAt(x.x, x.y); await wait(500); say('double tap on Close leaves the list alone', !(await d.count()) && !(await o.page.locator('article h2').count()), `${await title(o)} ${await o.page.locator('article h2').count()}`)
+    const d = o.page.locator('dialog[open]'); const x = await o.spot(btn(o, /^Close$/)); await o.doubleTapAt(x.x, x.y); await wait(500); say('double tap on Close leaves the list alone', !(await d.count()) && !(await o.page.locator('article h2').count()), `${await title(o)} ${await o.page.locator('article h2').count()}`)
+  },
+  async food(o) {
+    await o.tap('Food'); const n = () => o.page.locator('.sheet-body li').count(); const all = await n()
+    await slide(o, /^Not said/); say('kind of food narrows the list', (await n()) !== all || all > 29, `${all} > ${await n()}`)
+    await o.tap('Say what it is'); const who = () => o.page.locator('dialog[open] h3').first().textContent(); let a = await who()
+    const r = o.page.locator('dialog[open] [role=group] button'); const s = await o.bring(r.first()); const len = (await q(o)).length; await o.doubleTapAt(s.x, s.y); await wait(600); say('two quick taps on a kind answer one place', (await q(o)).length === len + 1, `${(await q(o)).length - len}`)
+    await o.tap('Skip'); a = await who(); await o.tap('Back'); say('Back in the run', a !== (await who())); await o.tap('Close'); say('closes', !(await sheets(o)))
+    await slide(o, /^(Malay|Japanese|Western)/); await wait(300); await o.tap(btn(o, /^Pick/)); await wait(400); say('Pick for me keeps the kind', /Malay|Japanese|Western/.test(await o.page.locator('dialog[open] select').first().evaluate((e) => e.selectedOptions[0].text))); await o.tap('Close')
+  },
+  async hours(o) {
+    await goTo(o, plain); await o.tap(btn(o, /opening hours|Change the hours/)); const f = o.page.getByLabel('Opening hours'); await o.tap(f); await f.fill('banana'); await wait(200); say('wrong hours are refused', await btn(o, 'Save hours').isDisabled()); await f.fill('10am-10pm, closed Monday'); await wait(200); await o.tap('Save hours'); await wait(300); say('hours saved', /Hours saved/.test(await toast(o)) && !(await sheets(o)), await toast(o))
+  },
+  async ideas(o) {
+    await ideas(o); const who = () => o.page.locator('dialog[open] h3').first().textContent(); let a = await who(); await o.tap('Skip'); say('Skip', a !== (await who()), a); await o.tap('Back'); await wait(900); await o.tap('Somewhere else'); say('Somewhere else', await o.page.getByLabel('Where it is').count() > 0); await o.tap(o.page.getByLabel('Where it is')); await o.page.keyboard.insertText('3.1, 101.65'); await o.tap(btn(o, 'Find')); await wait(500); say('a pin typed as numbers goes on', a !== (await o.page.locator('dialog[open]').textContent()).includes(a)); 
+    if (await o.page.locator('dialog[open]').getByRole('button', { name: 'Anywhere', exact: true }).count()) { const len = (await q(o)).length; await o.tap(o.page.locator('dialog[open]').getByRole('button', { name: 'Anywhere', exact: true })); say('Anywhere', (await q(o)).length === len + 1) }
+  },
+  async together(o) {
+    await together(o); const left = async () => parseInt(await title(o)); const a = await left(); const c = o.page.locator('dialog[open]')
+    let s = await o.spot(o.page.locator('.deck-card[data-depth="0"]')); await o.swipe(s.x, s.y, 160, 6); await wait(500); say('a card thrown right', (await left()) === a - 1)
+    const y = await o.spot(c.getByRole('button', { name: 'Yes', exact: true })); await o.doubleTapAt(y.x, y.y); await wait(700); say('two quick taps on Yes take one card', (await left()) === a - 2, `${a} > ${await left()}`)
+    await swipeAll(o, 'Yes'); say('all yes', new RegExp(`yes to ${a}`).test(await title(o)), await title(o))
+    await o.tap(btn(o, 'Send them the cards').or(o.page.getByRole('button', { name: /^Send them/ })).first()); await wait(300); const link = await o.page.evaluate(() => navigator.clipboard.readText()); say('a link to send', /#pick=/.test(link), link.slice(0, 60)); o.link = link
+    await o.tap('Pass them this phone'); await o.tap('I have the phone'); await o.tap(c.getByRole('button', { name: 'No', exact: true })); await wait(400); await swipeAll(o, 'Yes'); say('both', new RegExp(`yes to ${a - 1}`).test(await title(o)), await title(o))
+    await o.tap(c.locator('li button').first()); await wait(500); say('a shared yes opens the place', !(await sheets(o)) && await o.page.locator('article h2').count() > 0)
+    await o.tap('Back to the list'); await wait(400); await o.page.evaluate((l) => (location.hash = l.split('#')[1]), link); await wait(900); say('the link opens as an invitation', /choose/i.test(await title(o)), await title(o)); await o.tap(btn(o, /^Start with/)); await wait(300); await swipeAll(o, 'Yes'); say('the other phone sees the answer', /both said yes/.test(await title(o)), await title(o)); await o.tap('Close'); say('closes', !(await sheets(o)))
+  },
+  async dayout(o) {
+    await dayout(o); await tick(o, 5).catch(() => {}); say('no more than four', /4 is the most/.test(await o.page.locator('dialog[open]').textContent())); await o.tap(btn(o, /^Put 4/)); await o.page.locator('ol[aria-label^="Your stops"]').waitFor({ timeout: 15000 })
+    const names = () => o.page.locator('dialog[open] ol li button.block').allTextContents(); const a = await names(); await o.tap(btn(o, /earlier$/)); await wait(300); say('a stop moves up', (await names()).join() !== a.join()); await o.tap('Best order'); await wait(300); say('Best order', (await names()).join() === a.join())
+    await o.tap(o.page.locator('dialog[open] a').filter({ hasText: 'Directions' })); say('Directions', /google/.test((await opened(o)).at(-1) ?? '')); await o.tap('Change the places'); await o.tap(btn(o, /^Put 4/)); await wait(900); await o.tap('Save the plan'); await wait(300); say('Save the plan', /Planned for/.test(await toast(o)) && !(await sheets(o)), await toast(o)); const u = await btn(o, 'Undo').count(); await o.tap('Undo'); say('Undo', u === 1)
+  },
+  async send(o) {
+    await others(o); await o.tap(btn(o, /Send places/)); await o.tap(o.page.getByLabel('Your name')); await o.page.keyboard.insertText('Rekaan'); await tick(o, 3); await wait(400); await o.tap(btn(o, /^Send 3 places/)); await wait(400); say('sent', /copied/.test(await toast(o)), await toast(o))
+    const link = await o.page.evaluate(() => navigator.clipboard.readText()); say('a link', /#list=/.test(link)); await others(o); await o.tap(btn(o, /Open a link I was sent/)); await wait(900); say('opens a pasted link', /sent you 3/.test(await title(o)), await title(o)); await o.tap('Close'); say('closes', !(await sheets(o)), await title(o))
+    await others(o); await o.page.evaluate(() => navigator.clipboard.writeText('nonsense')); await o.tap(btn(o, /Open a link I was sent/)); await wait(500); say('nonsense is refused in words', (await o.page.locator('dialog[open] [role=alert]').textContent()) !== '')
   },
   async refused(o) {
     say('says location is off', /Where are you|Location is off|off/.test(await o.page.locator('header.board-head').textContent()), await o.page.locator('header.board-head').textContent())

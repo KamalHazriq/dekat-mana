@@ -70,7 +70,7 @@ export async function open(browser, url, { w = 390, h = 844, font = 100, load = 
     window.__opened = []
     document.addEventListener('click', (e) => { const a = e.target.closest?.('a[href]'); if (a) { e.preventDefault(); window.__opened.push(a.href) } })
     window.__clicks = []
-    document.addEventListener('click', (e) => { const b = e.target.closest?.('button,a,label,input'); window.__clicks.push(b ? (b.getAttribute('aria-label') || b.textContent || b.tagName).trim().slice(0, 50) : e.target.tagName) }, true)
+    window.addEventListener('click', (e) => { const b = e.target.closest?.('button,a,label,input'); window.__clicks.push(b ? (b.getAttribute('aria-label') || b.textContent || b.tagName).trim().slice(0, 50) : e.target.tagName) })
   }, { font, seed, standalone })
   const page = await ctx.newPage()
   // The notch and the bar at the bottom of an iPhone, as on the Home Screen.
@@ -132,7 +132,7 @@ export async function finger(page) {
     for (let i = 0; i < tries && !s.ok; i++) {
       const box = await page.evaluate(() => {
         const ds = [...document.querySelectorAll('dialog[open]')]
-        const root = ds.length ? ds[ds.length - 1].querySelector('.overflow-y-auto') : [...document.querySelectorAll('.sheet-scroll')].filter((e) => !e.inert).pop()
+        const root = ds.length ? ds[ds.length - 1].querySelector(ds[ds.length - 1].hasAttribute('data-tight') ? '.sheet-in' : '.sheet-words') : [...document.querySelectorAll('.sheet-scroll')].filter((e) => !e.inert).pop()
         const r = root.getBoundingClientRect(), gap = root.querySelector('.sheet-body')?.getBoundingClientRect().top ?? 0
         return { x: r.left + 8, top: Math.max(r.top, gap), bottom: Math.min(r.bottom, innerHeight), }
       })
@@ -149,7 +149,7 @@ export async function finger(page) {
   }
   const innerH = () => page.viewportSize().height
   async function tap(loc, what = '') {
-    loc = typeof loc === 'string' ? page.getByRole('button', { name: loc }).first() : loc
+    loc = typeof loc === 'string' ? page.getByRole('button', { name: loc, exact: loc === 'Close' }).first() : loc
     await loc.waitFor({ state: 'attached', timeout: 4000 })
     const s = await bring(loc)
     if (!s.ok) throw new Error(`a finger cannot reach ${what || loc}: at ${Math.round(s.x)},${Math.round(s.y)} covered by "${s.over}"`)
@@ -167,7 +167,7 @@ export async function audit(o, name) {
   // Marks the box that ought to scroll: the top dialog's, or the panel's.
   const look = () => page.evaluate(() => {
     const ds = [...document.querySelectorAll('dialog[open]')]
-    const root = ds.length ? ds[ds.length - 1].querySelector('.overflow-y-auto') : [...document.querySelectorAll('.sheet-scroll')].filter((e) => !e.inert).pop()
+    const root = ds.length ? ds[ds.length - 1].querySelector(ds[ds.length - 1].hasAttribute('data-tight') ? '.sheet-in' : '.sheet-words') : [...document.querySelectorAll('.sheet-scroll')].filter((e) => !e.inert).pop()
     window.__root = root; window.__top = ds.length ? ds[ds.length - 1] : root
     const r = root.getBoundingClientRect(), b = root.querySelector('.sheet-body')?.getBoundingClientRect()
     return { at: root.scrollTop, max: root.scrollHeight - root.clientHeight, view: root.clientHeight, left: r.left, right: r.right, top: Math.max(r.top, b?.top ?? 0), bottom: Math.min(r.bottom, innerHeight), dialog: ds.length > 0 }

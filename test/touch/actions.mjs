@@ -7,7 +7,7 @@ const c = (n) => values[0].indexOf(n), rows = values.slice(1)
 const plain = String(rows.find((r, i) => i % 3 === 1 && r[c('lat')] !== '' && r[c('visited')] !== true)[1])
 const say = (n, ok, more = '') => console.log(`${w}x${h} ${ok ? 'ok  ' : 'FAIL'} ${n}${more ? ` (${more})` : ''}`)
 const pos = (p) => p.evaluate(() => { const r = [...document.querySelectorAll('.sheet-scroll')].filter((e) => !e.inert).pop(); return Math.round(r.scrollTop) })
-const dpos = (p) => p.evaluate(() => { const d = [...document.querySelectorAll('dialog[open]')].pop(); const s = d?.querySelector('.overflow-y-auto'); return d ? { at: Math.round(s.scrollTop), max: s.scrollHeight - s.clientHeight, dialog: d.scrollTop, top: Math.round(d.getBoundingClientRect().top), bottom: Math.round(d.getBoundingClientRect().bottom) } : null })
+const dpos = (p) => p.evaluate(() => { const d = [...document.querySelectorAll('dialog[open]')].pop(); const s = d?.querySelector(d.hasAttribute('data-tight') ? '.sheet-in' : '.sheet-words'); return d ? { at: Math.round(s.scrollTop), max: s.scrollHeight - s.clientHeight, dialog: d.scrollTop, top: Math.round(d.getBoundingClientRect().top), bottom: Math.round(d.getBoundingClientRect().bottom) } : null })
 const moves = async (o) => { const a = await pos(o.page); await o.swipe(w * 0.3, h - 110, 0, -Math.min(260, h - 200)); const b = await pos(o.page); await o.swipe(w * 0.3, h - 200 > 150 ? 330 : 200, 0, 150); return [b - a > 20, `${a}>${b}>${await pos(o.page)}`] }
 const btn = (o, n) => o.page.getByRole('button', { name: n }).first()
 const tests = {
@@ -44,15 +44,15 @@ const tests = {
     await o.tap(o.page.getByPlaceholder('Search any place')); await o.page.keyboard.insertText(plain); await wait(600); await o.page.keyboard.press('Enter')
     await o.tap(o.page.locator('.sheet-body li button').first()); await wait(400)
     await o.tap('Edit or remove'); await wait(300)
-    await o.page.goBack(); await wait(500)
-    if (await btn(o, 'Clear the search').count()) await o.tap('Clear the search')
-    const left = await o.page.locator('dialog[open]').count()
-    say('  no sheet is left behind', left === 0, `${left} open, url ${o.page.url().slice(-20)}`)
-    const [ok, how] = await moves(o); say('  list scrolls', ok, how)
-    // The settings sheet has no page of its own in the history.
-    await o.tap(btn(o, 'Settings')).catch(() => {}); 
-    await o.page.goBack().catch(() => {}); await wait(500)
-    console.log('      Back while Settings is open:', o.page.url().includes('dekat') ? `${await o.page.locator('dialog[open]').count()} sheet(s) still open` : 'leaves the app', o.page.url())
+    const step = async (n) => { await o.page.goBack(); await wait(500); return `${n}: ${await o.page.locator('dialog[open]').count()} forms, ${await o.page.locator('article h2').count()} places` }
+    const one = await step('Back once'); say('  Back closes Edit and keeps the place', /0 forms, 1 places/.test(one), one)
+    const two = await step('Back twice'); say('  Back again closes the place', /0 forms, 0 places/.test(two), two)
+    await o.tap('Clear the search'); let [ok, how] = await moves(o); say('  list scrolls', ok, how)
+    await o.tap(btn(o, 'Settings')); await wait(300); await o.tap('Connect my Google Sheet'); await wait(300)
+    const three = await step('Back in the connect form'); say('  Back closes the form and stays in the app', o.page.url().includes('dekat') && /0 forms/.test(three), three)
+    ;[ok, how] = await moves(o); say('  list scrolls after that', ok, how)
+    // Closing by hand must leave nothing behind for Back to use up.
+    const before = await o.page.evaluate(() => history.state?.dekat ?? 0); await o.tap(btn(o, 'Settings')).catch(() => o.tap(btn(o, /^Add$/))); await o.tap('Close'); await wait(300); say('  closed by hand, history is level', (await o.page.evaluate(() => history.state?.dekat ?? 0)) === before)
   },
   async 'keyboard up and down in every form'(o) {
     const kb = async (on) => { await o.page.evaluate((on) => {
@@ -65,6 +65,7 @@ const tests = {
       ['Settings', async () => { await o.tap(btn(o, 'Settings')) }, 'Google Maps key'],
       ['Connect', async () => { await o.tap(btn(o, 'Settings')); await o.tap('Connect my Google Sheet') }, 'Connect code'],
       ['Area', async () => { await o.tap(o.page.locator('h1 button')) }, 'Find an area'],
+      ['Send places', async () => { await o.tap('Plan and share'); await o.tap(btn(o, /Send places/)) }, 'Your name'],
     ]) {
       await go()
       if (n === 'Add') await kb(true)
@@ -75,7 +76,7 @@ const tests = {
       say(`  ${n}: "${last}" is above the keyboard`, s.bottom <= top + 1 && s.top >= 0, `${Math.round(s.top)}-${Math.round(s.bottom)} of ${Math.round(top)}`)
       const d1 = await dpos(o.page)
       // Drag inside the sheet with the keyboard up, near its left edge.
-      const y = await o.page.evaluate(() => [...document.querySelectorAll('dialog[open]')].pop().querySelector('.overflow-y-auto').getBoundingClientRect().bottom - 6)
+      const y = await o.page.evaluate(() => ((d) => d.querySelector(d.hasAttribute('data-tight') ? '.sheet-in' : '.sheet-words').getBoundingClientRect())([...document.querySelectorAll('dialog[open]')].pop()).bottom - 6)
       await o.swipe(12, d1.top + 80, 0, Math.min(100, y - d1.top - 80), { hold: 60 }); const d2 = await dpos(o.page)
       await o.swipe(12, y, 0, -Math.min(120, y - d1.top - 70), { hold: 60 }); const d3 = await dpos(o.page)
       say(`  ${n}: scrolls with the keyboard up`, d1.max < 2 || d2.at !== d1.at || d3.at !== d2.at, `${d1.at}>${d2.at}>${d3.at} of ${d1.max}; room ${Math.round(top - d1.top)}`)

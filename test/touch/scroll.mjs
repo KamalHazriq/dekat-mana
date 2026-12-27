@@ -15,8 +15,8 @@ const server = await serve(), browser = await chromium.launch(), all = []
 const jobs = which.split(',').flatMap((g) => Object.entries(GROUPS[g]).filter(([n]) => !only || n === only).map(([n, go]) => ({ g, n, go })))
 async function work() {
   for (let j = jobs.shift(); j; j = jobs.shift()) {
-    const sheet = j.g === 'sheet' ? fakeSheet() : undefined
-    const o = await open(browser, server.url, { w, h, font: font || 100, load: j.g === 'first' ? '' : j.g === 'sheet' ? 'sheet' : 'file', sheet, seed: { swiped: true, reach: 'any' } })
+    const sheet = (j.g === 'sheet' || j.g === 'friends') ? fakeSheet() : undefined
+    const o = await open(browser, server.url, { w, h, font: font || 100, load: j.g === 'first' ? '' : (j.g === 'sheet' || j.g === 'friends') ? 'sheet' : 'file', sheet, seed: { swiped: true, reach: 'any' } })
     o.names = names
     let r
     try { await j.go(o); await o.page.screenshot({ path: `${OUT}/${size}-${j.n.replace(/\W+/g, '-')}.png` }); r = await audit(o, j.n) } catch (e) { r = { name: j.n, broke: String(e.message).slice(0, 400) }; await o.page.screenshot({ path: `${OUT}/${size}-${j.n.replace(/\W+/g, '-')}-broke.png` }) }

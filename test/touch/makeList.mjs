@@ -8,7 +8,7 @@ const A = ['Warung', 'Kedai Kopi', 'Restoran', 'Dapur', 'Gerai', 'Kafe', 'Taman'
 const B = ['Contoh', 'Rekaan', 'Cuba', 'Ujian', 'Pura-Pura', 'Khayal', 'Angan', 'Olok-Olok', 'Mainan', 'Percubaan']
 const FOOD = ['Nasi lemak', 'Ramen', 'Mee tarik', 'Satay', 'Western', 'Coffee', 'Roti canai', 'Thai']
 const DO = ['Hike', 'Pottery', 'Museum', 'Park', 'Bowling', 'Climbing']
-const HEAD = ['id', 'name', 'category', 'area', 'city', 'cuisine', 'price_raw', 'lat', 'lng', 'address', 'geo_confidence', 'google_name', 'place_id', 'google_rating', 'google_reviews', 'primary_type', 'visited', 'visited_at', 'earlier_visits', 'rating', 'review', 'plan_at', 'source_link', 'notes', 'source_tabs']
+const HEAD = ['id', 'name', 'category', 'area', 'city', 'cuisine', 'price_raw', 'lat', 'lng', 'address', 'geo_confidence', 'google_name', 'place_id', 'google_rating', 'google_reviews', 'primary_type', 'visited', 'visited_at', 'earlier_visits', 'rating', 'review', 'plan_at', 'source_link', 'notes', 'source_tabs', 'hours']
 const day = (back) => { const d = new Date(Date.now() - back * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 const LONG = 'A made-up note that is long on purpose. Order the first thing on the board, ask for the sambal on the side, and come before noon because it runs out. '
 const rows = Array.from({ length: 200 }, (_, i) => {
@@ -21,14 +21,14 @@ const rows = Array.from({ length: 200 }, (_, i) => {
   const near = i < 6
   return {
     id: `${cat.slice(0, 2)}-7e57${String(i).padStart(4, '0')}`, name: `${of(A)} ${of(B)} ${i}${long ? ' yang Sangat Panjang Namanya di Tepi Jalan Besar Berhampiran Stesen LRT Rekaan' : ''}`,
-    category: cat, area, city: 'Selangor', cuisine: eat ? of(FOOD) : '', price_raw: i % 3 ? '' : 'RM10-25',
+    category: cat, area, city: 'Selangor', cuisine: eat ? ((c) => (i % 9 === 4 ? '' : c))(of(FOOD)) : '', price_raw: i % 3 ? '' : 'RM10-25',
     lat: pin ? (near ? 3.0733 + rnd() * 0.01 : la + (rnd() - 0.5) * 0.03) : '', lng: pin ? (near ? 101.6067 + rnd() * 0.01 : ln + (rnd() - 0.5) * 0.03) : '',
     address: pin ? `${i}, Jalan Rekaan ${i % 9}, ${area}, Selangor` : '', geo_confidence: pin ? (i % 13 === 4 ? 'low' : i % 13 === 6 ? 'medium' : 'high') : 'skipped', google_name: pin ? `Tempat ${i}` : '', place_id: '',
     google_rating: i % 4 ? (3.5 + rnd() * 1.4).toFixed(1) : '', google_reviews: i % 4 ? Math.round(rnd() * 4000) : '', primary_type: eat ? '' : of(DO),
     visited: been, visited_at: been && i % 25 !== 3 ? day(i * 2) : '', earlier_visits: been && i % 15 === 3 ? `${day(i * 2 + 40)}, ${day(i * 2 + 90)}` : '', rating: been && i % 10 === 3 ? 1 + (i % 5) + (i % 3 === 0 ? 1 : 0) : '',
     review: been && i % 10 === 3 ? LONG : '', plan_at: !been && [10, 21, 32, 41].includes(i) ? day(i === 10 ? 2 : -i) : '',
     source_link: i % 6 === 1 ? `https://www.tiktok.com/@made.up/video/70000000000000${1000 + i}` : i % 6 === 4 ? 'https://guide.example/made-up' : '',
-    notes: i % 3 === 1 ? LONG.repeat(1 + (i % 4)) : '', source_tabs: i % 2 ? 'App' : 'Foodies',
+    notes: i % 3 === 1 ? LONG.repeat(1 + (i % 4)) : '', source_tabs: i % 2 ? 'App' : 'Foodies', hours: i % 4 === 0 ? 'Mo-Su 10:00-22:00' : i % 4 === 1 ? 'Tu-Su 17:00-02:00; Mo off' : '',
   }
 })
 export const values = [HEAD, ...rows.map((r) => HEAD.map((h) => r[h]))]

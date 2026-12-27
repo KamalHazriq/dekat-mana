@@ -11,6 +11,15 @@ const settings = async (o) => { await o.tap(btn(o, 'Settings')) }
 const tab = async (o, n) => { await o.tap(btn(o, n)); await wait(500) }
 const paste = async (o, text) => { await o.page.evaluate((t) => navigator.clipboard.writeText(t), text); await o.tap(btn(o, 'Paste a link')); await wait(1500) }
 const L = 'Tempat 1'
+// A row that slides sideways, pulled until the wanted button is in view.
+export const slide = async (o, n) => { const b = btn(o, n), all = btn(o, 'Every kind'); await all.waitFor({ state: 'attached' }); const { height: h } = o.page.viewportSize(); for (let i = 0; i < 8 && !((y) => y > 60 && y < h - 120)((await o.spot(all)).y); i++) await o.swipe(24, h - 130, 0, -Math.min(90, h - 200), { hold: 60 }); for (let i = 0; i < 8 && !(await o.spot(b)).ok; i++) { const { x, y } = await o.spot(b), w = Math.min(o.page.viewportSize().width, 350) + 20; await o.swipe(x > 0 ? w - 60 : 60, y, x > 0 ? -180 : 180, 2, { hold: 60 }) } await o.tap(b) }
+export const others = async (o) => { await o.tap('Plan and share') }
+export const together = async (o) => { await others(o); await o.tap(btn(o, /Choose together/)); await o.tap(btn(o, /^Deal/)); await wait(400) }
+export const swipeAll = async (o, side) => { for (let i = 0; i < 12 && await o.page.locator('dialog[open]').getByRole('button', { name: side, exact: true }).count(); i++) { await o.tap(o.page.locator('dialog[open]').getByRole('button', { name: side, exact: true })); await wait(350) } }
+export const dayout = async (o) => { await others(o); await o.tap(btn(o, /Plan a day out/)) }
+export const tick = async (o, n) => { for (let i = 0; i < n; i++) await o.tap(o.page.locator('dialog[open] li label').nth(i)) }
+// The names with no location stand at the very end of the list; the filter for dates makes that short.
+export const ideas = async (o) => { await o.tap(btn(o, o.ideas ?? 'Activities')); for (let i = 0; i < 40 && !(await btn(o, /^Choose (a place|places)$/).count()); i++) { const h = o.page.viewportSize().height; await o.swipe(24, h - 130, 0, -(h - 130) * 0.7) } await o.tap(btn(o, /^Choose (a place|places)$/)); await wait(1200) }
 export const GROUPS = {
   list: {
     'nearby half': async () => {},
@@ -59,6 +68,28 @@ export const GROUPS = {
     'discover dates': async (o) => { await tab(o, 'Discover'); await o.tap('Dates') },
     'swipe': async (o) => { await tab(o, 'Discover'); await o.tap('Swipe') },
     'find page': async (o) => { await tab(o, 'Discover'); await o.tap(o.page.locator('.sheet-body li button').first()); await wait(500) },
+  },
+  food: {
+    'food row': (o) => o.tap('Food'),
+    'food not said': async (o) => { await o.tap('Food'); await slide(o, /^Not said/) },
+    'food run': async (o) => { await o.tap('Food'); await slide(o, /^Not said/); await o.tap('Say what it is') },
+    'hours': async (o) => { await place(o, o.names.plain); await o.tap(btn(o, /opening hours|Change the hours/)) },
+    'ideas run': ideas,
+    'ideas somewhere else': async (o) => { await ideas(o); await o.tap('Somewhere else') },
+  },
+  others: {
+    'plan and share': others,
+    'together deal': async (o) => { await others(o); await o.tap(btn(o, /Choose together/)) },
+    'together cards': together,
+    'together sent': async (o) => { await together(o); await swipeAll(o, 'Yes') },
+    'together both': async (o) => { await together(o); await swipeAll(o, 'Yes'); await o.tap('Pass them this phone'); await o.tap('I have the phone'); await swipeAll(o, 'Yes') },
+    'day out choose': dayout,
+    'day out plan': async (o) => { await dayout(o); await tick(o, 4); await o.tap(btn(o, /^Put 4 in order/)); await o.page.locator('ol[aria-label^="Your stops"]').waitFor({ timeout: 15000 }) },
+    'send places': async (o) => { await others(o); await o.tap(btn(o, /Send places/)) },
+  },
+  friends: {
+    'share this list': async (o) => { await o.tap('Close'); await others(o); await o.tap(btn(o, /Share this list/)) },
+    'a link for them': async (o) => { await o.tap('Close'); await others(o); await o.tap(btn(o, /Share this list/)); await o.tap(o.page.getByLabel('Their name')); await o.page.keyboard.insertText('Rekaan'); await o.tap(o.page.getByLabel('Your name')); await o.page.keyboard.insertText('Contoh'); await o.tap('Make their link'); await wait(800) },
   },
   first: { 'first run': async () => {}, 'first settings': settings, 'first connect': (o) => o.tap('Connect my Google Sheet') },
   sheet: {
