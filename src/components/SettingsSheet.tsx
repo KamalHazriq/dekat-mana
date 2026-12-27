@@ -7,7 +7,7 @@ import type { Theme } from '../lib/theme'
 import type { Cell } from '../lib/places'
 import type { Search } from '../hooks/useTrending'
 import { TurnOn } from './Discover'
-import { Button, Choice, field, Sheet } from './ui'
+import { Button, Choice, field, heading, Sheet } from './ui'
 
 const THEMES = [
   { value: 'auto' as const, label: 'Auto', icon: <Smartphone className="size-4.5" aria-hidden="true" /> },
@@ -38,14 +38,14 @@ export function SettingsSheet({
   return (
     <Sheet title="Settings" onClose={onClose}>
       <section>
-        <h3 className="mb-2 font-bold">Appearance</h3>
+        <h3 className={`mb-2.5 ${heading}`}>Appearance</h3>
         <Choice label="Appearance" value={theme} options={THEMES} onChange={onTheme} />
         {theme === 'auto' && <p className="mt-2 text-[0.9375rem] text-muted">Follows your phone.</p>}
       </section>
 
       {mode !== 'preview' && (
         <section className="mt-7 border-t border-rule pt-5">
-          <h3 className="font-bold">Your list</h3>
+          <h3 className={heading}>Your list</h3>
           <p className="mt-1 text-muted">{status}</p>
           <div className="mt-3 space-y-2.5">
             {mode === 'sheet' && (
@@ -75,7 +75,7 @@ export function SettingsSheet({
 
       {mode !== 'preview' && (
         <section className="mt-7 border-t border-rule pt-5">
-          <h3 className="font-bold">Trending places</h3>
+          <h3 className={heading}>Trending places</h3>
           {search === 'on' ? (
             <p className="mt-1 text-muted">On. In Discover, Claude Haiku searches the web when you ask it to, up to 20 times a day. Each look costs about 5 US cents on your own key.</p>
           ) : (
@@ -87,7 +87,7 @@ export function SettingsSheet({
       {mode !== 'preview' && <GooglePhotos />}
 
       <section className="mt-7 border-t border-rule pt-5">
-        <h3 className="font-bold">Where the ratings come from</h3>
+        <h3 className={heading}>Where the ratings come from</h3>
         <p className="mt-1 text-muted">The one star with a number is Google’s average, as it was when the place went into your sheet. The five stars in Been are your own, and only you change them.</p>
       </section>
 
@@ -142,7 +142,7 @@ function GooglePhotos() {
   }
   return (
     <section className="mt-7 border-t border-rule pt-5">
-      <h3 className="font-bold">Google photos and live search</h3>
+      <h3 className={heading}>Google photos and live search</h3>
       {saved ? (
         <>
           <p className="mt-1 text-muted">On. Each place shows Google’s photos, opening hours and reviews, and a search shows Google’s live results.</p>

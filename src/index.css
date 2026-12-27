@@ -137,6 +137,10 @@
     font: inherit;
     color: inherit;
   }
+  /* No single word left alone on a last line. */
+  p, .pretty {
+    text-wrap: pretty;
+  }
   button, a, label {
     touch-action: manipulation;
   }
@@ -178,7 +182,8 @@
 /*
  * The panel over the map. It is an ordinary scrolling box with a gap at the
  * top, so dragging it up and down is the phone's own scrolling. Touches in the
- * gap fall through to the map.
+ * gap fall through to the map. It rests wherever the finger leaves it: with set
+ * stops, a short slow drag was pulled back to where it began.
  */
 .shell {
   --top: calc(max(0.75rem, env(safe-area-inset-top)) + 4rem);
@@ -201,7 +206,6 @@
   overflow-anchor: none;
   overscroll-behavior: contain;
   pointer-events: none;
-  scroll-snap-type: y proximity;
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   container: sheet / inline-size;
 }
@@ -215,12 +219,6 @@
   position: relative;
   height: calc(100% - var(--peek));
 }
-.sheet-stop {
-  position: absolute;
-  inset-inline: 0;
-  height: 1px;
-  scroll-snap-align: start;
-}
 .sheet-body {
   position: relative;
   min-height: 100%;
@@ -228,6 +226,26 @@
   background: var(--c-bg);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   box-shadow: 0 -6px 24px rgb(24 14 10 / 0.2);
+}
+/*
+ * An iPhone never scrolls a box that lets touches through, even when the finger
+ * is on something inside it that does not (WebKit bug 183870). A drag that lands
+ * on a second scrolling box is passed up to the first, so everything in the
+ * panel sits in one. It only counts as scrolling if it can move, hence the 1px.
+ */
+@supports (-webkit-touch-callout: none) {
+  .sheet-grip {
+    overflow-x: scroll;
+    overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
+  }
+  .sheet-grip::after {
+    content: '';
+    display: block;
+    width: calc(100% + 1px);
+    height: 1px;
+    margin-top: -1px;
+  }
 }
 .no-map .sheet-gap {
   height: 0;
@@ -355,7 +373,7 @@ dialog[open] {
 }
 .maplibregl-ctrl-attrib.maplibregl-compact {
   margin: 0 12px 0 0 !important;
-  font: 400 11px/1.5 var(--font-sans);
+  font: 400 12px/1.5 var(--font-sans);
   color: var(--c-muted) !important;
   background: var(--c-bg) !important;
 }

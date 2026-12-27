@@ -50,7 +50,8 @@ Text has at least 4.5 to 1 contrast on every surface it is used on, coloured mar
 ## Type
 
 Sofia Sans Semi Condensed, one family, hosted with the app. Narrow enough for long
-Malay names beside a big number. Body 17 px, details 15 px, names 19 to 30 px, minutes
+Malay names beside a big number. Body 17 px, details 15 px, headings
+inside a page 20 px, names 19 to 30 px, minutes
 30 to 44 px, and up to 100 px on a card. Numbers in columns use figures of equal width.
 
 ## Shape and movement

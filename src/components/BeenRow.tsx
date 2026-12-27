@@ -35,7 +35,7 @@ export function BeenRow({ place, onOpen, onRate }: { place: Place; onOpen: () =>
           <span className="mt-1 line-clamp-1 text-[0.9375rem] leading-snug text-muted">
             <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />{describe(place)}
           </span>
-          {place.review && <span className="mt-1 line-clamp-2 text-[1rem] leading-snug">{place.review}</span>}
+          {place.review && <span className="pretty mt-1 line-clamp-2 text-[1rem] leading-snug">{place.review}</span>}
           {place.stars ? (
             <span className="mt-1.5 flex items-center gap-2.5"><OwnStars n={place.stars} />{times}</span>
           ) : (

@@ -10,6 +10,7 @@ import { mapsSearchUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
 import { FindRow } from './FindRow'
 import type { Away } from './PlaceCard'
+import { heading } from './ui'
 
 const known = (f: Find, places: Place[]) =>
   places.some((p) => (f.placeId !== '' && p.placeId === f.placeId) || (hasLocation(p) && f.lat !== null && f.lng !== null && distance(p, { lat: f.lat, lng: f.lng }) < 250 && sameName(p.name, f.name)))
@@ -66,7 +67,7 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
   const fresh = found.filter((f) => !known(f, places))
   return (
     <section>
-      <h2 className={alone ? 'sr-only' : 'px-5 pt-3 text-[1.0625rem] leading-tight font-extrabold'}>Not on your list</h2>
+      <h2 className={alone ? 'sr-only' : `px-5 pt-4 ${heading}`}>Not on your list</h2>
       <ul>{fresh.map((f) => <FindRow key={f.ids[0]} find={f} away={awayOf(f)} saved={false} onOpen={() => onOpen(f)} onSave={() => onSave(f)} />)}</ul>
       {!fresh.length && done === words && <p className={`px-5 pb-1 text-muted ${alone ? 'pt-5' : 'pt-1'}`}>{found.length ? 'The others we know of are on your list already.' : navigator.onLine ? 'No other place by that name. Try fewer words, or an area.' : 'You are offline, so only places on this phone can be found.'}</p>}
       {asking && <div className="px-5 py-3" role="status"><span className="sr-only">Searching</span><div className="waiting h-12 rounded-ui" /></div>}
@@ -130,7 +131,7 @@ function GoogleSearch({ query, near, onPick }: { query: string; near: Point | nu
   }, [settled])
   return (
     <div className="px-5 py-3">
-      <h3 className="mb-2 font-bold">Live from Google</h3>
+      <h3 className={`mb-2 ${heading}`}>Live from Google</h3>
       <div ref={box} />
       {trouble && <p className="text-muted">{trouble}</p>}
     </div>

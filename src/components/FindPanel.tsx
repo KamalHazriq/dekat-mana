@@ -8,7 +8,7 @@ import { describe, hasLocation } from '../lib/places'
 import { GoogleCard, hostOf, Line } from './PlacePanel'
 import { sayUntil } from '../lib/visits'
 import { tell } from '../lib/tell'
-import { priceOf } from './PlaceCard'
+import { priceOf, Words } from './PlaceCard'
 import { useSeen } from './Picture'
 import { Button, LinkButton, RoundButton } from './ui'
 
@@ -40,7 +40,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
           <div className="min-w-0 flex-1">
             <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance ${find.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{find.name}</h2>
             <p className="mt-1.5 text-muted">
-              <span className={`mr-2 inline-block size-2.5 rounded-[2px] ${DOT[sortOf(find)]}`} aria-hidden="true" />{describe(find)}
+              <span className={`mr-2 inline-block size-2.5 rounded-[2px] ${DOT[sortOf(find)]}`} aria-hidden="true" /><Words of={describe(find)} />
             </p>
           </div>
           <RoundButton label="Back to the list" onClick={onClose} className="bg-panel active:bg-press"><X className="size-5" /></RoundButton>

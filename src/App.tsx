@@ -7,7 +7,7 @@ import { DecideSheet, type Option } from './components/DecideSheet'
 import { Discover, SwipeSheet } from './components/Discover'
 import { Elsewhere } from './components/Elsewhere'
 import { FindPanel } from './components/FindPanel'
-import { Grabber, hiddenBelow, Panel, usePanel } from './components/Panel'
+import { Grabber, Grip, hiddenBelow, Panel, usePanel } from './components/Panel'
 import { RateRun } from './components/RateRun'
 import { SearchIdeas } from './components/SearchIdeas'
 import { Compass } from './components/Way'
@@ -453,25 +453,28 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             {here || loc.status === 'finding' ? <LocateFixed className="size-5.5" /> : <LocateOff className="size-5.5" />}
           </RoundButton>
         )}
+        head={
+          <header className="board-head on-board sticky top-0 z-10 rounded-t-sheet bg-board text-white">
+            <Grip>
+              <Grabber onClick={() => { setAsking(false); list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half') }} />
+              <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 beside:pt-4">
+                {/* With very large text the button goes under the name instead of squeezing it. */}
+                <h1 className="min-w-0 flex-1 basis-36 text-[1.4375rem]">
+                  <button type="button" onClick={() => (searching ? input.current?.focus() : tab === 'been' ? list.go('half') : setForm('area'))} className="block w-full py-0.5 text-left active:opacity-70">
+                    <span className="line-clamp-2 leading-[1.1] font-extrabold text-balance">
+                      {searching ? (shown.length ? `${shown.length} on your list` : extra.length ? `${extra.length} ${extra.length === 1 ? 'place' : 'places'} to save` : 'Nothing on your list') : head}
+                      {!searching && tab !== 'been' && <ChevronDown className="ml-0.5 inline-block size-5 align-[-0.1em]" strokeWidth={3} aria-hidden="true" />}
+                    </span>
+                    <span className="line-clamp-2 text-[1rem] leading-snug text-board-soft">{searching ? `for “${query.trim()}”${shown.length || !extra.length ? '' : ', none on your list yet'}` : whereDetail()}</span>
+                  </button>
+                </h1>
+                {headButton()}
+              </div>
+              {chips()}
+            </Grip>
+          </header>
+        }
       >
-        <header className="board-head on-board sticky top-0 z-10 rounded-t-sheet bg-board text-white">
-          <Grabber onClick={() => { setAsking(false); list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half') }} />
-          <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 beside:pt-4">
-            {/* With very large text the button goes under the name instead of squeezing it. */}
-            <h1 className="min-w-0 flex-1 basis-36">
-              <button type="button" onClick={() => (searching ? input.current?.focus() : tab === 'been' ? list.go('half') : setForm('area'))} className="block w-full py-0.5 text-left active:opacity-70">
-                <span className="line-clamp-2 text-[1.4375rem] leading-[1.1] font-extrabold text-balance">
-                  {searching ? (shown.length ? `${shown.length} on your list` : extra.length ? `${extra.length} ${extra.length === 1 ? 'place' : 'places'} to save` : 'Nothing on your list') : head}
-                  {!searching && tab !== 'been' && <ChevronDown className="ml-0.5 inline-block size-5 align-[-0.1em]" strokeWidth={3} aria-hidden="true" />}
-                </span>
-                <span className="line-clamp-2 text-[1rem] leading-snug text-board-soft">{searching ? `for “${query.trim()}”${shown.length || !extra.length ? '' : ', none on your list yet'}` : whereDetail()}</span>
-              </button>
-            </h1>
-            {headButton()}
-          </div>
-          {chips()}
-        </header>
-
         <div className="pb-6">
           {asking && !searching && <SearchIdeas onPick={(words) => { setQuery(words); input.current?.blur() }} />}
           {searching ? results() : tab === 'new' ? discover() : tab === 'been' ? diary() : nearby()}

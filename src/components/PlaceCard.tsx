@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Check, Star } from 'lucide-react'
 import { formatDrive, type Drive } from '../data/routes'
 import { formatDistance } from '../lib/geo'
@@ -46,6 +47,11 @@ export function Rating({ place, count = false }: { place: Place; count?: boolean
   )
 }
 
+/** Breaks a line between "Theme park" and "Subang Jaya", never inside either. */
+export const Words = ({ of }: { of: string }) => of.split(', ').map((part, i, all) => (
+  <Fragment key={i}>{i > 0 && ' '}<span className="inline-block max-w-full">{part}{i < all.length - 1 && ','}</span></Fragment>
+))
+
 /** One line of the menu. The nearest one is set larger: it is the answer the app is opened for. */
 export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; away: Away | null; lead?: boolean; onOpen: (p: Place) => void }) {
   const pic = useSeen(place)
@@ -74,7 +80,7 @@ export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; 
           {/* Runs on as one sentence, so a short one takes one line and a long one never loses its rating. */}
           <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
             <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
-            <span className="mr-2.5">{describe(place)}</span>{' '}
+            <span className="mr-2.5"><Words of={describe(place)} /></span>{' '}
             {place.visited && (
               <span className="mr-2.5 font-bold whitespace-nowrap text-ink">
                 <Check className="mr-0.5 inline-block size-3.5 align-[-0.1em]" strokeWidth={3.5} aria-hidden="true" />Been
