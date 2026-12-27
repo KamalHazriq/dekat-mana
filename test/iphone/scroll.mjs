@@ -24,7 +24,7 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
 // ---------------------------------------------------------------- the page, and a way to ask it things
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
-const PROBE = `<script>(async()=>{delete Navigator.prototype.serviceWorker;for(;;){try{const r=await fetch('/ask',{cache:'no-store'});const q=await r.json();if(!q.id)continue;let a;try{a={v:await (0,eval)(q.js)}}catch(e){a={e:String(e)}}await fetch('/told?'+q.id,{method:'POST',body:JSON.stringify(a)})}catch{await new Promise(k=>setTimeout(k,300))}}})()</script>`
+const PROBE = `<script>(async()=>{delete Navigator.prototype.serviceWorker;while(!window.__stop){try{const r=await fetch('/ask',{cache:'no-store'});const q=await r.json();if(!q.id)continue;let a;try{a={v:await (0,eval)(q.js)}}catch(e){a={e:String(e)}}await fetch('/told?'+q.id,{method:'POST',body:JSON.stringify(a)})}catch{await new Promise(k=>setTimeout(k,300))}}})()</script>`
 let root = ''
 let listening = null
 let question = null
@@ -45,6 +45,10 @@ const server = createServer((req, res) => {
       if (question?.id === Number(req.url.split('?')[1])) question.heard(JSON.parse(text))
     })
     return
+  }
+  if (path === '/warm') {
+    res.setHeader('content-type', 'text/html')
+    return res.end(`<!doctype html><meta name="viewport" content="width=device-width">${PROBE}<body style="margin:0;height:300vh;background:#cde;font:20px sans-serif">Getting ready`)
   }
   // Never answered, so the page stays as it is while a map loads.
   if (/MapView|maplibre/i.test(path)) return
@@ -140,6 +144,28 @@ async function finger(x1, y1, x2, y2) {
   return js(function () { return window.__felt })
 }
 
+const openUrl = async (path) => {
+  execFileSync('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180${path}`])
+  await wait(5000)
+}
+/** Presses the page until it feels it, and learns where on the glass it lies. */
+async function aim(name) {
+  shift = 0
+  const began = Date.now()
+  for (let i = 0; Date.now() - began < 150_000; i++) {
+    const felt = await finger(200, 330, 201, 331)
+    if (i % 5 === 0) shot(`${name.replace(/\W+/g, '-')}-${i}`)
+    if (felt) {
+      shift = 330 - felt.y
+      console.log(`${name}: felt after ${i + 1} tries, ${Math.round((Date.now() - began) / 1000)} s`)
+      return felt
+    }
+    await wait(1500)
+  }
+  shot(`${name.replace(/\W+/g, '-')}-never`)
+  throw new Error(`${name}: no touch reached the page. ${JSON.stringify(await js(function () { return { shown: document.visibilityState, ready: document.readyState, wide: innerWidth, high: innerHeight, open: !!document.querySelector('dialog[open]'), words: document.body.innerText.slice(0, 80) } }).catch(String))}`)
+}
+
 let rows = []
 async function drag(screen, on, find, up = true, again = false) {
   if (up) await js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p && !document.querySelector('dialog[open]')) p.scrollTop = Math.min(p.scrollTop, 230); return true })
@@ -184,20 +210,16 @@ async function run(build) {
   rows = []
   folder = join(SHOTS, build.replace(/\W+/g, '-'))
   mkdirSync(folder, { recursive: true })
-  execFileSync('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180/?${Date.now()}${SENT}`])
-  await wait(6000)
-  shot('start')
-  for (let i = 0; i < 30 && !(await js(function () { return !!document.querySelector('.sheet-scroll') })); i++) await wait(1000)
-  await wait(2500)
-  shift = 0
-  let first = null
-  for (let i = 0; i < 8 && !first; i++) {
-    first = await finger(200, 330, 201, 331)
-    if (!first) await wait(2000)
-  }
-  if (!first) throw new Error('no touch reached the page')
-  shift = 330 - first.y
-  console.log(`\n${build}: the page starts ${shift} points down the glass; first touch ${JSON.stringify(first)}`)
+  // A new iPhone shows Safari's start page first, and later a tip that lies over the page. Both are over before the app opens.
+  await openUrl('/warm')
+  await aim('warm')
+  await wait(8000)
+  await aim('warm again')
+  await js(function () { window.__stop = true; return true })
+  await openUrl(`/?${Date.now()}${SENT}`)
+  for (let i = 0; i < 60 && !(await js(function () { return !!document.querySelector('.sheet-scroll') })); i++) await wait(1000)
+  const seen = await aim('start')
+  console.log(`\n${build}: the page starts ${shift} points down the glass; first touch ${JSON.stringify(seen)}`)
 
   const list = [['the red header', '.board-head h1'], ['a place', '.sheet-body li button'], ['the filters', '.board-head [aria-pressed]'], ['back down', '.sheet-body li button', false]]
   const top = '.sheet-scroll:not([inert])'
