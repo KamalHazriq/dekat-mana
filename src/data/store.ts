@@ -157,7 +157,8 @@ export class ListStore {
   }
 
   private async run(backend: Backend) {
-    this.publish({ loading: true })
+    this.snap = { ...this.snap, loading: true }
+    this.tell()
     // A change the sheet would not take. The list is still read, so it never goes stale behind it.
     let refused: BackendError | null = null
     let together = Boolean(backend.sendMany)
@@ -225,7 +226,7 @@ export class ListStore {
   private publish(part: Partial<Snapshot>) {
     let places: Place[] = []
     try {
-      places = parseSheet(applyOps(this.saved.values, this.saved.queue, this.saved.who), this.saved)
+      places = this.keep(parseSheet(applyOps(this.saved.values, this.saved.queue, this.saved.who), this.saved))
     } catch {
       /* a broken saved copy shows as empty until the sheet is read */
     }
@@ -234,7 +235,28 @@ export class ListStore {
     )
     const fresh = (this.saved.fresh ?? []).filter((f) => !settled.has(`${f.tab}|${f.key}`))
     this.snap = { ...this.snap, fresh, tabs: this.saved.tabs ?? {}, who: this.saved.who ?? '', owner: this.saved.owner ?? '', places, readAt: this.saved.readAt, waiting: this.saved.queue.length, ...part }
+    this.tell()
+  }
+
+  private tell() {
     for (const fn of this.listeners) fn()
+  }
+
+  /** How each place read the last time. */
+  private read = new Map<string, { text: string; place: Place }>()
+  /** Mostly nothing is new when the sheet is read again. A place that says the same stays the same object, so nothing on screen is drawn again for it. */
+  private keep(places: Place[]): Place[] {
+    const before = this.read
+    this.read = new Map()
+    const kept = places.map((p) => {
+      const text = JSON.stringify(p)
+      const old = before.get(p.ids[0])
+      const place = old?.text === text ? old.place : p
+      this.read.set(p.ids[0], { text, place })
+      return place
+    })
+    const last = this.snap.places
+    return kept.length === last.length && kept.every((p, i) => p === last[i]) ? last : kept
   }
 }
 

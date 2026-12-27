@@ -45,7 +45,7 @@ function* reading(text: string): Generator<undefined, Directory> {
     d.rows.push(row)
     d.names.push(row[0])
     d.plain.push(plainOf(row[0]))
-    if (i % 500 === 0) yield
+    if (i % 200 === 0) yield
   }
   return d
 }
@@ -57,13 +57,13 @@ export function readDirectory(text: string): Directory {
   }
 }
 
-/** Reading 78,000 lines at once would freeze a phone for a second, so it stops for breath in between. */
+/** Reading 78,000 lines at once would freeze a phone for a second, so it stops for breath in between, soon enough that no frame is missed. */
 async function readGently(text: string): Promise<Directory> {
   let since = performance.now()
   for (const r = reading(text); ; ) {
     const step = r.next()
     if (step.done) return step.value
-    if (performance.now() - since > 12) {
+    if (performance.now() - since > 5) {
       await new Promise((ok) => setTimeout(ok))
       since = performance.now()
     }

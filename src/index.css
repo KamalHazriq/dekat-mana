@@ -267,9 +267,9 @@
   /* What each surface is made of. Without glass, simply its own colour. */
   :root {
     --glass: var(--c-page);
-    --sheet: var(--c-page);
     --card: var(--c-bg);
     --bar: var(--c-bg);
+    --dock: var(--c-bg);
     --board: var(--c-board);
     --blur: none;
     --blur-bar: none;
@@ -278,20 +278,23 @@
   @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
     :root[data-glass] {
       --glass: color-mix(in srgb, var(--c-page) 64%, transparent);
-      --sheet: color-mix(in srgb, var(--c-page) 86%, transparent);
+      --paint: var(--c-page);
       --card: color-mix(in srgb, var(--c-bg) 82%, transparent);
-      --bar: color-mix(in srgb, var(--c-bg) 78%, transparent);
-      --board: color-mix(in srgb, var(--c-board) 88%, transparent);
-      --blur: blur(20px) saturate(1.7);
-      /* Less on the small bars. More of it left the words under them sharp in Chrome. */
+      --bar: color-mix(in srgb, var(--c-bg) 90%, transparent);
+      --dock: color-mix(in srgb, var(--c-bg) 78%, transparent);
+      --board: color-mix(in srgb, var(--c-board) 94%, transparent);
+      --blur: blur(16px) saturate(1.7);
+      /* Less on the tab bar. More of it left the words under it sharp in Chrome. */
       --blur-bar: blur(8px) saturate(1.7);
       --scrim: rgb(20 12 10 / 0.36);
       --c-panel: rgb(255 255 255 / 0.7);
     }
     :root[data-glass][data-theme='dark'] {
       --glass: color-mix(in srgb, var(--c-bg) 62%, transparent);
+      --paint: var(--c-bg);
       --card: color-mix(in srgb, var(--c-page) 72%, transparent);
-      --bar: color-mix(in srgb, var(--c-bg) 82%, transparent);
+      --bar: color-mix(in srgb, var(--c-bg) 90%, transparent);
+      --dock: color-mix(in srgb, var(--c-bg) 82%, transparent);
       --scrim: rgb(5 4 4 / 0.5);
       --c-panel: color-mix(in srgb, var(--c-ink) 12%, transparent);
     }
@@ -367,11 +370,9 @@
 @utility lift {
   box-shadow: var(--lift);
 }
-/* A button or a bar that floats on the map. */
+/* A button or a bar that floats on the map. Small ones are clear enough without a blur of their own, which costs as much as a large one. */
 @utility floats {
   background: var(--bar);
-  -webkit-backdrop-filter: var(--blur-bar);
-  backdrop-filter: var(--blur-bar);
   box-shadow: inset 0 0 0 1px var(--edge), var(--lift);
 }
 /* What there is to read lies on a clearer layer than the glass around it. */
@@ -414,6 +415,9 @@
 .tabs {
   bottom: var(--under);
   height: 4rem;
+  background: var(--dock);
+  -webkit-backdrop-filter: var(--blur-bar);
+  backdrop-filter: var(--blur-bar);
 }
 .sheet-scroll {
   position: absolute;
@@ -455,10 +459,14 @@
   backdrop-filter: var(--blur);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   box-shadow: inset 0 0 0 1px var(--edge), 0 -6px 24px rgb(20 20 25 / 0.2);
+  transition: background-color 160ms;
 }
-.board-head {
-  -webkit-backdrop-filter: var(--blur-bar);
-  backdrop-filter: var(--blur-bar);
+/* It covers the map, so it is painted over, and the blur goes once the paint is on. It comes back at once when the map does. */
+[data-covers] .sheet-pane {
+  background: var(--paint, var(--glass));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: background-color 160ms, -webkit-backdrop-filter 0s 160ms, backdrop-filter 0s 160ms;
 }
 /*
  * An iPhone never scrolls a box that lets touches through, even when the finger
@@ -581,7 +589,8 @@ dialog[data-tight] > .sheet-in > .sheet-words {
   border-radius: 50%;
   background: var(--c-me);
   opacity: 0.18;
-  animation: pulse 2.4s ease-out infinite;
+  /* A few times and no more. One that never ends keeps the whole screen being drawn, and the glass over it blurred again each time. */
+  animation: pulse 2.4s ease-out 3;
 }
 .me[data-old]::before {
   animation: none;
@@ -614,11 +623,10 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 @keyframes sheet-up {
   from { transform: translateY(32px); opacity: 0; }
 }
+/* Not glass. It covers the list and not the map, so there is only more text to see through it. */
 dialog {
-  background: var(--sheet);
+  background: var(--c-page);
   box-shadow: inset 0 1px 0 var(--edge);
-  -webkit-backdrop-filter: var(--blur);
-  backdrop-filter: var(--blur);
 }
 dialog[data-keyboard] {
   margin-bottom: var(--keyboard);

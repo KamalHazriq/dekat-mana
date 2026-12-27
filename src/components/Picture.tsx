@@ -10,7 +10,8 @@ export function useSeen(place: Place): Pic | null {
     if (!pic || pic.fit === 'logo') lookForPicture(place)
   }, [pic, place.ids[0]])
   useEffect(() => {
-    if (!pic) return
+    // One kept on the phone is always there, and does not have to be opened twice.
+    if (!pic || pic.src.startsWith('blob:')) return
     const img = new Image()
     img.referrerPolicy = 'no-referrer'
     img.onerror = () => setBroken(pic.src)

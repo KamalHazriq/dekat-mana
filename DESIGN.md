@@ -42,10 +42,12 @@ from dating apps for the cards. Left out on purpose: feeds, followers, streaks a
 
 ## Glass
 
-Glass is for what floats: the panel, the search bar, the tab bar, the forms. What there is
+Glass is for what floats over the map: the panel, the search bar, the tab bar. What there is
 to read lies on a clearer card on top of it, so a busy map never gets behind small words.
 
 - One pane stays still behind the whole list. Blurring behind each row would be slow.
+- A blur is worked out again for every frame that something moves in front of it or behind it. So only the pane and the tab bar have one, and the pane turns to paint while it covers the map. The search bar and the round buttons are nearly solid instead. Forms cover the list, not the map, so they are paint.
+- Nothing on the map moves for ever. The dot pulses three times and stops.
 - It can be turned off in settings, and it is off when the phone asks for less transparency or cannot blur. Then every surface is simply its own colour.
 - Buttons on the pane and buttons on a card are different colours (panel and tint), because they lie on different things.
 

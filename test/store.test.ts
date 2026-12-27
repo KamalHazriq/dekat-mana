@@ -184,6 +184,21 @@ describe('the list on the phone', () => {
     s.change({ type: 'remove', id: 'fo-6' })
     expect(s.get().waiting).toBe(0)
   })
+  it('gives back the same places when the sheet says nothing new, and a new one only for what changed', async () => {
+    const { f, backend } = fakeSheet()
+    f.values = [HEAD, ['fo-1', 'Senja', 3, 101, false, ''], ['fo-2', 'Roti', 3.1, 101, false, '']]
+    const s = new ListStore(backend, memory())
+    await s.sync()
+    const first = s.get().places
+    f.values = f.values.map((r) => [...r])
+    await s.sync()
+    expect(s.get().places).toBe(first)
+    f.values = f.values.map((r) => (r[0] === 'fo-2' ? ['fo-2', 'Roti Canai', 3.1, 101, false, ''] : r))
+    await s.sync()
+    expect(names(s)).toEqual(['Senja', 'Roti Canai'])
+    expect(s.get().places[0]).toBe(first[0])
+    expect(s.get().places[1]).not.toBe(first[1])
+  })
   it('survives a damaged saved copy', () => {
     const disk = memory()
     disk.setItem('dekat.list', '{"values":')

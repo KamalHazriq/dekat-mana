@@ -274,12 +274,18 @@ export function nearestFirst(places: Place[], from: Point): Near[] {
 export const fold = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").toLowerCase()
 
+/** Everything about a place that a search looks in, put together once. */
+const hays = new WeakMap<Place, string>()
 export function matches(p: Place, query: string): boolean {
   const words = fold(query).split(/\s+/).filter(Boolean)
   if (words.length === 0) return true
-  const kind = foodOf(p)
-  const hay = fold([p.name, kind && foodLabel(kind), p.matchedName, p.area, p.city, p.cuisine, p.type, p.notes, p.review, p.address].join(' '))
-  return words.every((w) => hay.includes(w))
+  let hay = hays.get(p)
+  if (hay === undefined) {
+    const kind = foodOf(p)
+    hay = fold([p.name, kind && foodLabel(kind), p.matchedName, p.area, p.city, p.cuisine, p.type, p.notes, p.review, p.address].join(' '))
+    hays.set(p, hay)
+  }
+  return words.every((w) => hay!.includes(w))
 }
 
 /** The same shop already in the list, by name or by Google's id for it. */

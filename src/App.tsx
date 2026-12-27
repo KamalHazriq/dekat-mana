@@ -1,5 +1,5 @@
 import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Search, Settings2, Star, Users, X } from 'lucide-react'
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AreaSheet, type PickedArea } from './components/AreaSheet'
 import { addFresh, InboxSheet } from './components/InboxSheet'
 import { BeenRow } from './components/BeenRow'
@@ -126,7 +126,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const [food, setFood] = useState<FoodPick>('')
   const [order, setOrder] = useState<'latest' | 'best'>('latest')
   const [area, setArea] = useState<PickedArea | null>(() => load('area', null))
-  const [query, setQuery] = useState('')
+  const [typed, setQuery] = useState('')
+  /** What is searched for. It may be a letter behind the box, so the letters never wait for the list. */
+  const query = useDeferredValue(typed)
   const [count, setCount] = useState(PAGE)
   const [pickedId, setPickedId] = useState<string | null>(null)
   const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | 'decide' | 'swipe' | 'rate' | 'foods' | 'ideas' | 'others' | 'together' | 'dayout' | 'send' | 'people' | null>(() => (start || hasDraft() ? 'add' : null))
@@ -313,6 +315,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const openPlace = useCallback((p: Place) => openId(p.ids[0]), [openId])
   const closePlace = useCallback(() => setPickedId(null), [])
   const closeForm = useCallback(() => setForm(null), [])
+  const dropMap = useCallback(() => setMap(false), [])
+  const rate = useCallback((p: Place) => setVisiting(p.ids[0]), [])
 
   function show(t: Tab) {
     if (picked) closePlace()
@@ -430,13 +434,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               wide={diaryMap}
               me={origin}
               rough={rough}
-              heading={compass.on ? compass.heading : null}
+              compass={compass.on}
               picked={picked}
               route={route && picked && route.id === picked.ids[0] ? route.route.line : null}
               frame={`${recentre}|${tab}|${tab === 'new' ? `${topic}${newFinds.length > 0}` : filter + food}|${settled}|${searching ? (near[0]?.place ?? extra[0])?.ids[0] ?? '' : ''}`}
               covered={covered}
               onPick={openId}
-              onFail={() => setMap(false)}
+              onFail={dropMap}
             />
           </Suspense>
         </MapGuard>
@@ -449,7 +453,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           <input
             ref={input}
             type="search"
-            value={query}
+            value={typed}
             placeholder="Search any place"
             enterKeyHint="search"
             autoComplete="off"
@@ -927,7 +931,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         </div>
       )
     }
-    const line = (p: Place) => <BeenRow key={p.ids[0]} place={p} onOpen={() => openPlace(p)} onRate={() => setVisiting(p.ids[0])} />
+    const line = (p: Place) => <BeenRow key={p.ids[0]} place={p} onOpen={openPlace} onRate={rate} />
     const groups = (order === 'best' ? byStars : byMonth)(shown).map((m) => (
       <section key={m.label}>
         <Band label={m.label} count={m.places.length} />

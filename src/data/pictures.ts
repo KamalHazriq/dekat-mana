@@ -24,10 +24,8 @@ const DB = 'dekat'
 const TABLE = 'pictures'
 const book = new Map<string, Picture>()
 const listeners = new Set<() => void>()
-let version = 0
 
 function changed() {
-  version++
   for (const fn of listeners) fn()
 }
 const subscribe = (fn: () => void) => {
@@ -231,10 +229,15 @@ function find(p: Place): Picture | null {
     const got = book.get(id)
     if (got) return got
   }
-  return p.picture ? { src: p.picture, fit: 'photo', credit: 'Wikimedia Commons', page: p.picturePage } : null
+  if (!p.picture) return null
+  const same = given.get(p)
+  if (same) return same
+  const made: Picture = { src: p.picture, fit: 'photo', credit: 'Wikimedia Commons', page: p.picturePage }
+  given.set(p, made)
+  return made
 }
+/** The pictures that came with the list. Each is made once, so asking again gives the same one. */
+const given = new WeakMap<Place, Picture>()
 
-export function usePicture(p: Place): Picture | null {
-  useSyncExternalStore(subscribe, () => version)
-  return find(p)
-}
+/** Speaks up only when this place's own picture changes. */
+export const usePicture = (p: Place): Picture | null => useSyncExternalStore(subscribe, () => find(p))

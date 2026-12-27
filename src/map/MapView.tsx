@@ -5,7 +5,8 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { GeoJSON as Geo, Point as GeoPoint } from 'geojson'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
+import { headingNow, onHeading } from '../hooks/useCompass'
 import { distance, type Point } from '../lib/geo'
 import { sortOf, type Sort } from '../lib/kinds'
 import type { Colour } from '../lib/theme'
@@ -26,7 +27,8 @@ export interface MapProps {
   me: (Point & { accuracy: number }) | null
   /** An old position, or an area chosen by hand. */
   rough: boolean
-  heading: number | null
+  /** Whether the dot shows which way the phone points. */
+  compass: boolean
   picked: Place | null
   route: [number, number][] | null
   /** Changes when the view should go back to the person and their nearest places. */
@@ -88,7 +90,7 @@ function halo(p: Point, metres: number) {
 }
 const NOTHING = { type: 'FeatureCollection' as const, features: [] }
 
-export default function MapView(props: MapProps) {
+export default memo(function MapView(props: MapProps) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MapLibre | null>(null)
   const dot = useRef<{ marker: Marker; el: HTMLDivElement } | null>(null)
@@ -111,7 +113,10 @@ export default function MapView(props: MapProps) {
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
-        fadeDuration: 120,
+        // Names appear at once. Fading each one in would draw the whole map again for every step of it.
+        fadeDuration: 0,
+        // An iPhone has three dots to a point. Drawing two of them looks the same on a map, and is less than half the work.
+        pixelRatio: Math.min(window.devicePixelRatio, 2),
       })
     } catch {
       latest.current.onFail()
@@ -235,9 +240,13 @@ export default function MapView(props: MapProps) {
   useEffect(() => {
     const d = dot.current
     if (!d) return
-    d.el.toggleAttribute('data-heading', props.heading !== null && !props.rough)
-    if (props.heading !== null) (d.el.firstElementChild as HTMLElement).style.rotate = `${props.heading}deg`
-  }, [props.heading, props.rough])
+    const on = props.compass && !props.rough
+    d.el.toggleAttribute('data-heading', on)
+    if (!on) return
+    const turn = () => void ((d.el.firstElementChild as HTMLElement).style.rotate = `${headingNow() ?? 0}deg`)
+    turn()
+    return onHeading(turn)
+  }, [props.compass, props.rough])
 
   // Frame you with your nearest places: at the start, when the starting point jumps, and on request.
   useEffect(() => {
@@ -279,7 +288,7 @@ export default function MapView(props: MapProps) {
 
   // The library sets its own position on this box, so its size is given directly.
   return <div ref={box} className="size-full" aria-label="Map of your places" role="region" />
-}
+})
 
 const BOLD_FONT = ['Noto Sans Bold']
 /** Extra room at the top keeps things clear of the map's credits. */

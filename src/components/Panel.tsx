@@ -74,9 +74,22 @@ export function Panel({
       else if (Math.abs(el.scrollTop - before[panel.aim.current]) < 4) panel.go(panel.aim.current, false)
     }
     measure()
-    const watch = new ResizeObserver(measure)
+    // Glass is worked out again for every frame the list moves over it. With the map all covered there is nothing to see through it, so it turns to plain paint.
+    const cover = () => {
+      const top = was.current?.full ?? 0
+      el.toggleAttribute('data-covers', top > 0 && el.scrollTop >= top - 1)
+    }
+    cover()
+    el.addEventListener('scroll', cover, { passive: true })
+    const watch = new ResizeObserver(() => {
+      measure()
+      cover()
+    })
     watch.observe(el)
-    return () => watch.disconnect()
+    return () => {
+      el.removeEventListener('scroll', cover)
+      watch.disconnect()
+    }
   }, [fits])
   return (
     <>

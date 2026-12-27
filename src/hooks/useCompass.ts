@@ -1,13 +1,25 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 type IOSOrientation = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<'granted' | 'denied'> }
 type Reading = DeviceOrientationEvent & { webkitCompassHeading?: number }
 
-/** Which way the phone points, in degrees from north. iPhones only allow it after a tap. */
+let heading: number | null = null
+const hearers = new Set<() => void>()
+/** Which way the phone points, in degrees from north. It changes many times a second, so only what turns with it listens. */
+export const headingNow = () => heading
+export function onHeading(fn: () => void) {
+  hearers.add(fn)
+  return () => {
+    hearers.delete(fn)
+  }
+}
+export const useHeading = () => useSyncExternalStore(onHeading, headingNow)
+
+/** Whether the phone says which way it points. iPhones only allow it after a tap. */
 export function useCompass() {
   const supported = typeof window !== 'undefined' && 'DeviceOrientationEvent' in window && navigator.maxTouchPoints > 0
   const [on, setOn] = useState(false)
-  const [heading, setHeading] = useState<number | null>(null)
+  const [heard, setHeard] = useState(false)
   const [refused, setRefused] = useState(false)
 
   const start = useCallback(async () => {
@@ -33,15 +45,18 @@ export function useCompass() {
         : r.absolute && r.alpha !== null ? (360 - r.alpha) % 360
         : null
       if (h === null || h < 0) return
-      setHeading((old) => (old !== null && Math.abs(((h - old + 540) % 360) - 180) < 4 ? old : h))
+      if (heading !== null && Math.abs(((h - heading + 540) % 360) - 180) < 4) return
+      heading = h
+      setHeard(true)
+      hearers.forEach((fn) => fn())
     }
     window.addEventListener(name, read)
-    const none = setTimeout(() => setHeading((h) => (h === null && setRefused(true), h)), 3000)
+    const none = setTimeout(() => heading === null && setRefused(true), 3000)
     return () => {
       window.removeEventListener(name, read)
       clearTimeout(none)
     }
   }, [on])
 
-  return { supported: supported && !refused, on: on && heading !== null, heading: heading ?? 0, start }
+  return useMemo(() => ({ supported: supported && !refused, on: on && heard, start }), [supported, refused, on, heard, start])
 }

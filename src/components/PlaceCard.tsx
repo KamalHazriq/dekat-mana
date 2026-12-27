@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, memo } from 'react'
 import { Check, Star } from 'lucide-react'
 import { formatDrive, guessMinutes, type Drive } from '../data/routes'
 import { useSign } from '../hooks/useHours'
@@ -56,8 +56,18 @@ export const Words = ({ of }: { of: string }) => of.split(', ').map((part, i, al
   <Fragment key={i}>{i > 0 && ' '}<span className="inline-block max-w-full">{part}{i < all.length - 1 && ','}</span></Fragment>
 ))
 
-/** One line of the menu. The nearest one is set larger: it is the answer the app is opened for. */
-export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; away: Away | null; lead?: boolean; onOpen: (p: Place) => void }) {
+/** The same trip, though worked out again. */
+const sameAway = (a: Away | null, b: Away | null) =>
+  a === b || (a !== null && b !== null && a.metres === b.metres && a.rough === b.rough && a.drive?.seconds === b.drive?.seconds && a.drive?.metres === b.drive?.metres)
+
+interface Row {
+  place: Place
+  away: Away | null
+  lead?: boolean
+  onOpen: (p: Place) => void
+}
+/** One line of the menu. The nearest one is set larger: it is the answer the app is opened for. Drawn again only when what it says has changed. */
+export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOpen }: Row) {
   const pic = useSeen(place)
   const price = away && priceOf(away)
   const door = useSign(place, away ? minutesAway(away) : 0)
@@ -103,4 +113,4 @@ export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; 
       </button>
     </li>
   )
-}
+}, (a, b) => a.place === b.place && a.lead === b.lead && a.onOpen === b.onOpen && sameAway(a.away, b.away))
