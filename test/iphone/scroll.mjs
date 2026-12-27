@@ -186,6 +186,14 @@ async function drag(screen, on, find, up = true, again = false) {
   const ok = could < 8 ? null : up ? moved > Math.min(30, could / 2) : moved < -Math.min(30, could / 2)
   rows.push({ screen, on, ok, moved: Math.round(moved), could: Math.round(could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `${x},${y}`, note: could < 8 ? 'nothing to scroll' : from?.what })
 }
+/** A row that slides sideways inside the panel, which itself only goes up and down. */
+async function slide(screen, on, find) {
+  const row = () => js(function (find) { const e = document.querySelector(find); const r = e.getBoundingClientRect(); return { left: e.scrollLeft, could: e.scrollWidth - e.clientWidth, y: Math.round(r.top + r.height / 2) } }, find)
+  const before = await row()
+  const felt = await finger(320, before.y, 90, before.y)
+  const moved = (await row()).left - before.left
+  rows.push({ screen, on, ok: before.could < 8 ? null : moved > Math.min(30, before.could / 2), moved: Math.round(moved), could: Math.round(before.could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `320,${before.y}`, note: 'sideways' })
+}
 const press = (find) => js(function (find) { const e = [...document.querySelectorAll(find)].find((x) => !x.closest('[inert]')); e?.click(); return !!e }, find)
 const button = (words) => js(function (words) { const e = [...document.querySelectorAll('button,a')].find((x) => !x.closest('[inert]') && (x.getAttribute('aria-label') || x.textContent).trim().startsWith(words)); e?.click(); return !!e }, words)
 const reset = () => js(function () { const d = [...document.querySelectorAll('dialog[open]')]; d.forEach((x) => x.close()); const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p) p.scrollTop = 0; return true })
@@ -229,6 +237,8 @@ async function run(build) {
   await screen('Area', async () => { await press('.board-head h1 button') }, [['an area', 'dialog[open] li button'], ['back down', 'dialog[open] li button', false]])
   await screen('Nearby', async () => { await press('dialog[open] li button'); await reset() }, list)
   await screen('Food', async () => { await reset(); await press('.board-head [aria-pressed]:nth-of-type(2)'); await wait(600); await lift() }, [['the kinds of food', '[aria-label="Kind of food"] button']])
+  await lift()
+  await slide('Food', 'the kinds, sideways', '[aria-label="Kind of food"]').catch((e) => rows.push({ screen: 'Food', on: 'the kinds, sideways', ok: false, note: String(e).slice(0, 200) }))
   await screen('Discover', async () => { await reset(); await button('Discover') }, list)
   await screen('Been', async () => { await reset(); await button('Been') }, list)
   await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body li button') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])

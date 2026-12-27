@@ -2,7 +2,7 @@ let at = { x: -1, y: -1 }
 if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e) => { at = { x: e.clientX, y: e.clientY } }, { capture: true, passive: true })
 
 /**
- * Call when a tap opens something new under the finger. The second of two quick
+ * Call when a tap opens or closes something, and puts something else under the finger. The second of two quick
  * taps would press whatever just appeared there, so one on the same spot is
  * dropped for a moment. A tap anywhere else is meant, and goes through.
  */

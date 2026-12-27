@@ -1,6 +1,7 @@
 import { ChevronDown, X } from 'lucide-react'
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { useBack } from '../lib/layers'
+import { dropSecondTap } from '../lib/taps'
 
 /** A phone's keyboard lies over the page without telling it. This keeps the form, and its button, above it. */
 function aboveKeyboard(el: HTMLElement) {
@@ -33,7 +34,12 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
     if (!d.open) d.showModal()
     // Reading starts at the title. Without this the browser puts a ring around Close when nothing was tapped.
     if (document.activeElement?.getAttribute('aria-label') === 'Close') d.querySelector('h2')?.focus({ preventScroll: true })
-    return aboveKeyboard(d)
+    const rest = aboveKeyboard(d)
+    return () => {
+      rest?.()
+      // What was behind it is under the finger now.
+      dropSecondTap()
+    }
   }, [])
   useBack(true, () => ref.current?.close())
   return (
