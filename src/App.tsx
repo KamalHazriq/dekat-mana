@@ -43,8 +43,10 @@ import { ago, keepStorage, load, save } from './lib/device'
 import { BANDS, bandOf, bearing, distance, formatDistance, type Point } from './lib/geo'
 import { foodOf, foodsIn } from './lib/foods'
 import { placeless } from './lib/ideas'
+import { useBack } from './lib/layers'
 import { rowFrom, type Arrival } from './lib/pack'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
+import { dropSecondTap } from './lib/taps'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
 import { keepSearch } from './lib/searches'
@@ -283,26 +285,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }, [picked?.ids[0], picked?.lat, picked?.lng, origin?.lat.toFixed(3), origin?.lng.toFixed(3)])
 
   // Swiping back leaves a place, as it would on any page.
-  useEffect(() => {
-    const back = () => setPickedId(null)
-    window.addEventListener('popstate', back)
-    return () => window.removeEventListener('popstate', back)
-  }, [])
+  useBack(pickedId !== null, () => setPickedId(null))
 
   const openId = useCallback((id: string) => {
     if (document.activeElement !== document.body) opener.current ??= document.activeElement
     input.current?.blur()
     setAsking(false)
-    setPickedId((old) => {
-      if (old === null) {
-        try {
-          history.pushState({ dekat: 1 }, '')
-        } catch {
-          /* a locked-down frame */
-        }
-      }
-      return id
-    })
+    dropSecondTap()
+    setPickedId(id)
   }, [])
   // Focus goes to the place that opened, and back to where it was, for anyone using keys or a screen reader.
   const opener = useRef<Element | null>(null)
@@ -320,10 +310,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     return () => window.removeEventListener('keydown', press)
   }, [pickedId])
   const openPlace = useCallback((p: Place) => openId(p.ids[0]), [openId])
-  const closePlace = useCallback(() => {
-    if ((history.state as { dekat?: number } | null)?.dekat) history.back()
-    else setPickedId(null)
-  }, [])
+  const closePlace = useCallback(() => setPickedId(null), [])
   const closeForm = useCallback(() => setForm(null), [])
 
   function show(t: Tab) {
@@ -750,14 +737,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         />
       )}
 
-      <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
+      <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 beside:right-auto beside:left-(--side) beside:w-(--side-width) ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
         {toast && (
-          <div className="lift arrive pointer-events-auto mx-auto flex min-h-14 max-w-[28rem] items-center justify-between gap-3 rounded-ui bg-ink py-1 pr-2 pl-5 text-bg">
+          <div className="lift arrive mx-auto flex min-h-14 max-w-[28rem] items-center justify-between gap-3 rounded-ui bg-ink py-1 pr-2 pl-5 text-bg">
             <span className="line-clamp-2 font-bold">{toast.text}</span>
             {toast.undo && (
               <button
                 type="button"
-                className="min-h-11 shrink-0 rounded-ui px-3 font-extrabold underline underline-offset-4"
+                className="pointer-events-auto min-h-11 shrink-0 rounded-ui px-3 font-extrabold underline underline-offset-4"
                 onClick={() => {
                   toast.undo?.()
                   setToast(null)

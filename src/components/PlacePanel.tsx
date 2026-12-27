@@ -304,7 +304,7 @@ function TikTok({ place }: { place: Place }) {
         title={`TikTok of ${place.name}`}
         src={`https://www.tiktok.com/player/v1/${video}?autoplay=1&rel=0`}
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-        className="mx-auto mt-5 aspect-[9/16] max-h-[70dvh] w-auto max-w-full rounded-ui bg-panel"
+        className="mx-auto mt-5 aspect-[9/16] max-h-[60dvh] w-auto max-w-full rounded-ui bg-panel"
       />
     )
   }

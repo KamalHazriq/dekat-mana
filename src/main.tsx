@@ -12,6 +12,7 @@ import { loadPictures, useTikTokCovers } from './data/pictures'
 import { carryTryout, fileBackend, SAMPLE, tryout } from './data/sample'
 import { beginList, clearSaved, ListStore, replaceSaved } from './data/store'
 import { deviceStorage, load, save } from './lib/device'
+import { watchBack } from './lib/layers'
 import { readArrival, takeArrival, type Arrival } from './lib/pack'
 import { takeSharedLink } from './lib/share'
 import type { Cell } from './lib/places'
@@ -160,6 +161,7 @@ async function start() {
   void loadPictures()
   const brought = starter ? null : await takeArrival()
   if (!starter) setTimeout(() => void keepDirectory().catch(() => {}), 8_000)
+  watchBack()
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Root starter={starter} brought={brought} />

@@ -347,7 +347,7 @@ function Details({ id, category, what, price, notes, hours, onChange }: {
       </div>
       <HoursField value={hours} onChange={(v) => onChange({ hours: v })} />
       <Field label="Notes" htmlFor={`${id}-notes`}>
-        <textarea id={`${id}-notes`} rows={3} maxLength={900} className={`${field} block resize-none py-2.5`} value={notes} onChange={(e) => onChange({ notes: e.target.value })} />
+        <textarea id={`${id}-notes`} rows={3} maxLength={900} className={`${field} grows block min-h-24 resize-none py-2.5`} value={notes} onChange={(e) => onChange({ notes: e.target.value })} />
       </Field>
     </>
   )

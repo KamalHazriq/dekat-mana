@@ -44,8 +44,8 @@ export function Discover({ topic, trend, finds, area, connected, guest, awayOf, 
           <div className="waiting mt-3 h-1.5 rounded-full" />
         </div>
       ) : trend.search === 'on' ? (
-        <div className="flex items-center justify-between gap-3 border-b border-rule bg-panel py-1.5 pr-2 pl-5">
-          <p className="py-1.5 text-[1rem] leading-snug">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-rule bg-panel py-1.5 pr-2 pl-5">
+          <p className="min-w-0 flex-1 basis-40 py-1.5 text-[1rem] leading-snug">
             {problem ?? (moved ? `You are near ${area} now.` : look && mine ? `Claude Haiku looked ${sayDay(dayKey(new Date(look.at)))}.` : 'See what people are talking about now.')}
           </p>
           <Button look="quiet" className="shrink-0" onClick={() => void trend.look(topic, area, mine && !moved)}>{problem ? 'Try again' : mine && !moved ? 'Look again' : `Look near ${area.length > 14 ? 'here' : area}`}</Button>

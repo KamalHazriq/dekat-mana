@@ -75,15 +75,19 @@ export function Panel({
     return () => watch.disconnect()
   }, [fits])
   return (
+    <>
     <div ref={panel.ref} className={`sheet-scroll no-bar z-10 ${overTabs ? 'over-tabs' : ''} ${hidden ? 'invisible' : ''}`} inert={hidden}>
       <div className="sheet-gap">
-        {floating && <div className="pointer-events-auto absolute right-3 bottom-3 flex flex-col gap-2">{floating}</div>}
+        {floating && <div className="pointer-events-auto absolute right-3 bottom-3 flex flex-col gap-2 beside:hidden">{floating}</div>}
       </div>
       <section aria-label={label} className="sheet-body">
         {head}
         <Grip>{children}</Grip>
       </section>
     </div>
+    {/* With the panel at the side there is no gap above it, so these stand on the map itself. */}
+    {floating && <div className="fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 hidden flex-col gap-2 beside:flex">{floating}</div>}
+    </>
   )
 }
 
@@ -93,7 +97,7 @@ export const Grip = ({ children }: { children: ReactNode }) => <div className="s
 /** Shows the panel can be pulled. Tapping it does the same for anyone who cannot drag. */
 export function Grabber({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" aria-label="Show more or less of the list" onClick={onClick} className="grid h-4.5 w-full place-items-center beside:hidden">
+    <button type="button" aria-label="Show more or less of the list" onClick={onClick} className="grid h-6 w-full place-items-center beside:hidden">
       <span className="h-1 w-10 rounded-full bg-current opacity-40" />
     </button>
   )
