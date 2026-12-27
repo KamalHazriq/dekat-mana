@@ -247,6 +247,17 @@
     margin-top: -1px;
   }
 }
+/* What is pressed is not read. On an iPhone a slow press would pick out its words, and the finger then drags those and not the list. */
+label,
+button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
 /* A box for words is as tall as its words, so a finger on it moves the form and not the words. */
 .grows {
   field-sizing: content;
