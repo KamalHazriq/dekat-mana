@@ -29,6 +29,9 @@ const PROBE = `<script>addEventListener('touchstart',(e)=>{const t=e.touches[0];
 let root = ''
 /** Style sheets that were asked for and not answered. */
 let held = []
+let mode = 'held'
+/** A browser opens six connections to one address and no more, so none may be left hanging when a page is done with. */
+const letGo = () => { for (const h of held) h.res.destroy(); held = [] }
 let listening = null
 let question = null
 let n = 0
@@ -54,10 +57,7 @@ const server = createServer((req, res) => {
     return res.end(`<!doctype html><meta name="viewport" content="width=device-width">${PROBE}<body style="margin:0;height:300vh;background:#cde;font:20px sans-serif;-webkit-user-select:none">Getting ready`)
   }
   // Never answered, so the page stays as it is while a map loads.
-  if (/MapView|maplibre/i.test(path) && !(process.env.CSS === 'given' && path.endsWith('.css'))) {
-    if (path.endsWith('.css')) held.push(res)
-    return
-  }
+  if (/MapView|maplibre/i.test(path) && !(mode === 'given' && path.endsWith('.css'))) return void held.push({ res, css: path.endsWith('.css') })
   const file = join(root, path.endsWith('/') ? `${path}index.html` : path)
   if (!existsSync(file)) return res.writeHead(404).end()
   res.setHeader('content-type', TYPES[extname(file)] ?? 'text/plain')
@@ -225,54 +225,62 @@ const began = Date.now()
 folder = join(SHOTS, 'repeat'); mkdirSync(folder, { recursive: true })
 await openUrl('/warm'); await aim('warm'); await wait(8000); await aim('warm again')
 const painted = () => js(function () { return performance.getEntriesByType('paint').map((p) => p.name + ' ' + Math.round(p.startTime)).join(', ') || 'never drawn' }).catch(String)
-for (let round = 1; round <= (Number(process.env.ROUNDS) || 4) && Date.now() - began < 19 * 60_000; round++) for (const build of builds) {
-  const tag = `${build}-${round}`
+const turns = builds.flatMap((b) => [[b, 'held'], [b, 'given']])
+for (let n = 0; Date.now() - began < Number(process.env.MINUTES || 19) * 60_000; n++) {
+  // Each round starts one further on, so no version is always first.
+  const [build, how] = turns[(n + Math.floor(n / turns.length)) % turns.length]
+  const tag = `${build}-${how}-${n}`
+  const say = (what, ok) => ok !== null && ok !== undefined && note(`${build} ${how}`, what, ok)
   try {
     await js(function () { localStorage.clear(); window.__stop = true; return true })
-    root = build; held = []
+    root = build; letGo(); mode = how
     await openUrl(`/?${Date.now()}${SENT}`)
     for (let i = 0; i < 40 && !(await js(function () { return !!document.querySelector('dialog[open] li label') })); i++) await wait(500)
     const t = Date.now()
     let seen = await aim(tag, 25_000).catch(() => null)
     const first = await painted()
-    note(build, 'drawn and touched at once', !!seen)
+    say('drawn and touched at once', !!seen)
     if (!seen) {
-      const sheets = held.length
-      for (const r of held) { r.setHeader('content-type', 'text/css'); r.end('') }
-      held = []
+      shot(`${tag}-blank`)
+      const sheets = held.filter((h) => h.css)
+      for (const h of sheets) { h.res.setHeader('content-type', 'text/css'); h.res.end('') }
+      held = held.filter((h) => !h.css)
       await wait(1500)
       const after = await painted()
       seen = await aim(`${tag}-given`, 20_000).catch(() => null)
-      note(build, `was blank, came back with the style sheet`, !!seen)
-      console.log(`BLANK ${tag}: before "${first}", sheets waiting ${sheets}; after giving them "${after}", touched ${!!seen}`)
+      say('was blank, came back with the style sheet', !!seen)
+      console.log(`BLANK ${tag}: before "${first}", sheets waiting ${sheets.length}; after giving them "${after}", touched ${!!seen}`)
     }
-    if (!seen) { await openUrl('/warm'); await aim('back', 40_000); continue }
-    rows = []
-    for (const n of [1, 2, 3]) {
-      await drag('friend', `drag ${n}`, 'dialog[open] li label')
-      note(build, `friend's list, drag ${n}`, rows.at(-1).ok)
-      await js(function () { const o = document.querySelector('dialog[open]'); const b = [...o.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)); b.scrollTop = 0; return true })
-      await wait(500)
+    if (seen) {
+      rows = []
+      for (const k of [1, 2, 3]) {
+        await drag('friend', `drag ${k}`, 'dialog[open] li label')
+        say(`friend's list, drag ${k}`, rows.at(-1).ok)
+        await js(function () { const o = document.querySelector('dialog[open]'); const b = [...o.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)); b.scrollTop = 0; return true })
+        await wait(500)
+      }
+      await button('Save '); await wait(1200)
+      await press('.board-head h1 button'); await wait(900); await press('dialog[open] li button'); await wait(600); await reset(); await wait(500)
+      await press('.board-head [aria-pressed]:nth-of-type(2)'); await wait(600); await lift(); await wait(600)
+      for (const k of [1, 2, 3]) {
+        await slide('Food', `slide ${k}`, '[aria-label="Kind of food"]')
+        say(`food kinds sideways, slide ${k}`, rows.at(-1).ok)
+        await js(function () { document.querySelector('[aria-label="Kind of food"]').scrollLeft = 0; return true }); await wait(500)
+      }
+      for (const k of [1, 2]) {
+        await lift(); await wait(500)
+        await drag('list', `list ${k}`, '.sheet-body li button')
+        say(`the list, drag ${k}`, rows.at(-1).ok)
+        if (rows.at(-1).ok == null) { shot(`${tag}-list-none-${k}`); console.log(`NONE ${tag} ` + JSON.stringify(await js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); return { top: p.scrollTop, rows: [...document.querySelectorAll('.sheet-body li button')].slice(0, 6).map((e) => { const r = e.getBoundingClientRect(); const o = document.elementFromPoint(r.left + 100, r.top + r.height / 2); return [Math.round(r.top), Math.round(r.height), !!e.closest('[inert]'), o && o.tagName + '.' + String(o.className).slice(0, 30)] }) } }))) }
+      }
+      console.log(`${tag} ${Math.round((Date.now() - t) / 1000)} s, drawn: ${first}; ` + rows.map((r) => `${r.on} ${r.ok === false ? 'STUCK' : r.ok ? 'ok' : 'none'} ${r.moved}/${r.could}`).join('; '))
     }
-    await button('Save '); await wait(1200)
-    await press('.board-head h1 button'); await wait(900); await press('dialog[open] li button'); await wait(600); await reset(); await wait(500)
-    await press('.board-head [aria-pressed]:nth-of-type(2)'); await wait(600); await lift(); await wait(600)
-    for (const n of [1, 2, 3]) {
-      await slide('Food', `slide ${n}`, '[aria-label="Kind of food"]')
-      note(build, `food kinds sideways, slide ${n}`, rows.at(-1).ok)
-      if (rows.at(-1).ok === false) shot(`${tag}-slide-${n}`)
-      await js(function () { document.querySelector('[aria-label="Kind of food"]').scrollLeft = 0; return true }); await wait(500)
-    }
-    await lift(); await wait(400)
-    await drag('list', 'the list', '.sheet-body li button')
-    note(build, 'the list', rows.at(-1).ok)
-    console.log(`${tag} ${Math.round((Date.now() - t) / 1000)} s, drawn: ${first}; ` + rows.map((r) => `${r.on} ${r.ok === false ? 'STUCK' : 'ok'} ${r.moved}/${r.could}`).join('; '))
-    await openUrl('/warm'); await aim('back', 40_000)
   } catch (e) {
-    console.log(`ERROR ${tag} ${String(e).slice(0, 300)}`); note(build, 'stopped by an error', false)
-    await openUrl('/warm').catch(() => {}); await aim('back', 60_000).catch(() => {})
+    console.log(`ERROR ${tag} ${String(e).slice(0, 300)}`); note(`${build} ${how}`, 'stopped by an error', false)
   }
+  letGo()
+  await openUrl('/warm').catch(() => {}); await aim('back', 60_000).catch((e) => console.log(`BACK ${String(e).slice(0, 160)}`))
 }
-for (const [b, t] of Object.entries(tally)) for (const [k, [y, n]] of Object.entries(t)) console.log(`TALLY ${b.padEnd(6)} ${k.padEnd(44)} worked ${y}, did not ${n}`)
+for (const [b, t] of Object.entries(tally)) for (const [k, [y, n]] of Object.entries(t)) console.log(`TALLY ${b.padEnd(12)} ${k.padEnd(44)} worked ${y}, did not ${n}`)
 await send('DELETE', at).catch(() => {})
 process.exit(0)

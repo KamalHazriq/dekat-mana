@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        css: [held, held2, given, given2]
+        part: [a, b]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -36,7 +36,7 @@ jobs:
           npm run build
       - name: Build the versions to compare
         run: |
-          for v in live:7047d3c glass1:179f0b9; do
+          for v in live:7047d3c; do
             n=${v%%:*}; git worktree add ../$n ${v##*:}; ln -s "$PWD/node_modules" ../$n/node_modules
             (cd ../$n && npm run build) && cp -r ../$n/dist $n
           done
@@ -64,15 +64,13 @@ jobs:
           nohup appium --port 4723 --log-level info:info --log-no-colors > appium.log 2>&1 &
           for i in $(seq 40); do curl -sf http://127.0.0.1:4723/status && break; sleep 1; done
       - name: Drag a finger over every screen
-        env:
-          CSS: ${{ startsWith(matrix.css, 'given') && 'given' || 'held' }}
-        run: node test/iphone/repeat.mjs live glass1 new
+        run: node test/iphone/repeat.mjs live new
       - name: Last lines of the log
         if: failure()
         run: grep -v ECONNREFUSED appium.log | tail -60
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: iphone-${{ matrix.css }}
+          name: iphone-${{ matrix.part }}
           path: iphone-shots
           retention-days: 5
