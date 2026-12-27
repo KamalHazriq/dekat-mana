@@ -24,7 +24,8 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
 // ---------------------------------------------------------------- the page, and a way to ask it things
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
-const PROBE = `<script>(async()=>{delete Navigator.prototype.serviceWorker;while(!window.__stop){try{const r=await fetch('/ask',{cache:'no-store'});const q=await r.json();if(!q.id)continue;let a;try{a={v:await (0,eval)(q.js)}}catch(e){a={e:String(e)}}await fetch('/told?'+q.id,{method:'POST',body:JSON.stringify(a)})}catch{await new Promise(k=>setTimeout(k,300))}}})()</script>`
+// It listens for touches from the start: an iPhone only passes them to a page that was already listening when it was last drawn.
+const PROBE = `<script>addEventListener('touchstart',(e)=>{const t=e.touches[0];window.__felt={x:Math.round(t.clientX),y:Math.round(t.clientY),on:e.target.tagName+'.'+String(e.target.className?.baseVal??e.target.className).slice(0,40)}},{capture:true,passive:true});(async()=>{delete Navigator.prototype.serviceWorker;while(!window.__stop){try{const r=await fetch('/ask',{cache:'no-store'});const q=await r.json();if(!q.id)continue;let a;try{a={v:await (0,eval)(q.js)}}catch(e){a={e:String(e)}}await fetch('/told?'+q.id,{method:'POST',body:JSON.stringify(a)})}catch{await new Promise(k=>setTimeout(k,300))}}})()</script>`
 let root = ''
 let listening = null
 let question = null
@@ -48,7 +49,7 @@ const server = createServer((req, res) => {
   }
   if (path === '/warm') {
     res.setHeader('content-type', 'text/html')
-    return res.end(`<!doctype html><meta name="viewport" content="width=device-width">${PROBE}<body style="margin:0;height:300vh;background:#cde;font:20px sans-serif">Getting ready`)
+    return res.end(`<!doctype html><meta name="viewport" content="width=device-width">${PROBE}<body style="margin:0;height:300vh;background:#cde;font:20px sans-serif;-webkit-user-select:none">Getting ready`)
   }
   // Never answered, so the page stays as it is while a map loads.
   if (/MapView|maplibre/i.test(path)) return
@@ -128,10 +129,7 @@ const place = (find, up) => js(function (find, up) {
 // Where the page starts on the glass: press somewhere harmless and ask the page where that was.
 let shift = 0
 async function finger(x1, y1, x2, y2) {
-  await js(function () {
-    window.__felt = null
-    addEventListener('touchstart', (e) => { const t = e.touches[0]; window.__felt = { x: Math.round(t.clientX), y: Math.round(t.clientY), on: `${e.target.tagName}.${String(e.target.className?.baseVal ?? e.target.className).slice(0, 40)}` } }, { capture: true, once: true, passive: true })
-  })
+  await js(function () { window.__felt = null; return true })
   await send('POST', `${at}/actions`, {
     actions: [{
       type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [
@@ -154,7 +152,7 @@ async function aim(name) {
   const began = Date.now()
   for (let i = 0; Date.now() - began < 150_000; i++) {
     const felt = await finger(200, 330, 201, 331)
-    if (i % 5 === 0) shot(`${name.replace(/\W+/g, '-')}-${i}`)
+    if (i < 4 || i % 5 === 0) shot(`${name.replace(/\W+/g, '-')}-${i}`)
     if (felt) {
       shift = 330 - felt.y
       console.log(`${name}: felt after ${i + 1} tries, ${Math.round((Date.now() - began) / 1000)} s`)
