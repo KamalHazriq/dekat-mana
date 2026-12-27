@@ -258,6 +258,15 @@ textarea {
   -webkit-user-select: text;
   user-select: text;
 }
+/* On a small phone, or one on its side, the keyboard leaves room for little more than one box. Then the whole form scrolls, title and button too. */
+dialog[data-tight] > .sheet-in {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+dialog[data-tight] > .sheet-in > .sheet-words {
+  flex: none;
+  overflow: visible;
+}
 /* A box for words is as tall as its words, so a finger on it moves the form and not the words. */
 .grows {
   field-sizing: content;

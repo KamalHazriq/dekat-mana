@@ -13,6 +13,8 @@ function aboveKeyboard(el: HTMLElement) {
     const up = covered > 100 && view.scale < 1.05
     const rose = up && !el.hasAttribute('data-keyboard')
     el.toggleAttribute('data-keyboard', up)
+    // Too little is left for a title and a button that stay put, so they scroll along with the form.
+    el.toggleAttribute('data-tight', up && view.height < 300)
     el.style.setProperty('--keyboard', up ? `${covered}px` : '0px')
     // Only as it comes up. The view also moves while a finger scrolls the form, and that must not pull it back.
     if (rose && el.contains(document.activeElement)) document.activeElement?.scrollIntoView({ block: 'nearest' })
@@ -50,14 +52,14 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
       onClick={(e) => e.target === ref.current && ref.current?.close()}
       className="m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-clip rounded-t-sheet bg-bg sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
     >
-      <div className={`flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-clip' : ''}`}>
+      <div className={`sheet-in flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-clip' : ''}`}>
         <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
           <h2 tabIndex={-1} className="line-clamp-2 text-[1.625rem] leading-tight font-extrabold text-balance outline-none">{title}</h2>
           <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel active:bg-press">
             <X className="size-5" />
           </RoundButton>
         </div>
-        <div className={`no-bar relative min-h-0 flex-1 overscroll-contain px-5 pt-2 ${tall ? 'overflow-x-hidden overflow-y-auto' : 'overflow-y-auto'} ${footer ? 'pb-5' : 'pb-safe'}`}>{children}</div>
+        <div className={`sheet-words no-bar relative min-h-0 flex-1 overscroll-contain px-5 pt-2 ${tall ? 'overflow-x-hidden overflow-y-auto' : 'overflow-y-auto'} ${footer ? 'pb-5' : 'pb-safe'}`}>{children}</div>
         {footer && <div className="shrink-0 border-t border-rule px-5 pt-3 pb-safe">{footer}</div>}
       </div>
     </dialog>
