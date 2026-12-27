@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [a, b]
+        part: [a, b, c]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -64,6 +64,8 @@ jobs:
           nohup appium --port 4723 --log-level info:info --log-no-colors > appium.log 2>&1 &
           for i in $(seq 40); do curl -sf http://127.0.0.1:4723/status && break; sleep 1; done
       - name: Drag a finger over every screen
+        env:
+          FIRST: ${{ matrix.part == 'b' && '1' || matrix.part == 'c' && '2' || '0' }}
         run: node test/iphone/repeat.mjs live new
       - name: Last lines of the log
         if: failure()

@@ -225,58 +225,39 @@ const began = Date.now()
 folder = join(SHOTS, 'repeat'); mkdirSync(folder, { recursive: true })
 await openUrl('/warm'); await aim('warm'); await wait(8000); await aim('warm again')
 const painted = () => js(function () { return performance.getEntriesByType('paint').map((p) => p.name + ' ' + Math.round(p.startTime)).join(', ') || 'never drawn' }).catch(String)
-const turns = builds.flatMap((b) => [[b, 'held'], [b, 'given']])
-for (let n = 0; Date.now() - began < Number(process.env.MINUTES || 19) * 60_000; n++) {
-  // Each round starts one further on, so no version is always first.
-  const [build, how] = turns[(n + Math.floor(n / turns.length)) % turns.length]
-  const tag = `${build}-${how}-${n}`
-  const say = (what, ok) => ok !== null && ok !== undefined && note(`${build} ${how}`, what, ok)
+mode = 'given'
+/** The same drag up the main list, over and over, on each version in turn. */
+const kinds = [['live', 'live', 'true'], ['new glass', 'new', 'true'], ['new plain', 'new', 'false']]
+const EACH = Number(process.env.EACH || 18)
+for (let n = Number(process.env.FIRST || 0), done = 0; Date.now() - began < Number(process.env.MINUTES || 22) * 60_000; n++, done++) {
+  const [name, build, glass] = kinds[n % kinds.length]
+  const tag = `${name.replace(' ', '-')}-${n}`
   try {
-    await js(function () { localStorage.clear(); window.__stop = true; return true })
-    root = build; letGo(); mode = how
+    await js(function (glass) { localStorage.clear(); localStorage.setItem('dekat.glass', glass); window.__stop = true; return true }, glass)
+    root = build; letGo()
     await openUrl(`/?${Date.now()}${SENT}`)
     for (let i = 0; i < 40 && !(await js(function () { return !!document.querySelector('dialog[open] li label') })); i++) await wait(500)
-    const t = Date.now()
-    let seen = await aim(tag, 25_000).catch(() => null)
-    const first = await painted()
-    say('drawn and touched at once', !!seen)
-    if (!seen) {
-      shot(`${tag}-blank`)
-      const sheets = held.filter((h) => h.css)
-      for (const h of sheets) { h.res.setHeader('content-type', 'text/css'); h.res.end('') }
-      held = held.filter((h) => !h.css)
-      await wait(1500)
-      const after = await painted()
-      seen = await aim(`${tag}-given`, 20_000).catch(() => null)
-      say('was blank, came back with the style sheet', !!seen)
-      console.log(`BLANK ${tag}: before "${first}", sheets waiting ${sheets.length}; after giving them "${after}", touched ${!!seen}`)
-    }
+    const seen = await aim(tag, 60_000).catch(() => null)
+    note(name, 'drawn and touched', !!seen)
     if (seen) {
-      rows = []
-      for (const k of [1, 2, 3]) {
-        await drag('friend', `drag ${k}`, 'dialog[open] li label')
-        say(`friend's list, drag ${k}`, rows.at(-1).ok)
-        await js(function () { const o = document.querySelector('dialog[open]'); const b = [...o.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY)); b.scrollTop = 0; return true })
-        await wait(500)
-      }
       await button('Save '); await wait(1200)
-      await press('.board-head h1 button'); await wait(900); await press('dialog[open] li button'); await wait(600); await reset(); await wait(500)
-      await press('.board-head [aria-pressed]:nth-of-type(2)'); await wait(600); await lift(); await wait(600)
-      for (const k of [1, 2, 3]) {
-        await slide('Food', `slide ${k}`, '[aria-label="Kind of food"]')
-        say(`food kinds sideways, slide ${k}`, rows.at(-1).ok)
-        await js(function () { document.querySelector('[aria-label="Kind of food"]').scrollLeft = 0; return true }); await wait(500)
-      }
-      for (const k of [1, 2]) {
+      await press('.board-head h1 button'); await wait(900); await press('dialog[open] li button'); await wait(600); await reset(); await wait(1500)
+      const said = await js(function () { return `${document.documentElement.hasAttribute('data-glass') ? 'glass' : 'no glass'}, ${document.querySelectorAll('.sheet-body li button').length} rows` })
+      const line = []
+      for (let k = 0; k < EACH; k++) {
         await lift(); await wait(500)
-        await drag('list', `list ${k}`, '.sheet-body li button')
-        say(`the list, drag ${k}`, rows.at(-1).ok)
-        if (rows.at(-1).ok == null) { shot(`${tag}-list-none-${k}`); console.log(`NONE ${tag} ` + JSON.stringify(await js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); return { top: p.scrollTop, rows: [...document.querySelectorAll('.sheet-body li button')].slice(0, 6).map((e) => { const r = e.getBoundingClientRect(); const o = document.elementFromPoint(r.left + 100, r.top + r.height / 2); return [Math.round(r.top), Math.round(r.height), !!e.closest('[inert]'), o && o.tagName + '.' + String(o.className).slice(0, 30)] }) } }))) }
+        rows = []
+        const t = Date.now()
+        await drag('list', 'the list', '.sheet-body li button')
+        const r = rows.at(-1)
+        if (r.ok === null) { line.push('none'); continue }
+        note(name, k === 0 ? 'the list, first drag' : 'the list, later drags', r.ok)
+        line.push(r.ok ? `${r.moved}` : `STUCK(${r.moved}/${r.could} meant ${r.meant} felt ${r.felt} ${Date.now() - t}ms)`)
       }
-      console.log(`${tag} ${Math.round((Date.now() - t) / 1000)} s, drawn: ${first}; ` + rows.map((r) => `${r.on} ${r.ok === false ? 'STUCK' : r.ok ? 'ok' : 'none'} ${r.moved}/${r.could}`).join('; '))
+      console.log(`${tag} ${said}, drawn: ${await painted()}; ${line.join(' ')}`)
     }
   } catch (e) {
-    console.log(`ERROR ${tag} ${String(e).slice(0, 300)}`); note(`${build} ${how}`, 'stopped by an error', false)
+    console.log(`ERROR ${tag} ${String(e).slice(0, 160)}`); note(name, 'stopped by an error', false)
   }
   letGo()
   await openUrl('/warm').catch(() => {}); await aim('back', 60_000).catch((e) => console.log(`BACK ${String(e).slice(0, 160)}`))
