@@ -39,11 +39,11 @@ export function usePanel(): { ref: RefObject<HTMLDivElement | null>; aim: RefObj
 }
 
 export function Panel({
-  panel, start = 'half', fits = '', hidden = false, overTabs = false, label, floating, children,
+  panel, start = 'half', fits = '', hidden = false, overTabs = false, label, floating, head, children,
 }: {
   panel: ReturnType<typeof usePanel>
   start?: Stop
-  /** Changes when the first card's height may have, so the half-way stop is measured again. */
+  /** Changes when the first card's height may have, so half open is measured again. */
   fits?: string
   hidden?: boolean
   /** Leaves room for the tab bar. */
@@ -51,38 +51,44 @@ export function Panel({
   label: string
   /** Buttons that ride on the panel's top edge. */
   floating?: ReactNode
+  /** Stays at the top while the rest scrolls under it. */
+  head?: ReactNode
   children: ReactNode
 }) {
-  const stop = useRef<HTMLDivElement>(null)
-  // The half-way stop is worked out from the screen's size, and again whenever that changes.
+  /** How far up each height was, when last measured. */
+  const was = useRef<Record<Stop, number> | null>(null)
+  // The heights come from the screen's size and the first card, and are worked out again whenever those change.
   useLayoutEffect(() => {
     const el = panel.ref.current
-    if (!el || !stop.current) return
-    const place = () => {
-      if (stop.current) stop.current.style.top = `${heights(el).half}px`
+    if (!el) return
+    const measure = () => {
+      const { gap, half } = heights(el)
+      const before = was.current
+      was.current = { peek: 0, half, full: gap }
+      // It stays where a finger left it. Only a panel still resting where it was sent goes along.
+      if (!before) panel.go(start, false)
+      else if (Math.abs(el.scrollTop - before[panel.aim.current]) < 4) panel.go(panel.aim.current, false)
     }
-    // Stay where the person left it, unless it was resting at the old half-way stop.
-    const before = parseFloat(stop.current.style.top)
-    const resting = Number.isNaN(before) || Math.abs(el.scrollTop - before) < 4
-    place()
-    if (Number.isNaN(before) || (resting && panel.aim.current === 'half')) panel.go(Number.isNaN(before) ? start : 'half', false)
-    const watch = new ResizeObserver(place)
+    measure()
+    const watch = new ResizeObserver(measure)
     watch.observe(el)
     return () => watch.disconnect()
   }, [fits])
   return (
     <div ref={panel.ref} className={`sheet-scroll no-bar z-10 ${overTabs ? 'over-tabs' : ''} ${hidden ? 'invisible' : ''}`} inert={hidden}>
       <div className="sheet-gap">
-        <div className="sheet-stop top-0" />
-        <div ref={stop} className="sheet-stop" />
         {floating && <div className="pointer-events-auto absolute right-3 bottom-3 flex flex-col gap-2">{floating}</div>}
       </div>
-      <section aria-label={label} className="sheet-body snap-start">
-        {children}
+      <section aria-label={label} className="sheet-body">
+        {head}
+        <Grip>{children}</Grip>
       </section>
     </div>
   )
 }
+
+/** Everything a finger may drag the panel by goes in one of these, or an iPhone ignores the drag. See .sheet-grip. */
+export const Grip = ({ children }: { children: ReactNode }) => <div className="sheet-grip no-bar">{children}</div>
 
 /** Shows the panel can be pulled. Tapping it does the same for anyone who cannot drag. */
 export function Grabber({ onClick }: { onClick: () => void }) {

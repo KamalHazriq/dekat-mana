@@ -14,10 +14,10 @@ import { startTrip } from '../lib/trips'
 import { dayKey, sayDay, sayEarlier } from '../lib/visits'
 import { LocationFinder } from './LocationFinder'
 import { useSeen } from './Picture'
-import { priceOf, Rating, walks } from './PlaceCard'
+import { priceOf, Rating, walks, Words } from './PlaceCard'
 import { OwnStars } from './BeenRow'
 import { EditSheet } from './PlaceForm'
-import { Button, LinkButton, RoundButton } from './ui'
+import { Button, heading, LinkButton, RoundButton } from './ui'
 
 export function PlacePanel({
   place, backend, origin, areaName, here, drive, onPatch, onRemove, onVisit, onAgain, onPlan, onClose, onSay,
@@ -115,7 +115,7 @@ export function PlacePanel({
               <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance ${place.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h2>
               <p className="mt-1.5 flex items-baseline gap-2 text-muted">
                 <span className={`size-2.5 shrink-0 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
-                <span>{describe(place)}</span>
+                <span><Words of={describe(place)} /></span>
               </p>
             </div>
             {!photo && closeButton}
@@ -325,7 +325,7 @@ export function GoogleCard({ placeId }: { placeId: string }) {
   if (!on) return null
   return (
     <section className="mt-6" aria-label="From Google">
-      <h3 className="mb-2 text-[1.125rem] font-bold">Photos and hours</h3>
+      <h3 className={`mb-2 ${heading}`}>Photos and hours</h3>
       <div ref={box} />
       {trouble && <p className="text-muted">{trouble}</p>}
     </section>

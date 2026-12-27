@@ -3,7 +3,7 @@ import type { Backend, FreshRow, Op } from '../data/backend'
 import { linkOps, locate, newRow, sortInbox, type InboxRow } from '../data/inbox'
 import type { Point } from '../lib/geo'
 import type { Place } from '../lib/places'
-import { Button, Sheet } from './ui'
+import { Button, heading, Sheet } from './ui'
 
 const keyOf = (r: InboxRow) => `${r.item.tab}|${r.item.key}`
 
@@ -93,7 +93,7 @@ function Group({ title, about, rows, on, onFlip, detail }: {
   return (
     <section className="mb-7 last:mb-2">
       <div className="flex items-center justify-between gap-4">
-        <h3 className="text-[1.25rem] leading-tight font-extrabold">{title} <span className="tnum font-normal text-muted">{rows.length}</span></h3>
+        <h3 className={heading}>{title} <span className="tnum font-normal text-muted">{rows.length}</span></h3>
         <Button look="quiet" className="-mr-4 shrink-0" onClick={() => onFlip(rows, !all)}>{all ? 'Untick all' : 'Tick all'}</Button>
       </div>
       <p className="mb-2 text-[0.9375rem] leading-snug text-muted">{about}</p>

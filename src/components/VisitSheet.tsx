@@ -47,9 +47,9 @@ export function DayPick({ label, value, quick, max, min, unsure, onChange }: {
   onChange: (day: string) => void
 }) {
   const other = value !== '' && !quick.some((q) => q.day === value)
-  const look = (on: boolean) => `relative inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-4 font-bold ${on ? 'bg-ink text-bg' : 'bg-panel hover:bg-press active:bg-press'}`
+  const look = (on: boolean) => `relative inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-3 font-bold last:odd:col-span-2 ${on ? 'bg-ink text-bg' : 'bg-panel hover:bg-press active:bg-press'}`
   return (
-    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+    <div role="group" aria-label={label} className="grid grid-cols-2 gap-2">
       {quick.map((q) => (
         <button key={q.day} type="button" aria-pressed={value === q.day} onClick={() => onChange(q.day)} className={look(value === q.day)}>{q.label}</button>
       ))}
