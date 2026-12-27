@@ -56,7 +56,7 @@ tests['a message over the list'] = async (size) => {
 tests['on its side'] = async (size) => {
   const o = await open(browser, server.url, size)
   console.log(size.w, size.h, 'the "Show where I am" button:', await o.page.evaluate(() => { const b = document.querySelector('[aria-label="Show where I am"]'), r = b.getBoundingClientRect(); let free = 0, n = 0; for (let x = r.left + 2; x < r.right; x += 4) for (let y = r.top + 2; y < r.bottom; y += 4) { n++; if (b.contains(document.elementFromPoint(x, y))) free++ } return `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}, ${Math.round((free / n) * 100)}% of it can be touched` }))
-  await o.tap('Discover'); await wait(600); const l = o.page.locator('.sheet-body > div > a').last(); let s = await o.bring(l, 40); const at = () => o.page.evaluate(() => Math.round(document.querySelector('.sheet-scroll').scrollTop))
+  await o.tap('Discover'); await wait(600); const l = o.page.locator('.sheet-body a[href*="tiktok.com/search"]').last(); let s = await o.bring(l, 40); const at = () => o.page.evaluate(() => Math.round(document.querySelector('.sheet-scroll').scrollTop))
   for (const d of [-60, 60]) { s = await o.spot(l); const a = await at(); await o.swipe(s.x, s.y, 0, d, { end: false }); await wait(60); const m = await at(); await o.send('touchEnd'); await o.settle(); console.log(`   TikTok link at ${Math.round(s.y)} (${s.ok}), finger ${d}: ${a} > ${m} > ${await at()}`) }
   await o.page.screenshot({ path: `${OUT}/side-${size.w}.png` }); return o
 }
@@ -65,7 +65,24 @@ tests['two taps on a row'] = async (size) => {
   console.log(size.w, size.h, `tapped twice at ${Math.round(s.x)},${Math.round(s.y)}; pressed`, JSON.stringify(await o.page.evaluate(() => window.__clicks)), 'now', await o.page.locator('article h2').count() ? 'a place' : 'the list')
   return o
 }
+tests['filter row'] = async (size) => {
+  // With large text the last filter is off the edge, so the row has to slide.
+  const o = await open(browser, server.url, size); await wait(300)
+  const look = () => o.page.evaluate(() => { const r = document.querySelector('header [role=group]'), g = r.closest('.sheet-grip'), b = r.lastElementChild.getBoundingClientRect(); return { row: Math.round(r.scrollLeft), room: r.scrollWidth - r.clientWidth, header: g && Math.round(g.scrollLeft), last: `${Math.round(b.left)}-${Math.round(b.right)}`, y: b.top + b.height / 2 } })
+  const a = await look(); await o.swipe(size.w - 60, a.y, -220, 3, { hold: 60 }); const b = await look(); await o.swipe(80, b.y, 220, 3, { hold: 60 }); const c2 = await look()
+  console.log(size.w, size.h, size.font, 'iPhone rules', Boolean(process.env.GRIP), JSON.stringify([a, b, c2])); const p = () => o.page.evaluate(() => Math.round(document.querySelector('.sheet-scroll').scrollTop)); const q = await p(); await o.swipe(size.w / 2, c2.y, 0, -120, { hold: 60 }); console.log('   finger up from the row:', q, '>', await p()); return o
+}
+tests['two taps on Close'] = async (size) => {
+  const o = await open(browser, server.url, size)
+  for (const [n, b] of [['Settings', 'Settings'], ['Add', /^Add$/], ['Pick', /^Pick/]]) {
+    await o.tap(btn(o, b)); await wait(400); const s = await o.spot(btn(o, 'Close')); await o.page.evaluate(() => (window.__clicks = [])); await o.doubleTapAt(s.x, s.y); await wait(900)
+    const place = await o.page.locator('article h2').count() ? await o.page.locator('article h2').textContent() : ''
+    console.log(size.w, size.h, `Close on ${n} at ${Math.round(s.x)},${Math.round(s.y)}: pressed`, JSON.stringify(await o.page.evaluate(() => window.__clicks)), place ? `opened ${place}` : 'nothing opened', '| sheets', await o.page.locator('dialog[open]').count())
+    if (await o.page.locator('dialog[open]').count()) await o.tap('Close'); if (place) await o.tap('Back to the list'); await wait(400)
+  }
+  return o
+}
 const S = (w, h, font) => ({ w, h, font, seed: { swiped: true, reach: 'any' } })
-const runs = { 'on its side': [S(844, 390), S(667, 375)], 'two taps on a row': [S(320, 568), S(375, 667), S(390, 844)], 'a message over the list': [S(390, 844), S(320, 568)], 'textarea trap': [S(375, 667), S(390, 844, 125)], 'keyboard and long title': [S(390, 844), S(390, 664), S(375, 667), S(320, 568)], 'sheet slides inside itself': [S(390, 844)], 'tiktok player': [S(390, 844), S(375, 667)], 'discover sideways and links': [S(390, 844, 150), S(390, 844, 125), S(320, 568)] }
+const runs = { 'two taps on Close': [S(390, 844), S(320, 568), S(375, 667)], 'filter row': [S(390, 844, 150), S(320, 568, 125)], 'on its side': [S(844, 390), S(667, 375)], 'two taps on a row': [S(320, 568), S(375, 667), S(390, 844)], 'a message over the list': [S(390, 844), S(320, 568)], 'textarea trap': [S(375, 667), S(390, 844, 125)], 'keyboard and long title': [S(390, 844), S(390, 664), S(375, 667), S(320, 568)], 'sheet slides inside itself': [S(390, 844)], 'tiktok player': [S(390, 844), S(375, 667)], 'discover sideways and links': [S(390, 844, 150), S(390, 844, 125), S(320, 568)] }
 for (const [n, go] of Object.entries(tests)) if (!only || n.includes(only)) { console.log('--', n); for (const s of runs[n]) { try { await (await go(s)).ctx.close() } catch (e) { console.log('broke', s.w, s.h, e.message.slice(0, 300)) } } }
 await browser.close(); server.close()

@@ -114,7 +114,7 @@ const tests = {
     await wait(7000)
     await o.tap('Swipe'); const left = async () => parseInt(await title(o)); const a = await left(); await o.tap('Not for me'); await wait(400); say('Not for me', (await left()) === a - 1)
     const s = await o.spot(btn(o, /^Save$/)); await o.doubleTapAt(s.x, s.y); await wait(700); say('two quick taps save one card', (await left()) === a - 2, `${a} > ${await left()}`)
-    await o.tap('Close'); const b = btn(o, /^Bring back/); await o.bring(b, 40); await o.tap(b); say('bring back', await b.count() === 0)
+    await o.tap('Close'); await wait(7500); const b = btn(o, /^Bring back/); await o.bring(b, 40); await o.tap(b); say('bring back', await b.count() === 0)
     await o.tap(o.page.locator('.sheet-body li button').first()); await wait(400); await o.tap('Save to my list').catch(() => {}); await wait(400); say('a find becomes a place', await btn(o, 'Edit or remove').count() > 0)
   },
   async twice(o) {

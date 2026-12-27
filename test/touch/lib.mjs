@@ -80,6 +80,15 @@ export async function open(browser, url, { w = 390, h = 844, font = 100, load = 
   page.on('console', (m) => m.type() === 'error' && !/Failed to load resource|ERR_FAILED|AJAXError|Failed to fetch/.test(m.text()) && errors.push(`console: ${m.text().slice(0, 200)}`))
   await page.goto(url + (load === 'sheet' ? `#connect=${sheet.code}` : ''))
   await page.locator('nav.tabs').waitFor()
+  // GRIP=1 turns on the rules meant for iPhones only (.sheet-grip), read from the app's own stylesheet.
+  if (process.env.GRIP) {
+    const n = await page.evaluate(() => {
+      const css = [...document.styleSheets].flatMap((x) => { try { return [...x.cssRules] } catch { return [] } })
+      const dig = (rs) => rs.flatMap((r) => (r instanceof CSSSupportsRule && r.cssText.includes('sheet-grip') ? [...r.cssRules].map((q) => q.cssText) : r.cssRules ? dig([...r.cssRules]) : []))
+      const got = dig(css); const e = document.createElement('style'); e.textContent = got.join('\n'); document.head.append(e); return got.length
+    })
+    if (!n) throw new Error('no iPhone-only rules found')
+  }
   if (load === 'file') {
     await page.locator('input[aria-label="List file"]').first().setInputFiles(LIST)
     await page.getByText('200 places opened').waitFor()
