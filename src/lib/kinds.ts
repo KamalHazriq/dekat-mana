@@ -5,6 +5,7 @@ export type Sort = 'food' | 'cafe' | 'activity' | 'date'
 export const sortOf = (p: Pick<Place, 'category'>): Sort => (p.category === 'travel' ? 'date' : p.category)
 
 export const DOT: Record<Sort, string> = { food: 'bg-food', cafe: 'bg-cafe', activity: 'bg-activity', date: 'bg-date' }
+export const INK: Record<Sort, string> = { food: 'text-food', cafe: 'text-cafe', activity: 'text-activity', date: 'text-date' }
 
 export const TYPES: { value: Category; label: string }[] = [
   { value: 'food', label: 'Food' },

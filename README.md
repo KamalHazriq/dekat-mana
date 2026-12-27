@@ -23,7 +23,7 @@ And:
 - Type a name straight into your sheet instead, and the app picks it up.
 - Driving time and the route for each place, then Google Maps or Waze to get there.
 - Fix a pin that is wrong. Pick an area by hand when GPS is off.
-- Light and dark, following your phone, or fixed to one in settings.
+- Light and dark, following your phone, or fixed to one in settings. Five colours to choose from, and the glass can be turned off.
 - Opens with no signal, with the parts of the map you have already seen. Changes made offline are kept and sent later.
 
 The list stays in your Google Sheet. **No places, sheet address or key are in
@@ -220,7 +220,7 @@ npm run build
 | Where | What |
 | --- | --- |
 | `src/lib` | Distance, reading the sheet's rows, finding a name in a caption, matching names, kinds of food, opening hours, the best order for a day, and links that carry places |
-| `src/map` | The map, its light and dark colours, and the tags |
+| `src/map` | The map, its colours for each choice in settings, and the tags |
 | `src/components` | The screens. `PlaceForm.tsx` adds and edits, `InboxSheet.tsx` reviews new names, `Deck.tsx` is the pile of cards |
 | `src/data/starter.ts` | The collection Discover opens with, and where each line was read |
 | `src/data/finds.ts` | Places that are not on the list: trending ones and search results |

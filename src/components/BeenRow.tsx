@@ -1,7 +1,7 @@
 import { Star } from 'lucide-react'
-import { DOT, sortOf } from '../lib/kinds'
 import { describe, type Place } from '../lib/places'
 import { parseDay, shortMonth } from '../lib/visits'
+import { Mark } from './Mark'
 import { Thumb, useSeen } from './Picture'
 
 export function OwnStars({ n, className = 'size-4.5' }: { n: number; className?: string }) {
@@ -19,7 +19,7 @@ export function BeenRow({ place, onOpen, onRate }: { place: Place; onOpen: () =>
   const times = place.earlier.length > 0 && <span className="text-[0.9375rem] text-muted">{place.earlier.length + 1} visits</span>
   return (
     <li className="border-b border-rule last:border-0" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 80px' }}>
-      <div className="relative flex gap-3 px-5 py-3 hover:bg-panel">
+      <div className="relative flex gap-3 px-4 py-3 hover:bg-panel">
         {/* With no date there is nothing to put in the column, so the words take the room. */}
         {day && (
           <span className="tnum w-15 shrink-0">
@@ -33,7 +33,7 @@ export function BeenRow({ place, onOpen, onRate }: { place: Place; onOpen: () =>
             <span className="line-clamp-2 text-[1.1875rem] leading-[1.15] font-bold">{place.name}</span>
           </button>
           <span className="mt-1 line-clamp-1 text-[0.9375rem] leading-snug text-muted">
-            <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />{describe(place)}
+            <Mark place={place} className="mr-1.5" />{describe(place)}
           </span>
           {place.review && <span className="pretty mt-1 line-clamp-2 text-[1rem] leading-snug">{place.review}</span>}
           {place.stars ? (

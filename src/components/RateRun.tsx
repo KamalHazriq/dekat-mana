@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Patch } from '../data/backend'
-import { DOT, sortOf } from '../lib/kinds'
 import { describe, type Place } from '../lib/places'
 import { dayKey, sayDay } from '../lib/visits'
+import { Mark } from './Mark'
 import { useSeen } from './Picture'
 import { Words } from './PlaceCard'
 import { Button, Sheet } from './ui'
@@ -81,7 +81,7 @@ function Head({ place, day, onDay }: { place: Place; day: string; onDay: (day: s
       <div className="min-w-0 [overflow-wrap:anywhere]">
         <h3 className="line-clamp-2 text-[1.625rem] leading-[1.1] font-extrabold">{place.name}</h3>
         <p className="mt-1 text-muted">
-          <span className={`mr-1.5 inline-block size-2.5 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
+          <Mark place={place} className="mr-1.5" />
           <Words of={describe(place)} />
         </p>
         <DayButton label="The day you went" value={day} max={dayKey()} onChange={onDay} className="relative -ml-2 inline-flex min-h-11 items-center gap-2 rounded-ui px-2 font-bold hover:bg-panel active:bg-panel">

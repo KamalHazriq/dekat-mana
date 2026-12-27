@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
-import { DOT, sortOf } from '../lib/kinds'
 import { describe, type Place } from '../lib/places'
+import { Mark } from './Mark'
 import { useSeen } from './Picture'
 import { Words } from './PlaceCard'
 import { Button, Sheet } from './ui'
@@ -63,7 +63,7 @@ export function RunHead({ place, detail = true }: { place: Place; detail?: boole
         <h3 className="line-clamp-2 text-[1.625rem] leading-[1.1] font-extrabold">{place.name}</h3>
         {detail && (
           <p className="mt-1 text-muted">
-            <span className={`mr-1.5 inline-block size-2.5 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
+            <Mark place={place} className="mr-1.5" />
             <Words of={describe(place)} />
           </p>
         )}

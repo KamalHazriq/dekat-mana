@@ -2,9 +2,9 @@ import { Bookmark, Check, ExternalLink, Navigation, Play, Send, X } from 'lucide
 import type { Find } from '../data/finds'
 import type { Drive } from '../data/routes'
 import { distance, type Point } from '../lib/geo'
-import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl } from '../lib/maps'
 import { describe, hasLocation } from '../lib/places'
+import { Mark } from './Mark'
 import { GoogleCard, hostOf, Line } from './PlacePanel'
 import { sayUntil } from '../lib/visits'
 import { tell } from '../lib/tell'
@@ -40,7 +40,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
           <div className="min-w-0 flex-1">
             <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance ${find.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{find.name}</h2>
             <p className="mt-1.5 text-muted">
-              <span className={`mr-2 inline-block size-2.5 rounded-[2px] ${DOT[sortOf(find)]}`} aria-hidden="true" /><Words of={describe(find)} />
+              <Mark place={find} className="mr-1.5" /><Words of={describe(find)} />
             </p>
           </div>
           <RoundButton label="Back to the list" onClick={onClose} className="bg-panel active:bg-press"><X className="size-5" /></RoundButton>

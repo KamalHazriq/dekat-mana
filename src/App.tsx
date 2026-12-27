@@ -117,7 +117,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const gps = mode !== 'preview'
   const { state: loc, retry } = useLocation(gps)
   const compass = useCompass()
-  const { choice: theme, setChoice: setTheme, dark } = useTheme()
+  const look = useTheme()
+  const { dark } = look
 
   const [tab, setTab] = useState<Tab>(() => TAB(load('tab', 'near')))
   const [filter, setFilter] = useState<Filter>(() => (((f) => (f in PASS ? f : 'all')) as (f: string) => Filter)(load('filter', 'all')))
@@ -423,6 +424,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           <Suspense fallback={null}>
             <MapView
               dark={dark}
+              colour={look.colour}
               places={onMap}
               tags={mapTags}
               wide={diaryMap}
@@ -441,7 +443,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       )}
 
       <div ref={bar} role="search" className="top-bar absolute inset-x-0 top-0 z-20 flex gap-2.5 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
-        <label className="lift flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[14px] bg-bg pl-4 focus-within:outline-3 focus-within:outline-me">
+        <label className="floats flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full pl-4.5 focus-within:outline-3 focus-within:outline-me">
           <Search className="size-5 shrink-0 text-muted" aria-hidden="true" />
           <span className="sr-only">Search your list and beyond</span>
           <input
@@ -466,8 +468,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             </button>
           )}
         </label>
-        <RoundButton label="Plan and share" onClick={() => setForm('others')} className="lift size-12 !rounded-[14px] bg-bg"><Users className="size-5" /></RoundButton>
-        <RoundButton label="Settings" onClick={() => setForm('settings')} className="lift size-12 !rounded-[14px] bg-bg"><Settings2 className="size-5" /></RoundButton>
+        <RoundButton label="Plan and share" onClick={() => setForm('others')} className="floats size-12"><Users className="size-5" /></RoundButton>
+        <RoundButton label="Settings" onClick={() => setForm('settings')} className="floats size-12"><Settings2 className="size-5" /></RoundButton>
       </div>
 
       <Panel
@@ -477,15 +479,15 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         overTabs
         label={searching ? 'Search results' : tab === 'new' ? 'Trending places' : tab === 'been' ? 'Places you have been to' : 'Your places, nearest first'}
         floating={gps && map && (
-          <RoundButton label="Show where I am" onClick={locate} className={`lift size-12 bg-bg ${here && !area ? 'text-me' : 'text-muted'}`}>
+          <RoundButton label="Show where I am" onClick={locate} className={`floats size-12 ${here && !area ? 'text-me' : 'text-muted'}`}>
             {here || loc.status === 'finding' ? <LocateFixed className="size-5.5" /> : <LocateOff className="size-5.5" />}
           </RoundButton>
         )}
         head={
-          <header className="board-head on-board sticky top-0 z-10 rounded-t-sheet bg-board text-white">
+          <header className="board-head on-board sticky top-0 z-10 mx-1.5 rounded-card bg-board text-white">
             <Grip>
               <Grabber onClick={() => { setAsking(false); list.go((list.ref.current?.scrollTop ?? 0) > 40 ? 'peek' : 'half') }} />
-              <div className="flex flex-wrap items-center justify-between gap-x-3 px-5 beside:pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 px-4 beside:pt-4">
                 {/* With very large text the button goes under the name instead of squeezing it. */}
                 <h1 className="min-w-0 flex-1 basis-36 text-[1.4375rem]">
                   <button type="button" onClick={() => (searching ? input.current?.focus() : tab === 'been' ? list.go('half') : setForm('area'))} className="block w-full py-0.5 text-left active:opacity-70">
@@ -721,8 +723,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           mode={mode}
           guest={guestOf !== null}
           onHome={onHome}
-          theme={theme}
-          onTheme={setTheme}
+          look={look}
           status={listStatus()}
           waiting={snap.waiting}
           loading={snap.loading}
@@ -808,7 +809,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   /** The one lively thing each page can do: choose for you, go through the finds, or rate what is unrated. */
   function headButton() {
-    const look = 'on-board flex min-h-12 shrink-0 items-center gap-2 rounded-ui bg-white/14 pr-4 pl-3.5 text-[1.0625rem] font-bold text-white hover:bg-white/22 active:scale-[0.97] active:bg-white/22 motion-safe:transition-transform'
+    const look = 'on-board flex min-h-12 shrink-0 items-center gap-2 rounded-ui bg-board-lift pr-4 pl-3.5 text-[1.0625rem] font-bold text-white hover:brightness-90 active:scale-[0.97] motion-safe:transition-transform'
     if (searching) return null
     if (tab === 'near') return near.length > 2 && <button type="button" className={look} onClick={() => setForm('decide')}><Dices className="size-5.5" aria-hidden="true" /> <span>Pick<span className="max-[359px]:sr-only"> for me</span></span></button>
     if (tab === 'new') return newFinds.some((f) => !onList(f)) && <button type="button" className={look} onClick={() => setForm('swipe')}><Layers className="size-5.5" aria-hidden="true" /> Swipe</button>
@@ -818,13 +819,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   function chips() {
     const row = <T extends string>(label: string, options: { value: T; label: string }[], value: T, set: (v: T) => void) => (
-      <div role="group" aria-label={label} className="no-bar flex overflow-x-auto px-3 pt-1 pb-2">
+      <div role="group" aria-label={label} className="no-bar flex overflow-x-auto px-2 pt-1 pb-2">
         {options.map((o) => {
           const on = value === o.value && !searching
           return (
             <button
               key={o.value} type="button" aria-pressed={on} onClick={() => { set(o.value); setQuery('') }}
-              className={`min-h-11 min-w-11 shrink-0 grow rounded-[10px] px-2.5 text-[1.0625rem] font-bold beside:grow-0 ${on ? 'bg-white text-[#80161f]' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
+              className={`min-h-11 min-w-11 shrink-0 grow rounded-[14px] px-2.5 text-[1.0625rem] font-bold beside:grow-0 ${on ? 'bg-white text-board-ink' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
             >
               {o.label}
             </button>
@@ -867,7 +868,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       <section key={label}>
         {(near.length > 0 || label === 'Anywhere') && <Band label={label} count={places.length} />}
         {more}
-        <ul>{places.slice(0, 120).map((p) => <PlaceRow key={p.ids[0]} place={p} away={null} onOpen={openPlace} />)}</ul>
+        <ul className="card mx-2 mt-2 overflow-clip">{places.slice(0, 120).map((p) => <PlaceRow key={p.ids[0]} place={p} away={null} onOpen={openPlace} />)}</ul>
       </section>
     )
     return (
@@ -930,13 +931,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const groups = (order === 'best' ? byStars : byMonth)(shown).map((m) => (
       <section key={m.label}>
         <Band label={m.label} count={m.places.length} />
-        <ul>{m.places.map(line)}</ul>
+        <ul className="card mx-2 mt-2 overflow-clip">{m.places.map(line)}</ul>
       </section>
     ))
     if (order === 'latest' || shown.some((p) => p.stars)) return groups
     return (
       <>
-        <p className="border-b border-rule bg-panel px-5 py-4 text-[1.0625rem] leading-snug">Your favourites line up here, best first. Tap <b>Rate {shown.length}</b> above to begin.</p>
+        <p className="card mx-2 mt-2 px-4 py-4 text-[1.0625rem] leading-snug">Your favourites line up here, best first. Tap <b>Rate {shown.length}</b> above to begin.</p>
         {groups}
       </>
     )
@@ -966,9 +967,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       return origin && ids.length > 1 && ids.length <= 4 ? [[day, ids]] : []
     })
     return (
-      <section aria-label="Your plans" className="border-b border-rule bg-panel py-1.5">
+      <section aria-label="Your plans" className="card mx-2 mt-2 py-1.5">
         {asks.map(({ p, day }) => (
-          <div key={p.ids[0]} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2">
+          <div key={p.ids[0]} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
             <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {p.visited ? 'again ' : ''}{sayDay(day)}?</p>
             <span className="flex gap-2">
               <Button className="min-h-11 !bg-ink !text-bg" onClick={() => { setAgain(p.visited); setVisiting(p.ids[0]) }}>Yes</Button>
@@ -977,18 +978,18 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           </div>
         ))}
         {shown.map((p) => (
-          <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full items-center gap-3 px-5 text-left active:opacity-60">
+          <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full items-center gap-3 px-4 text-left active:opacity-60">
             <b className="shrink-0">{sayDay(p.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}</b>
             <span className="line-clamp-1 min-w-0">{p.name}</span>
           </button>
         ))}
         {outings.map(([day, ids]) => (
-          <button key={day} type="button" onClick={() => { setOuting({ day, ids }); setForm('dayout') }} className="min-h-11 px-5 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
+          <button key={day} type="button" onClick={() => { setOuting({ day, ids }); setForm('dayout') }} className="min-h-11 px-4 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
             Put {sayDay(day).replace(/^on /, '')} in order
           </button>
         ))}
         {next.length > room + 1 && (
-          <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)} className="min-h-11 px-5 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
+          <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)} className="min-h-11 px-4 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
             {allPlans ? 'Show fewer plans' : `${next.length - room} more plans`}
           </button>
         )}
@@ -1005,7 +1006,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     return [...parts].map(([band, list], i) => (
       <section key={band}>
         <Band label={rough && band === 0 ? 'Under 1 km' : BANDS[band].label} count={near.filter((n) => bandOf(n.metres) === band).length} />
-        <ul>
+        <ul className="card mx-2 mt-2 overflow-clip">
           {list.map((n, j) => (
             <PlaceRow key={n.place.ids[0]} place={n.place} away={away(n.place, n.metres)} lead={!flat && i + j === 0} onOpen={openPlace} />
           ))}

@@ -1,5 +1,5 @@
 import { ChevronDown, X } from 'lucide-react'
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { useBack } from '../lib/layers'
 import { dropSecondTap } from '../lib/taps'
 
@@ -50,7 +50,7 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className="m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-clip rounded-t-sheet bg-bg sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
+      className="m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-clip rounded-t-sheet sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
     >
       <div className={`sheet-in flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-clip' : ''}`}>
         <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
@@ -125,13 +125,26 @@ export function Choice<T extends string>({
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[9px] px-1 ${o.value === value ? 'bg-ink font-bold text-bg' : 'text-muted hover:text-ink'}`}
+          className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] px-1 ${o.value === value ? 'bg-ink font-bold text-bg' : 'text-muted hover:text-ink'}`}
         >
           {o.icon}
           {o.label}
         </button>
       ))}
     </div>
+  )
+}
+
+/** Something that is on or off, with a line about what it does. */
+export function Switch({ label, on, disabled = false, onChange, children }: { label: string; on: boolean; disabled?: boolean; onChange: (on: boolean) => void; children?: ReactNode }) {
+  const id = useId()
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} aria-describedby={id} disabled={disabled} onClick={() => onChange(!on)} className="flex min-h-14 w-full items-center gap-4 rounded-ui bg-panel px-4 py-2.5 text-left hover:bg-press active:bg-press disabled:pointer-events-none">
+      <span className="min-w-0 flex-1 leading-snug"><b>{label}</b><span id={id} className="block text-[0.9375rem] text-muted">{children}</span></span>
+      <span aria-hidden="true" className={`flex h-7.5 w-12.5 shrink-0 items-center rounded-full p-[3px] ${on ? 'bg-ink' : 'bg-muted'} ${disabled ? 'opacity-50' : ''}`}>
+        <span className={`size-6 rounded-full bg-bg motion-safe:transition-transform motion-safe:duration-200 ${on ? 'translate-x-5' : ''}`} />
+      </span>
+    </button>
   )
 }
 
@@ -146,7 +159,7 @@ export function Field({ label, htmlFor, hint, children }: { label: string; htmlF
 }
 
 export const field =
-  'min-h-12 w-full rounded-ui border-2 border-transparent bg-panel px-3 placeholder:text-muted focus:border-ink focus:outline-none disabled:opacity-60'
+  'min-h-12 w-full rounded-ui border-2 border-rule bg-panel px-3 placeholder:text-muted focus:border-ink focus:outline-none disabled:opacity-60'
 
 /** A heading inside a page: larger than the words under it, smaller than the page's own title. */
 export const heading = 'text-[1.25rem] leading-tight font-extrabold'
@@ -154,7 +167,7 @@ export const heading = 'text-[1.25rem] leading-tight font-extrabold'
 /** The heading over a stretch of the list, with how many are in it. */
 export function Band({ label, count }: { label: string; count: number }) {
   return (
-    <h2 className={`flex items-baseline justify-between px-5 pt-4 pb-0 ${heading}`}>
+    <h2 className={`flex items-baseline justify-between px-5 pt-4 pb-0.5 ${heading}`}>
       {label} <span className="tnum text-[0.9375rem] font-normal text-muted">{count}</span>
     </h2>
   )

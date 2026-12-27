@@ -166,7 +166,7 @@ export function TogetherSheet({ options, round, awayOf, mineOf, onAhead, onOpen,
   return (
     <Sheet title={n ? (n === 1 ? 'You both said yes to one' : `You both said yes to ${n}`) : 'Nothing you both liked'} onClose={onClose}>
       {n > 0 && (
-        <ul className="-mx-5 border-y border-rule">
+        <ul className="card -mx-3 overflow-clip">
           {both.map((p, i) => {
             const mine = mineOf(p)
             const go = () => (mine ? onOpen(mine) : hasLocation(p) && window.open(directionsUrl(p), '_blank', 'noopener'))

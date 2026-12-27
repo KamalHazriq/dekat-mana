@@ -8,7 +8,6 @@ import { Hours, useSign } from '../hooks/useHours'
 import { bearing, compassWord, distance, formatDistance, type Point } from '../lib/geo'
 import { load } from '../lib/device'
 import { sayWeek } from '../lib/hours'
-import { DOT, sortOf } from '../lib/kinds'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { describe, hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
@@ -16,6 +15,7 @@ import { startTrip } from '../lib/trips'
 import { dayKey, sayDay, sayEarlier } from '../lib/visits'
 import { HoursSheet } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
+import { Mark } from './Mark'
 import { useSeen } from './Picture'
 import { minutesAway, priceOf, Rating, walks, Words } from './PlaceCard'
 import { OwnStars } from './BeenRow'
@@ -86,7 +86,7 @@ export function PlacePanel({
 
   const photo = pic?.fit === 'photo'
   const closeButton = (
-    <RoundButton label="Back to the list" onClick={onClose} className={photo ? 'lift bg-bg' : 'bg-panel active:bg-press'}>
+    <RoundButton label="Back to the list" onClick={onClose} className={photo ? 'floats' : 'bg-panel active:bg-press'}>
       <X className="size-5" />
     </RoundButton>
   )
@@ -96,14 +96,14 @@ export function PlacePanel({
       <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Your photo" onChange={(e) => void addPhoto(e.target.files?.[0])} />
       <div data-first>
         {photo ? (
-          <div className="relative">
-            <img src={pic.src} alt="" referrerPolicy="no-referrer" className="h-[min(13rem,27dvh)] w-full rounded-t-sheet bg-panel object-cover" />
-            <div className="absolute top-3 right-3">{closeButton}</div>
-            <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+          <div className="relative p-1.5 pb-0">
+            <img src={pic.src} alt="" referrerPolicy="no-referrer" className="h-[min(13rem,27dvh)] w-full rounded-card bg-panel object-cover" />
+            <div className="absolute top-4 right-4">{closeButton}</div>
+            <div className="absolute inset-x-4 bottom-2.5 flex items-end justify-between gap-2">
               {pic.own ? (
-                <RoundButton label="Remove your photo" onClick={() => void dropPicture(id)} className="lift bg-bg"><Trash2 className="size-5" /></RoundButton>
+                <RoundButton label="Remove your photo" onClick={() => void dropPicture(id)} className="floats"><Trash2 className="size-5" /></RoundButton>
               ) : (
-                <RoundButton label="Use your own photo" onClick={() => file.current?.click()} className="lift bg-bg"><Camera className="size-5" /></RoundButton>
+                <RoundButton label="Use your own photo" onClick={() => file.current?.click()} className="floats"><Camera className="size-5" /></RoundButton>
               )}
               {pic.credit && !pic.own && (pic.page ? (
                 <a href={pic.page} target="_blank" rel="noopener noreferrer" className="-m-2 p-2 text-[0.8125rem] leading-none"><span className="block rounded-[8px] bg-bg/90 px-2 py-1.5">{pic.credit}</span></a>
@@ -114,13 +114,13 @@ export function PlacePanel({
           </div>
         ) : null}
 
-        <div className={photo ? 'px-5 pt-4' : 'px-5 pt-5'}>
+        <div className="px-5 pt-5">
           <div className="flex items-start gap-3.5">
             {pic && !photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
             <div className="min-w-0 flex-1">
               <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance ${place.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h2>
               <p className="mt-1.5 flex items-baseline gap-2 text-muted">
-                <span className={`size-2.5 shrink-0 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
+                <Mark place={place} className="self-center" />
                 <span><Words of={describe(place)} /></span>
               </p>
               {door && <p className={`mt-1 leading-snug font-bold ${door.state === 'closed' ? 'text-warn' : ''}`}>{door.text}</p>}
@@ -208,7 +208,7 @@ export function PlacePanel({
           {place.visitedAt !== dayKey() && <Button onClick={onAgain} className="mt-2.5 w-full"><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I went again</Button>}
           </>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-2.5">
+          <div className="mt-4 grid grid-cols-2 gap-2.5 [&>button]:px-2">
             <Button onClick={onVisit}><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I’ve been</Button>
             <Button onClick={onPlan} className={place.planAt ? '!bg-ink !text-bg' : ''}>
               <CalendarDays className="size-5 shrink-0" aria-hidden="true" /> {place.planAt ? sayDay(place.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Plan a day'}
