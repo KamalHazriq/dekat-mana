@@ -239,6 +239,14 @@ async function run(build) {
   await screen('Food', async () => { await reset(); await press('.board-head [aria-pressed]:nth-of-type(2)'); await wait(600); await lift() }, [['the kinds of food', '[aria-label="Kind of food"] button']])
   await lift()
   await slide('Food', 'the kinds, sideways', '[aria-label="Kind of food"]').catch((e) => rows.push({ screen: 'Food', on: 'the kinds, sideways', ok: false, note: String(e).slice(0, 200) }))
+  // This row sits in .sheet-grip, which itself only lets a finger go up and down. It is too wide for the phone only with large text.
+  const filters = '.board-head [role="group"]'
+  await js(function (find) { document.documentElement.style.fontSize = '170%'; document.querySelector(find).scrollLeft = 0; return true }, filters)
+  await wait(800)
+  await slide('Nearby', 'the filters, sideways', filters).catch((e) => rows.push({ screen: 'Nearby', on: 'the filters, sideways', ok: false, note: String(e).slice(0, 200) }))
+  shot('filters-sideways')
+  await js(function () { document.documentElement.style.fontSize = ''; return true })
+  await wait(500)
   await screen('Discover', async () => { await reset(); await button('Discover') }, list)
   await screen('Been', async () => { await reset(); await button('Been') }, list)
   await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body li button') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
