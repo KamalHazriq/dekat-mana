@@ -10,8 +10,11 @@ function heights(el: HTMLElement) {
   const peek = el.clientHeight - gap
   const first = el.querySelector<HTMLElement>('[data-first]')
   const body = el.querySelector<HTMLElement>('.sheet-body')
+  // The tab bar lies over the end of the list, so what is under it does not count as shown.
+  const under = body ? parseFloat(getComputedStyle(body).paddingBottom) : 0
+  const room = el.clientHeight - under
   const want = first && body ? first.getBoundingClientRect().bottom - body.getBoundingClientRect().top + 18 : 0
-  const open = Math.min(el.clientHeight * MOST, Math.max(el.clientHeight * LEAST, want))
+  const open = under + Math.min(room * MOST, Math.max(room * LEAST, want))
   return { gap, half: Math.max(0, Math.min(gap, open - peek)), peek }
 }
 
@@ -62,6 +65,7 @@ export function Panel({
     const el = panel.ref.current
     if (!el) return
     const measure = () => {
+      el.style.setProperty('--port', `${el.clientHeight}px`)
       const { gap, half } = heights(el)
       const before = was.current
       was.current = { peek: 0, half, full: gap }
@@ -70,17 +74,31 @@ export function Panel({
       else if (Math.abs(el.scrollTop - before[panel.aim.current]) < 4) panel.go(panel.aim.current, false)
     }
     measure()
-    const watch = new ResizeObserver(measure)
+    // Glass is worked out again for every frame the list moves over it. With the map all covered there is nothing to see through it, so it turns to plain paint.
+    const cover = () => {
+      const top = was.current?.full ?? 0
+      el.toggleAttribute('data-covers', top > 0 && el.scrollTop >= top - 1)
+    }
+    cover()
+    el.addEventListener('scroll', cover, { passive: true })
+    const watch = new ResizeObserver(() => {
+      measure()
+      cover()
+    })
     watch.observe(el)
-    return () => watch.disconnect()
+    return () => {
+      el.removeEventListener('scroll', cover)
+      watch.disconnect()
+    }
   }, [fits])
   return (
     <>
     <div ref={panel.ref} className={`sheet-scroll no-bar z-10 ${overTabs ? 'over-tabs' : ''} ${hidden ? 'invisible' : ''}`} inert={hidden}>
       <div className="sheet-gap">
-        {floating && <div className="pointer-events-auto absolute right-3 bottom-3 flex flex-col gap-2 beside:hidden">{floating}</div>}
+        {floating && <div className="pointer-events-auto absolute right-1 bottom-3 flex flex-col gap-2 beside:hidden">{floating}</div>}
       </div>
       <section aria-label={label} className="sheet-body">
+        <div className="sheet-pane" aria-hidden="true" />
         {head}
         <Grip>{children}</Grip>
       </section>
@@ -97,7 +115,7 @@ export const Grip = ({ children }: { children: ReactNode }) => <div className="s
 /** Shows the panel can be pulled. Tapping it does the same for anyone who cannot drag. */
 export function Grabber({ onClick }: { onClick: () => void }) {
   return (
-    <button type="button" aria-label="Show more or less of the list" onClick={onClick} className="grid h-6 w-full place-items-center beside:hidden">
+    <button type="button" aria-label="Show more or less of the list" onClick={onClick} className="relative grid h-6 w-full place-items-center after:absolute after:inset-x-0 after:-top-3 after:bottom-0 beside:hidden">
       <span className="h-1 w-10 rounded-full bg-current opacity-40" />
     </button>
   )

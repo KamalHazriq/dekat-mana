@@ -38,13 +38,13 @@ export function Discover({ topic, trend, finds, area, connected, guest, awayOf, 
   return (
     <>
       {busy ? (
-        <div role="status" className="border-b border-rule px-5 py-4">
+        <div role="status" className="card mx-2 mt-2 px-4 py-4">
           <p className="text-[1.25rem] leading-tight font-extrabold">Claude Haiku is searching the web</p>
           <p className="mt-1 text-muted">It reads food guides, news and posts about {area}. This takes a minute or two. You can close the app and come back.</p>
           <div className="waiting mt-3 h-1.5 rounded-full" />
         </div>
       ) : trend.search === 'on' ? (
-        <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-rule bg-panel py-1.5 pr-2 pl-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 card mx-2 mt-2 py-1.5 pr-2 pl-4">
           <p className="min-w-0 flex-1 basis-40 py-1.5 text-[1rem] leading-snug">
             {problem ?? (moved ? `You are near ${area} now.` : look && mine ? `Claude Haiku looked ${sayDay(dayKey(new Date(look.at)))}.` : 'See what people are talking about now.')}
           </p>
@@ -55,7 +55,7 @@ export function Discover({ topic, trend, finds, area, connected, guest, awayOf, 
       {[fresh, before].map((list, i) => list.length > 0 && (
         <section key={i}>
           {before.length > 0 && <Band label={i ? 'Found before' : 'New'} count={list.length} />}
-          <ul>
+          <ul className="card mx-2 mt-2 overflow-clip">
             {list.map((f) => (
               <FindRow key={f.ids[0]} find={f} away={awayOf(f)} saved={Boolean(savedAs(f))} onOpen={() => onOpen(f)} onSave={() => onSave(f)} />
             ))}
@@ -72,13 +72,13 @@ export function Discover({ topic, trend, finds, area, connected, guest, awayOf, 
       )}
       <a
         href={`https://www.tiktok.com/search?${new URLSearchParams({ q: `${WORDS[topic]} ${area}` })}`} target="_blank" rel="noopener noreferrer"
-        className="flex min-h-15 items-center gap-3.5 border-t border-rule px-5 py-3 hover:bg-panel active:bg-panel"
+        className="card mx-2 mt-2 flex min-h-15 items-center gap-3.5 px-4 py-3 active:opacity-70"
       >
         <ExternalLink className="size-5 shrink-0 text-muted" aria-hidden="true" />
         <span className="leading-snug"><b>See “{WORDS[topic]} {area}” on TikTok</b><span className="block text-[0.9375rem] text-muted">Copy a link there, then tap Add</span></span>
       </a>
       {trend.search !== 'on' && !guest && (
-        <section className="border-t border-rule bg-panel px-5 pt-4 pb-5 [&_button]:!bg-ink [&_button]:!text-bg">
+        <section className="card mx-2 mt-2 px-4 pt-4 pb-5">
           <h2 className={heading}>Get a fresh list whenever you like</h2>
           <TurnOn connected={connected} onConnect={onConnect} />
         </section>

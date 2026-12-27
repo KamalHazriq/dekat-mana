@@ -5,16 +5,19 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { GeoJSON as Geo, Point as GeoPoint } from 'geojson'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
+import { headingNow, onHeading } from '../hooks/useCompass'
 import { distance, type Point } from '../lib/geo'
 import { sortOf, type Sort } from '../lib/kinds'
+import type { Colour } from '../lib/theme'
 import { hasLocation, type Place } from '../lib/places'
-import { DARK, LIGHT, mapStyle } from './style'
+import { INKS, mapStyle } from './style'
 
 setWorkerUrl(workerUrl)
 
 export interface MapProps {
   dark: boolean
+  colour: Colour
   places: Place[]
   /** What the tag of a place says, for those that get one: its minutes as in the list, or their own stars. The first ones win where there is no room. */
   tags: Record<string, string>
@@ -24,7 +27,8 @@ export interface MapProps {
   me: (Point & { accuracy: number }) | null
   /** An old position, or an area chosen by hand. */
   rough: boolean
-  heading: number | null
+  /** Whether the dot shows which way the phone points. */
+  compass: boolean
   picked: Place | null
   route: [number, number][] | null
   /** Changes when the view should go back to the person and their nearest places. */
@@ -35,12 +39,13 @@ export interface MapProps {
   onFail: () => void
 }
 
-const PIN = {
-  light: { food: '#c9341f', cafe: '#80502c', activity: '#0b7470', date: '#b5306a', ring: '#ffffff', glyph: '#ffffff', route: '#ffc72c', routeCase: '#211713', me: '#1a73e8' },
-  dark: { food: '#ff8f77', cafe: '#dfae80', activity: '#5fcbc3', date: '#ff93bd', ring: '#1e1613', glyph: '#1e1613', route: '#ffc72c', routeCase: '#1e1613', me: '#6aaeff' },
+/** The page's own colours, so a pin and the word beside it in the list never differ. */
+const paint = () => {
+  const page = getComputedStyle(document.documentElement)
+  const of = (name: string) => page.getPropertyValue(`--c-${name}`).trim()
+  return { food: of('food'), cafe: of('cafe'), activity: of('activity'), date: of('date'), ring: of('ring'), glyph: of('on-kind'), case: of('case'), me: of('me'), go: of('go'), goInk: of('go-ink') }
 }
-const GO = '#ffc72c'
-const GO_INK = '#2a1a08'
+const inksOf = (p: MapProps) => INKS[p.colour][p.dark ? 'dark' : 'light']
 const SORTS: Sort[] = ['food', 'cafe', 'activity', 'date']
 const RATIO = 3
 
@@ -85,7 +90,7 @@ function halo(p: Point, metres: number) {
 }
 const NOTHING = { type: 'FeatureCollection' as const, features: [] }
 
-export default function MapView(props: MapProps) {
+export default memo(function MapView(props: MapProps) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<MapLibre | null>(null)
   const dot = useRef<{ marker: Marker; el: HTMLDivElement } | null>(null)
@@ -100,7 +105,7 @@ export default function MapView(props: MapProps) {
     try {
       m = new MapLibre({
         container: box.current!,
-        style: mapStyle(latest.current.dark ? DARK : LIGHT),
+        style: mapStyle(inksOf(latest.current)),
         center: latest.current.me ? [latest.current.me.lng, latest.current.me.lat] : [101.66, 3.09],
         zoom: latest.current.me ? 12.5 : 9.5,
         minZoom: 4,
@@ -108,7 +113,10 @@ export default function MapView(props: MapProps) {
         attributionControl: false,
         dragRotate: false,
         pitchWithRotate: false,
-        fadeDuration: 120,
+        // Names appear at once. Fading each one in would draw the whole map again for every step of it.
+        fadeDuration: 0,
+        // An iPhone has three dots to a point. Drawing two of them looks the same on a map, and is less than half the work.
+        pixelRatio: Math.min(window.devicePixelRatio, 2),
       })
     } catch {
       latest.current.onFail()
@@ -120,12 +128,11 @@ export default function MapView(props: MapProps) {
     if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { dekatMap: m })
 
     const dress = async () => {
-      const night = latest.current.dark
-      const c = night ? PIN.dark : PIN.light
-      const drawn = await Promise.all([...SORTS.map((x) => drawTag(c[x], c.ring)), drawTag(GO, night ? '#1e1613' : '#211713')])
+      const c = paint()
+      const drawn = await Promise.all([...SORTS.map((x) => drawTag(c[x], c.ring)), drawTag(c.go, c.case)])
       if (map.current !== m || m.getSource('places')) return
       ;[...SORTS, 'go'].forEach((x, i) => m.addImage(`tag-${x}`, drawn[i], FIT))
-      const ink = night ? DARK : LIGHT
+      const ink = inksOf(latest.current)
       const colour: ExpressionSpecification = ['match', ['get', 'sort'], 'food', c.food, 'cafe', c.cafe, 'activity', c.activity, c.date]
       const tagged: ExpressionSpecification = ['!=', ['get', 'tag'], '']
       m.addSource('halo', { type: 'geojson', data: NOTHING })
@@ -133,8 +140,8 @@ export default function MapView(props: MapProps) {
       m.addSource('places', { type: 'geojson', data: NOTHING })
       m.addSource('picked', { type: 'geojson', data: NOTHING })
       m.addLayer({ id: 'halo', type: 'fill', source: 'halo', paint: { 'fill-color': c.me, 'fill-opacity': 0.12 } })
-      m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.routeCase, 'line-width': 9 } })
-      m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.route, 'line-width': 5.5 } })
+      m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.case, 'line-width': 9 } })
+      m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.go, 'line-width': 5.5 } })
       m.addLayer({
         id: 'place', type: 'circle', source: 'places',
         paint: {
@@ -170,7 +177,7 @@ export default function MapView(props: MapProps) {
       m.addLayer({
         id: 'picked', type: 'symbol', source: 'picked',
         layout: { ...tagLayout, 'icon-image': 'tag-go', 'text-field': ['case', tagged, ['get', 'tag'], ['get', 'name']], 'text-size': 16, 'text-max-width': 30, 'icon-allow-overlap': true, 'text-allow-overlap': true } as never,
-        paint: { 'text-color': GO_INK },
+        paint: { 'text-color': c.goInk },
       })
       setReady((n) => n + 1)
     }
@@ -200,13 +207,14 @@ export default function MapView(props: MapProps) {
     }
   }, [])
 
-  // The first style is drawn when the map is made; after that, only a change of theme redraws it.
-  const drawn = useRef(props.dark)
+  // The first style is drawn when the map is made; after that, only a change of colours redraws it.
+  const inks = inksOf(props)
+  const drawn = useRef(inks)
   useEffect(() => {
-    if (drawn.current === props.dark) return
-    drawn.current = props.dark
-    map.current?.setStyle(mapStyle(props.dark ? DARK : LIGHT), { diff: false })
-  }, [props.dark])
+    if (drawn.current === inks) return
+    drawn.current = inks
+    map.current?.setStyle(mapStyle(inks), { diff: false })
+  }, [inks])
 
   const fill = (id: string, data: Geo) => {
     void (map.current?.getSource(id) as GeoJSONSource | undefined)?.setData(data)
@@ -232,9 +240,13 @@ export default function MapView(props: MapProps) {
   useEffect(() => {
     const d = dot.current
     if (!d) return
-    d.el.toggleAttribute('data-heading', props.heading !== null && !props.rough)
-    if (props.heading !== null) (d.el.firstElementChild as HTMLElement).style.rotate = `${props.heading}deg`
-  }, [props.heading, props.rough])
+    const on = props.compass && !props.rough
+    d.el.toggleAttribute('data-heading', on)
+    if (!on) return
+    const turn = () => void ((d.el.firstElementChild as HTMLElement).style.rotate = `${headingNow() ?? 0}deg`)
+    turn()
+    return onHeading(turn)
+  }, [props.compass, props.rough])
 
   // Frame you with your nearest places: at the start, when the starting point jumps, and on request.
   useEffect(() => {
@@ -276,7 +288,7 @@ export default function MapView(props: MapProps) {
 
   // The library sets its own position on this box, so its size is given directly.
   return <div ref={box} className="size-full" aria-label="Map of your places" role="region" />
-}
+})
 
 const BOLD_FONT = ['Noto Sans Bold']
 /** Extra room at the top keeps things clear of the map's credits. */

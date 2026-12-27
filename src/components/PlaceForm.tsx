@@ -10,11 +10,12 @@ import { FOODS } from '../lib/foods'
 import { keptHours, tidyHours, typedHours } from '../lib/hours'
 import { load, save as keep } from '../lib/device'
 import { distance, formatDistance, type Point } from '../lib/geo'
-import { DOT, sortOf, TYPES } from '../lib/kinds'
+import { TYPES } from '../lib/kinds'
 import { findMapsLink } from '../lib/maps'
 import { fold, findDuplicate, newId, type Category, type Place } from '../lib/places'
 import { HoursField } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
+import { Mark } from './Mark'
 import { Button, Choice, Field, field, Sheet } from './ui'
 
 interface Draft {
@@ -294,7 +295,7 @@ export function AddSheet({
                 {ideas.map((c, i) => (
                   <li key={i}>
                     <button type="button" onClick={() => choose(c, true)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-panel active:bg-press">
-                      <span className={`size-2.5 shrink-0 rounded-[2px] ${DOT[sortOf({ category: c.category ?? 'food' })]}`} aria-hidden="true" />
+                      <Mark place={{ category: c.category ?? 'food', cuisine: '', type: '', name: c.name, matchedName: '' }} />
                       <span className="min-w-0 flex-1 leading-tight">
                         <span className="line-clamp-1 font-bold">{c.name}</span>
                         <span className="line-clamp-1 text-[0.9375rem] text-muted">{c.address}</span>

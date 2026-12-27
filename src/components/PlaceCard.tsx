@@ -1,10 +1,10 @@
-import { Fragment } from 'react'
+import { Fragment, memo } from 'react'
 import { Check, Star } from 'lucide-react'
 import { formatDrive, guessMinutes, type Drive } from '../data/routes'
 import { useSign } from '../hooks/useHours'
 import { formatDistance } from '../lib/geo'
-import { DOT, sortOf } from '../lib/kinds'
 import { describe, type Place } from '../lib/places'
+import { Mark } from './Mark'
 import { Thumb, useSeen } from './Picture'
 
 export interface Away {
@@ -56,8 +56,18 @@ export const Words = ({ of }: { of: string }) => of.split(', ').map((part, i, al
   <Fragment key={i}>{i > 0 && ' '}<span className="inline-block max-w-full">{part}{i < all.length - 1 && ','}</span></Fragment>
 ))
 
-/** One line of the menu. The nearest one is set larger: it is the answer the app is opened for. */
-export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; away: Away | null; lead?: boolean; onOpen: (p: Place) => void }) {
+/** The same trip, though worked out again. */
+const sameAway = (a: Away | null, b: Away | null) =>
+  a === b || (a !== null && b !== null && a.metres === b.metres && a.rough === b.rough && a.drive?.seconds === b.drive?.seconds && a.drive?.metres === b.drive?.metres)
+
+interface Row {
+  place: Place
+  away: Away | null
+  lead?: boolean
+  onOpen: (p: Place) => void
+}
+/** One line of the menu. The nearest one is set larger: it is the answer the app is opened for. Drawn again only when what it says has changed. */
+export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOpen }: Row) {
   const pic = useSeen(place)
   const price = away && priceOf(away)
   const door = useSign(place, away ? minutesAway(away) : 0)
@@ -69,7 +79,7 @@ export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; 
         type="button"
         data-first={lead || undefined}
         onClick={() => onOpen(place)}
-        className={`flex w-full gap-3 px-5 text-left hover:bg-panel active:bg-panel ${lead ? 'py-3.5' : 'py-3'}`}
+        className={`flex w-full gap-3 px-4 text-left hover:bg-panel active:bg-panel ${lead ? 'py-4' : 'py-3'}`}
       >
         {price && (
           <span className="tnum w-15 shrink-0">
@@ -86,7 +96,7 @@ export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; 
           <span className={`line-clamp-2 leading-[1.15] font-bold ${lead ? 'text-[1.4375rem]' : 'text-[1.1875rem]'}`}>{place.name}</span>
           {/* Runs on as one sentence, so a short one takes one line and a long one never loses its rating. */}
           <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
-            <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
+            <Mark place={place} className="mr-1.5" />
             <span className="mr-2.5"><Words of={describe(place)} /></span>{' '}
             {place.visited && (
               <span className="mr-2.5 font-bold whitespace-nowrap text-ink">
@@ -103,4 +113,4 @@ export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; 
       </button>
     </li>
   )
-}
+}, (a, b) => a.place === b.place && a.lead === b.lead && a.onOpen === b.onOpen && sameAway(a.away, b.away))

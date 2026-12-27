@@ -1,8 +1,8 @@
 import { Bookmark, BookmarkCheck } from 'lucide-react'
 import type { Find } from '../data/finds'
-import { DOT, sortOf } from '../lib/kinds'
 import { describe, hasLocation, LABEL } from '../lib/places'
 import { sayUntil } from '../lib/visits'
+import { Mark } from './Mark'
 import { priceOf, Rating, Words, type Away } from './PlaceCard'
 
 /** A line for a place that is not on the list yet, with its own button to put it there. */
@@ -17,7 +17,7 @@ export function FindRow({ find, away, saved, onOpen, onSave }: {
   const price = away && priceOf(away)
   return (
     <li className="flex items-stretch border-b border-rule last:border-0">
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-3 py-3 pl-5 text-left hover:bg-panel active:bg-panel">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-3 py-3 pl-4 text-left hover:bg-panel active:bg-panel">
         {/* With no starting point there is nothing to measure from, so the words take the room. */}
         {(price || !hasLocation(find)) && <span className="tnum w-15 shrink-0">
           {price ? (
@@ -33,7 +33,7 @@ export function FindRow({ find, away, saved, onOpen, onSave }: {
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <span className="line-clamp-2 text-[1.1875rem] leading-[1.15] font-bold">{find.name}</span>
           <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
-            <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${DOT[sortOf(find)]}`} aria-hidden="true" />
+            <Mark place={find} className="mr-1.5" />
             {/* Two branches of one shop have the same name and town, so a search shows the address. */}
             <Words of={(!find.source && find.address && `${LABEL[find.category]}, ${find.address}`) || describe(find)} />{' '}<span className="text-ink"><Rating place={find} /></span>
           </span>

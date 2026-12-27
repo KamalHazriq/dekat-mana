@@ -1,4 +1,5 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from 'maplibre-gl'
+import type { Colour } from '../lib/theme'
 
 /**
  * The app's own map drawing, over free OpenFreeMap tiles. Quiet on purpose, so
@@ -22,15 +23,35 @@ export interface Inks {
   greenText: string
 }
 
-export const LIGHT: Inks = {
-  land: '#f4f0ea', built: '#eee8e0', green: '#d3e5c4', water: '#b3d7e4', building: '#e5ddd3',
-  minor: '#ffffff', major: '#ffffff', highway: '#ecd6c3', casing: '#d8cdc1', rail: '#c9bcaf',
-  text: '#3a2b24', soft: '#75655a', halo: '#ffffff', waterText: '#35748f', greenText: '#4a7539',
+const LIGHT: Inks = {
+  land: '#f6efe6', built: '#f0e6d9', green: '#c0e0a8', water: '#94cfe8', building: '#e5ddd3',
+  minor: '#ffffff', major: '#ffffff', highway: '#f6c08f', casing: '#d8cdc1', rail: '#c9bcaf',
+  text: '#3a2b24', soft: '#6c5c51', halo: '#ffffff', waterText: '#256a86', greenText: '#3f6b2f',
 }
-export const DARK: Inks = {
-  land: '#241b17', built: '#2a201b', green: '#2b3423', water: '#15252d', building: '#31261f',
-  minor: '#40322b', major: '#4e3e35', highway: '#6b5446', casing: '#1e1613', rail: '#46372f',
-  text: '#eadfd5', soft: '#ac9b8e', halo: '#1e1613', waterText: '#82afc0', greenText: '#a0c28c',
+const DARK: Inks = {
+  land: '#241b17', built: '#2a201b', green: '#2f4a22', water: '#123a4e', building: '#31261f',
+  minor: '#40322b', major: '#4e3e35', highway: '#8a5f45', casing: '#1e1613', rail: '#46372f',
+  text: '#eadfd5', soft: '#b5a497', halo: '#1e1613', waterText: '#8fc4d8', greenText: '#a8cd92',
+}
+/** The colours show through the glass, so each choice has land of its own. */
+export const INKS: Record<Colour, { light: Inks; dark: Inks }> = {
+  red: { light: LIGHT, dark: DARK },
+  blue: {
+    light: { ...LIGHT, land: '#e2f0f8', built: '#d5e8f3', green: '#a5dfae', water: '#74c5f3', building: '#c6dbe8', highway: '#ffc368', casing: '#b3cbd9', rail: '#a5bccb', text: '#0f3a55', soft: '#456172', waterText: '#0f5f88', greenText: '#256b3b' },
+    dark: { land: '#0c1d38', built: '#112646', green: '#0f4a3b', water: '#0a3f74', building: '#1b3156', minor: '#2a4570', major: '#375a8c', highway: '#8a7236', casing: '#081426', rail: '#2c4a78', text: '#e3eef8', soft: '#a9bfd6', halo: '#081426', waterText: '#8fd0f5', greenText: '#8fd8ab' },
+  },
+  green: {
+    light: { ...LIGHT, land: '#f1f5ec', built: '#e6eddd', green: '#b7e0a5', water: '#9fd6e8', building: '#dde5d3', highway: '#f8d78c', casing: '#cbd6c0', rail: '#b9c6ae', text: '#17301f', soft: '#54685a', greenText: '#2c6b3a' },
+    dark: { land: '#14201a', built: '#192720', green: '#1f4a2c', water: '#123c4a', building: '#22332a', minor: '#2f4338', major: '#3c5547', highway: '#776d35', casing: '#0d1611', rail: '#33493d', text: '#e6f2e8', soft: '#a9beae', halo: '#0d1611', waterText: '#8fc8dc', greenText: '#93d6a6' },
+  },
+  pink: {
+    light: { ...LIGHT, land: '#f9eff2', built: '#f3e3e9', green: '#c5e2b4', water: '#a4d3ee', building: '#ead8df', highway: '#f8c3a0', casing: '#e0cbd4', rail: '#cfb9c3', text: '#3a1a28', soft: '#745763' },
+    dark: { land: '#241620', built: '#2b1b27', green: '#2c4429', water: '#173a56', building: '#352230', minor: '#452f3f', major: '#553b4d', highway: '#8a5a55', casing: '#170d14', rail: '#4a3344', text: '#f2e2ea', soft: '#c0a5b3', halo: '#170d14', waterText: '#93c2e2', greenText: '#a8cd92' },
+  },
+  black: {
+    light: { ...LIGHT, land: '#f1f0ee', built: '#e8e6e3', green: '#cfe0c0', water: '#abcfdf', building: '#dedbd7', highway: '#f2d596', casing: '#cfcbc6', rail: '#bdb8b2', text: '#262321', soft: '#625c57' },
+    dark: { land: '#1b1a19', built: '#21201e', green: '#2a3825', water: '#1b3440', building: '#2b2927', minor: '#383532', major: '#47433f', highway: '#6f6040', casing: '#111010', rail: '#3d3a37', text: '#ebe7e3', soft: '#aca59f', halo: '#111010', waterText: '#8fbccc', greenText: '#a3c192' },
+  },
 }
 
 const FONT = ['Noto Sans Regular']

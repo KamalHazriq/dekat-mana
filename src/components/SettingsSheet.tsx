@@ -1,13 +1,13 @@
-import { Moon, Smartphone, Sun } from 'lucide-react'
+import { Check, Moon, Smartphone, Sun } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 import { googleKey, looksLikeKey, saveGoogleKey } from '../data/google'
 import { readListFile } from '../data/listFile'
 import { hasOwnPhotos } from '../data/pictures'
-import type { Theme } from '../lib/theme'
+import { COLOURS, type useTheme } from '../lib/theme'
 import type { Cell } from '../lib/places'
 import type { Search } from '../hooks/useTrending'
 import { TurnOn } from './Discover'
-import { Button, Choice, field, heading, Sheet } from './ui'
+import { Button, Choice, field, heading, Sheet, Switch } from './ui'
 
 const THEMES = [
   { value: 'auto' as const, label: 'Auto', icon: <Smartphone className="size-4.5" aria-hidden="true" /> },
@@ -16,14 +16,13 @@ const THEMES = [
 ]
 
 export function SettingsSheet({
-  mode, guest, onHome, theme, onTheme, status, waiting, loading, onRead, onImport, onConnect, onPhone, onShare, onDisconnect, search, onClose,
+  mode, guest, onHome, look, status, waiting, loading, onRead, onImport, onConnect, onPhone, onShare, onDisconnect, search, onClose,
 }: {
   mode: 'sheet' | 'file' | 'sample' | 'preview'
   /** This is a friend's list. */
   guest: boolean
   onHome: () => void
-  theme: Theme
-  onTheme: (t: Theme) => void
+  look: ReturnType<typeof useTheme>
   status: string
   waiting: number
   loading: boolean
@@ -42,8 +41,25 @@ export function SettingsSheet({
     <Sheet title="Settings" onClose={onClose}>
       <section>
         <h3 className={`mb-2.5 ${heading}`}>Appearance</h3>
-        <Choice label="Appearance" value={theme} options={THEMES} onChange={onTheme} />
-        {theme === 'auto' && <p className="mt-2 text-[0.9375rem] text-muted">Follows your phone.</p>}
+        <Choice label="Light or dark" value={look.choice} options={THEMES} onChange={look.setChoice} />
+        {look.choice === 'auto' && <p className="mt-2 text-[0.9375rem] text-muted">Follows your phone.</p>}
+        <div role="group" aria-label="Colour" className="mt-3 grid grid-cols-5">
+          {COLOURS.map((c) => (
+            <button key={c.value} type="button" aria-pressed={c.value === look.colour} onClick={() => look.setColour(c.value)} className="flex min-h-11 flex-col items-center gap-1 rounded-ui py-1.5 active:scale-[0.96] motion-safe:transition-transform">
+              {/* Painted in its own colours: the board, with the go button on it. */}
+              <span data-colour={c.value} aria-hidden="true" className={`relative grid aspect-square w-[min(3rem,80%)] place-items-center rounded-full bg-board-ink text-white ${c.value === look.colour ? 'outline-3 outline-offset-2 outline-ink' : ''}`}>
+                {c.value === look.colour && <Check className="size-5.5" strokeWidth={3} />}
+                <span className="absolute -right-0.5 -bottom-0.5 size-4.5 rounded-full border-2 border-page bg-go" />
+              </span>
+              <span className={`mt-1 text-[0.9375rem] ${c.value === look.colour ? 'font-extrabold' : 'text-muted'}`}>{c.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="mt-3">
+          <Switch label="Glass" on={look.glass && !look.solid} disabled={look.solid} onChange={look.setGlass}>
+            {look.solid ? 'Your phone asks for less transparency, so this is off.' : 'The map shows through. Turn it off if the app feels slow.'}
+          </Switch>
+        </div>
       </section>
 
       {mode !== 'preview' && (

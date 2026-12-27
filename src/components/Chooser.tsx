@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react'
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { foodOf, foodsIn } from '../lib/foods'
-import { DOT, sortOf } from '../lib/kinds'
 import { describe, matches, type Place } from '../lib/places'
+import { Mark } from './Mark'
 import { priceOf, Words, type Away } from './PlaceCard'
 import { field, Pill } from './ui'
 
@@ -45,7 +45,7 @@ export function TickRow({ item, on, disabled = false, note, onChange }: { item: 
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <span className="line-clamp-2 leading-tight font-bold">{place.name}</span>
           <span className="mt-0.5 line-clamp-1 text-[0.9375rem] text-muted">
-            <span className={`mr-1.5 inline-block size-2 rounded-[2px] ${DOT[sortOf(place)]}`} aria-hidden="true" />
+            <Mark place={place} className="mr-1.5" />
             <Words of={describe(place)} />
           </span>
         </span>

@@ -1,6 +1,6 @@
 import { Navigation2 } from 'lucide-react'
 import { createContext, useContext, useRef } from 'react'
-import type { useCompass } from '../hooks/useCompass'
+import { useHeading, type useCompass } from '../hooks/useCompass'
 import { compassWord, facing } from '../lib/geo'
 
 /** The phone's compass, shared so that a tap in one place turns it on everywhere. */
@@ -16,7 +16,8 @@ function useTurn(to: number): number {
 /** Which way a place is. North is up, until a tap lets it follow the way the phone is held. */
 export function Way({ bearing }: { bearing: number }) {
   const compass = useContext(Compass)
-  const live = compass?.on ? compass.heading : null
+  const heading = useHeading()
+  const live = compass?.on ? heading : null
   const north = useTurn(-(live ?? 0))
   const arrow = useTurn(bearing - (live ?? 0))
   const word = live === null ? compassWord(bearing) : facing(bearing - live)

@@ -10,7 +10,7 @@
  * things are: Safari's own debugger crashes on a machine with no graphics card. The
  * map is held back for the same reason. It opens a list somebody sent, and keeps it.
  */
-import { execFileSync } from 'node:child_process'
+import { execFile, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { extname, join } from 'node:path'
@@ -143,7 +143,8 @@ async function finger(x1, y1, x2, y2) {
 }
 
 const openUrl = async (path) => {
-  execFileSync('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180${path}`])
+  // Not in one go: the page is served from here, and could not be while this waits.
+  await new Promise((ok, no) => execFile('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180${path}`], (e) => (e ? no(e) : ok())))
   await wait(5000)
 }
 /** Presses the page until it feels it, and learns where on the glass it lies. */

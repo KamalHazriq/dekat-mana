@@ -68,11 +68,11 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
   return (
     <section>
       <h2 className={alone ? 'sr-only' : `px-5 pt-4 ${heading}`}>Not on your list</h2>
-      <ul>{fresh.map((f) => <FindRow key={f.ids[0]} find={f} away={awayOf(f)} saved={false} onOpen={() => onOpen(f)} onSave={() => onSave(f)} />)}</ul>
+      <ul className="card mx-2 mt-2 overflow-clip empty:hidden">{fresh.map((f) => <FindRow key={f.ids[0]} find={f} away={awayOf(f)} saved={false} onOpen={() => onOpen(f)} onSave={() => onSave(f)} />)}</ul>
       {!fresh.length && done === words && <p className={`px-5 pb-1 text-muted ${alone ? 'pt-5' : 'pt-1'}`}>{found.length ? 'The others we know of are on your list already.' : navigator.onLine ? 'No other place by that name. Try fewer words, or an area.' : 'You are offline, so only places on this phone can be found.'}</p>}
       {asking && <div className="px-5 py-3" role="status"><span className="sr-only">Searching</span><div className="waiting h-12 rounded-ui" /></div>}
       {googleKey() && <GoogleSearch query={words} near={near} onPick={(f) => { show([f, ...found.filter((x) => x.ids[0] !== f.ids[0])]); onOpen(f) }} />}
-      <a href={mapsSearchUrl(words)} target="_blank" rel="noopener noreferrer" className="flex min-h-15 items-center gap-3.5 px-5 py-3 hover:bg-panel active:bg-panel">
+      <a href={mapsSearchUrl(words)} target="_blank" rel="noopener noreferrer" className="card mx-2 mt-2 flex min-h-15 items-center gap-3.5 px-4 py-3 active:opacity-70">
         <ExternalLink className="size-5 shrink-0 text-muted" aria-hidden="true" />
         <span className="leading-snug"><b>Search Google Maps for “{words}”</b><span className="block text-[0.9375rem] text-muted">Then share the place back here to save it</span></span>
       </a>

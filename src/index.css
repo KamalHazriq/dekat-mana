@@ -28,8 +28,13 @@
   --color-ink: var(--c-ink);
   --color-muted: var(--c-muted);
   --color-rule: var(--c-rule);
-  --color-board: var(--c-board);
+  --color-page: var(--c-page);
+  --color-board: var(--board);
   --color-board-soft: var(--c-board-soft);
+  --color-board-lift: var(--c-board-lift);
+  /* Words on white, in the colour of the board. */
+  --color-board-ink: var(--c-board);
+  --color-key: var(--c-key);
   --color-go: var(--c-go);
   --color-go-ink: var(--c-go-ink);
   --color-food: var(--c-food);
@@ -42,68 +47,264 @@
   --color-me: var(--c-me);
   --color-warn: var(--c-warn);
   --font-sans: 'Sofia Sans Semi Condensed Variable', 'Arial Narrow', system-ui, -apple-system, sans-serif;
-  --radius-thumb: 10px;
-  --radius-ui: 12px;
-  --radius-sheet: 20px;
+  --radius-thumb: 12px;
+  --radius-ui: 16px;
+  --radius-card: 22px;
+  --radius-sheet: 28px;
 }
 
 /*
- * The menu board over a warung counter. The red board is the header, the list is
- * the menu, and minutes stand where the prices would. Yellow means "go" (Add,
- * Directions, the route, the chosen pin) and is used for nothing else.
- * Light is the laminated card by day. Dark is kopi-o, not black.
+ * The menu board over a warung counter, in frosted glass over the map. The board is
+ * the header, the list is the menu, and minutes stand where the prices would. The go
+ * colour (Add, Directions, the route, the chosen pin) is used for nothing else.
+ *
+ * There are five colours to choose from. They change the board and what is around it,
+ * and nothing else: a cafe is brown and an activity teal in all of them. Page is what
+ * the cards lie on, panel is a button on the page, and tint is a button on a card.
  */
 @layer base {
   :root {
-    --c-bg: #ffffff;
-    --c-panel: #f4f0eb;
-    --c-press: #e9e2da;
-    --c-ink: #211713;
-    --c-muted: #6a5a50;
-    --c-rule: #e6ddd4;
-    --c-board: #80161f;
-    --c-board-soft: #f6d3cf;
-    --c-go: #ffc72c;
-    --c-go-ink: #2a1a08;
     --c-on-kind: #ffffff;
     --c-food: #c9341f;
     --c-cafe: #80502c;
     --c-activity: #0b7470;
     --c-date: #b5306a;
-    --c-star: #a86200;
     --c-me: #1a73e8;
     --c-warn: #a63c06;
-    --lift: 0 1px 2px rgb(33 23 19 / 0.18), 0 6px 18px rgb(33 23 19 / 0.16);
+    /* Around the pins and the route. */
+    --c-ring: #ffffff;
+    --c-case: #211713;
+    --edge: rgb(255 255 255 / 0.9);
+    --lift: 0 1px 2px rgb(20 20 25 / 0.16), 0 6px 18px rgb(20 20 25 / 0.16);
     color-scheme: light;
   }
   :root[data-theme='dark'] {
-    --c-bg: #1e1613;
-    --c-panel: #2c221d;
-    --c-press: #3a2d27;
-    --c-ink: #f8efe7;
-    --c-muted: #c2b0a3;
-    --c-rule: #3b2e28;
-    --c-board: #6d131c;
-    --c-board-soft: #f2c8c3;
-    --c-go: #ffc72c;
-    --c-go-ink: #2a1a08;
     --c-on-kind: #1f1411;
     --c-food: #ff8f77;
     --c-cafe: #dfae80;
     --c-activity: #5fcbc3;
     --c-date: #ff93bd;
-    --c-star: #ffc72c;
     --c-me: #6aaeff;
     --c-warn: #ffb27e;
+    --c-ring: #17110f;
+    --c-case: #17110f;
+    --edge: color-mix(in srgb, var(--c-ink) 20%, transparent);
     --lift: 0 1px 2px rgb(0 0 0 / 0.45), 0 6px 18px rgb(0 0 0 / 0.42);
     color-scheme: dark;
+  }
+
+  :root, [data-colour='red'] {
+    --c-page: #fbf1eb;
+    --c-bg: #ffffff;
+    --c-panel: #ffffff;
+    --c-tint: #f7ebe4;
+    --c-press: #efdfd6;
+    --c-ink: #26120d;
+    --c-muted: #5e463b;
+    --c-rule: #ecdcd2;
+    --c-board: #b0121a;
+    --c-board-soft: #ffe9e6;
+    --c-board-lift: rgb(0 0 0 / 0.24);
+    --c-key: #a3121a;
+    --c-go: #ffc72c;
+    --c-go-ink: #2a1a08;
+    --c-star: #955400;
+  }
+  [data-theme='dark'], [data-theme='dark'] [data-colour='red'] {
+    --c-page: #1a110e;
+    --c-bg: #281b16;
+    --c-panel: #32231d;
+    --c-tint: #3a2922;
+    --c-press: #4a352c;
+    --c-ink: #fbf0e8;
+    --c-muted: #d2beb1;
+    --c-rule: #43302a;
+    --c-board: #8f141c;
+    --c-board-soft: #ffdcd7;
+    --c-board-lift: rgb(0 0 0 / 0.26);
+    --c-key: #ffa294;
+    --c-go: #ffc72c;
+    --c-go-ink: #2a1a08;
+    --c-star: #ffc72c;
+  }
+  [data-colour='blue'] {
+    --c-page: #ecf5fb;
+    --c-bg: #ffffff;
+    --c-panel: #ffffff;
+    --c-tint: #e2f0f9;
+    --c-press: #d0e5f3;
+    --c-ink: #0b2f47;
+    --c-muted: #3f5d72;
+    --c-rule: #cfe1ee;
+    --c-board: #075985;
+    --c-board-soft: #e3f3fd;
+    --c-board-lift: rgb(0 0 0 / 0.24);
+    --c-key: #075985;
+    --c-go: #f97316;
+    --c-go-ink: #2b1002;
+    --c-star: #a3480a;
+  }
+  [data-theme='dark'][data-colour='blue'], [data-theme='dark'] [data-colour='blue'] {
+    --c-page: #0c1729;
+    --c-bg: #16253c;
+    --c-panel: #1d2f4b;
+    --c-tint: #233857;
+    --c-press: #2e4769;
+    --c-ink: #eaf4fc;
+    --c-muted: #b4c8da;
+    --c-rule: #2b4160;
+    --c-board: #0b4f7a;
+    --c-board-soft: #d3ebfb;
+    --c-board-lift: rgb(0 0 0 / 0.26);
+    --c-key: #7dd3fc;
+    --c-go: #fb8b3c;
+    --c-go-ink: #2b1002;
+    --c-star: #ffc14a;
+  }
+  [data-colour='green'] {
+    --c-page: #edf4ea;
+    --c-bg: #ffffff;
+    --c-panel: #ffffff;
+    --c-tint: #e2eede;
+    --c-press: #d0e2ca;
+    --c-ink: #12291b;
+    --c-muted: #456052;
+    --c-rule: #cfdfca;
+    --c-board: #0b6143;
+    --c-board-soft: #dcf5e6;
+    --c-board-lift: rgb(0 0 0 / 0.24);
+    --c-key: #0b5d3e;
+    --c-go: #ffb92e;
+    --c-go-ink: #2b1a02;
+    --c-star: #8a5200;
+  }
+  [data-theme='dark'][data-colour='green'], [data-theme='dark'] [data-colour='green'] {
+    --c-page: #0f1913;
+    --c-bg: #1a2920;
+    --c-panel: #21342a;
+    --c-tint: #284033;
+    --c-press: #345241;
+    --c-ink: #ecf6ee;
+    --c-muted: #b3c8b8;
+    --c-rule: #30483a;
+    --c-board: #0d5239;
+    --c-board-soft: #cdf0dc;
+    --c-board-lift: rgb(0 0 0 / 0.26);
+    --c-key: #7ee0ab;
+    --c-go: #ffb92e;
+    --c-go-ink: #2b1a02;
+    --c-star: #ffc14a;
+  }
+  [data-colour='pink'] {
+    --c-page: #fcf0f4;
+    --c-bg: #ffffff;
+    --c-panel: #ffffff;
+    --c-tint: #f9e4ec;
+    --c-press: #f2d1de;
+    --c-ink: #2f1020;
+    --c-muted: #6a4656;
+    --c-rule: #efd5e0;
+    --c-board: #a62561;
+    --c-board-soft: #ffe6ef;
+    --c-board-lift: rgb(0 0 0 / 0.24);
+    --c-key: #99205a;
+    --c-go: #ffc72c;
+    --c-go-ink: #2a1a08;
+    --c-star: #955400;
+  }
+  [data-theme='dark'][data-colour='pink'], [data-theme='dark'] [data-colour='pink'] {
+    --c-page: #1c1017;
+    --c-bg: #2b1a24;
+    --c-panel: #36212d;
+    --c-tint: #402836;
+    --c-press: #523446;
+    --c-ink: #fceef4;
+    --c-muted: #d8bac8;
+    --c-rule: #4a2f3e;
+    --c-board: #84204f;
+    --c-board-soft: #ffd9e7;
+    --c-board-lift: rgb(0 0 0 / 0.26);
+    --c-key: #ff9fc6;
+    --c-go: #ffc72c;
+    --c-go-ink: #2a1a08;
+    --c-star: #ffc72c;
+  }
+  [data-colour='black'] {
+    --c-page: #f2f0ee;
+    --c-bg: #ffffff;
+    --c-panel: #ffffff;
+    --c-tint: #eae7e4;
+    --c-press: #dcd8d4;
+    --c-ink: #1b1817;
+    --c-muted: #57514d;
+    --c-rule: #dbd6d1;
+    --c-board: #25211f;
+    --c-board-soft: #e6e1dc;
+    --c-board-lift: rgb(255 255 255 / 0.15);
+    --c-key: #1b1817;
+    --c-go: #ffc72c;
+    --c-go-ink: #2a1a08;
+    --c-star: #8f5200;
+  }
+  [data-theme='dark'][data-colour='black'], [data-theme='dark'] [data-colour='black'] {
+    --c-page: #121110;
+    --c-bg: #1f1d1c;
+    --c-panel: #282624;
+    --c-tint: #302d2b;
+    --c-press: #3e3a37;
+    --c-ink: #f5f2ef;
+    --c-muted: #bdb6b0;
+    --c-rule: #38342f;
+    --c-board: #33302d;
+    --c-board-soft: #dcd6d0;
+    --c-board-lift: rgb(255 255 255 / 0.13);
+    --c-key: #f5f2ef;
+    --c-go: #ffc72c;
+    --c-go-ink: #2a1a08;
+    --c-star: #ffc72c;
+  }
+
+  /* What each surface is made of. Without glass, simply its own colour. */
+  :root {
+    --glass: var(--c-page);
+    --card: var(--c-bg);
+    --bar: var(--c-bg);
+    --dock: var(--c-bg);
+    --board: var(--c-board);
+    --blur: none;
+    --blur-bar: none;
+    --scrim: rgb(20 12 10 / 0.55);
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    :root[data-glass] {
+      --glass: color-mix(in srgb, var(--c-page) 64%, transparent);
+      --paint: var(--c-page);
+      --card: color-mix(in srgb, var(--c-bg) 82%, transparent);
+      --bar: color-mix(in srgb, var(--c-bg) 90%, transparent);
+      --dock: color-mix(in srgb, var(--c-bg) 78%, transparent);
+      --board: color-mix(in srgb, var(--c-board) 94%, transparent);
+      --blur: blur(16px) saturate(1.7);
+      /* Less on the tab bar. More of it left the words under it sharp in Chrome. */
+      --blur-bar: blur(8px) saturate(1.7);
+      --scrim: rgb(20 12 10 / 0.36);
+      --c-panel: rgb(255 255 255 / 0.7);
+    }
+    :root[data-glass][data-theme='dark'] {
+      --glass: color-mix(in srgb, var(--c-bg) 62%, transparent);
+      --paint: var(--c-bg);
+      --card: color-mix(in srgb, var(--c-page) 72%, transparent);
+      --bar: color-mix(in srgb, var(--c-bg) 90%, transparent);
+      --dock: color-mix(in srgb, var(--c-bg) 82%, transparent);
+      --scrim: rgb(5 4 4 / 0.5);
+      --c-panel: color-mix(in srgb, var(--c-ink) 12%, transparent);
+    }
   }
 
   html, body, #root {
     height: 100%;
   }
   html {
-    background: var(--c-bg);
+    background: var(--c-page);
     -webkit-text-size-adjust: 100%;
   }
   body {
@@ -159,7 +360,7 @@
     color: inherit;
   }
   dialog::backdrop {
-    background: rgb(24 14 10 / 0.55);
+    background: var(--scrim);
   }
 }
 
@@ -168,6 +369,18 @@
 }
 @utility lift {
   box-shadow: var(--lift);
+}
+/* A button or a bar that floats on the map. Small ones are clear enough without a blur of their own, which costs as much as a large one. */
+@utility floats {
+  background: var(--bar);
+  box-shadow: inset 0 0 0 1px var(--edge), var(--lift);
+}
+/* What there is to read lies on a clearer layer than the glass around it. */
+@utility card {
+  background: var(--card);
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  --c-panel: var(--c-tint);
 }
 @utility pb-safe {
   padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
@@ -188,19 +401,27 @@
 .shell {
   --top: calc(max(0.75rem, env(safe-area-inset-top)) + 4rem);
   --peek: calc(8.5rem + env(safe-area-inset-bottom));
-  --tabs: calc(3.8125rem + env(safe-area-inset-bottom));
+  /* The tab bar floats, a little lower than the line that goes home. */
+  --under: max(0.625rem, calc(env(safe-area-inset-bottom) - 0.75rem));
+  --tabs: calc(4rem + var(--under));
 }
-/* The list stops at the tab bar. A place's own page covers it. */
+/* The list runs on under the tab bar. A place's own page has none. */
 .over-tabs {
-  --peek: 8.25rem;
-  bottom: var(--tabs) !important;
+  --peek: calc(8.75rem + var(--tabs));
+}
+.over-tabs > .sheet-body {
+  padding-bottom: calc(var(--tabs) + 0.5rem);
 }
 .tabs {
-  height: var(--tabs);
+  bottom: var(--under);
+  height: 4rem;
+  background: var(--dock);
+  -webkit-backdrop-filter: var(--blur-bar);
+  backdrop-filter: var(--blur-bar);
 }
 .sheet-scroll {
   position: absolute;
-  inset: var(--top) 0 0;
+  inset: var(--top) 0.5rem 0;
   overflow-y: auto;
   /* Something new at the top must push the list down, not lift the whole panel. */
   overflow-anchor: none;
@@ -223,9 +444,29 @@
   position: relative;
   min-height: 100%;
   pointer-events: auto;
-  background: var(--c-bg);
+  isolation: isolate;
+}
+/* One pane as tall as the screen that stays put while the list moves over it. Blurring behind the whole list would be far more work. */
+.sheet-pane {
+  position: sticky;
+  top: 0;
+  z-index: -1;
+  height: var(--port, 100%);
+  margin-bottom: calc(-1 * var(--port, 0px));
+  pointer-events: none;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  box-shadow: 0 -6px 24px rgb(24 14 10 / 0.2);
+  box-shadow: inset 0 0 0 1px var(--edge), 0 -6px 24px rgb(20 20 25 / 0.2);
+  transition: background-color 160ms;
+}
+/* It covers the map, so it is painted over, and the blur goes once the paint is on. It comes back at once when the map does. */
+[data-covers] .sheet-pane {
+  background: var(--paint, var(--glass));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition: background-color 160ms, -webkit-backdrop-filter 0s 160ms, backdrop-filter 0s 160ms;
 }
 /*
  * An iPhone never scrolls a box that lets touches through, even when the finger
@@ -274,7 +515,7 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 .no-map .sheet-gap {
   height: 0;
 }
-.no-map .sheet-body {
+.no-map .sheet-pane {
   box-shadow: none;
 }
 
@@ -348,7 +589,8 @@ dialog[data-tight] > .sheet-in > .sheet-words {
   border-radius: 50%;
   background: var(--c-me);
   opacity: 0.18;
-  animation: pulse 2.4s ease-out infinite;
+  /* A few times and no more. One that never ends keeps the whole screen being drawn, and the glass over it blurred again each time. */
+  animation: pulse 2.4s ease-out 3;
 }
 .me[data-old]::before {
   animation: none;
@@ -380,6 +622,11 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 
 @keyframes sheet-up {
   from { transform: translateY(32px); opacity: 0; }
+}
+/* Not glass. It covers the list and not the map, so there is only more text to see through it. */
+dialog {
+  background: var(--c-page);
+  box-shadow: inset 0 1px 0 var(--edge);
 }
 dialog[data-keyboard] {
   margin-bottom: var(--keyboard);
