@@ -55,9 +55,9 @@ export interface Look {
 
 export type Reply = { state: 'off' } | { state: 'busy' } | { state: 'none' } | ({ state: 'done' } & Look)
 
-const blank: Place = {
+export const blank: Place = {
   ids: [''], name: '', category: 'food', area: '', city: '', cuisine: '', price: '', lat: null, lng: null, address: '', confidence: 'none', matchedName: '', placeId: '',
-  googleRating: null, googleReviews: null, type: '', visited: false, visitedAt: '', earlier: [], stars: 0, review: '', planAt: '', link: '', notes: '', addedInApp: false, picture: '', picturePage: '',
+  googleRating: null, googleReviews: null, type: '', visited: false, visitedAt: '', earlier: [], stars: 0, review: '', planAt: '', link: '', notes: '', hours: '', anywhere: false, others: [], addedInApp: false, picture: '', picturePage: '',
 }
 const isFood = (c: Category) => c === 'food' || c === 'cafe'
 const slug = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '')

@@ -1,5 +1,5 @@
-import { parseSheet, type Cell, type Place } from '../lib/places'
-import { BackendError, type Backend, type FreshRow, type Op } from './backend'
+import { PERSONAL, parseSheet, readPeople, type Cell, type Place } from '../lib/places'
+import { BackendError, type Backend, type FreshRow, type NewRow, type Op, type Reading } from './backend'
 
 export interface Snapshot {
   places: Place[]
@@ -12,6 +12,9 @@ export interface Snapshot {
   /** Names in the person's own tabs that are not on the list yet. */
   fresh: FreshRow[]
   tabs: Record<string, string[]>
+  /** The person this phone belongs to, on somebody else's list. '' on one's own. */
+  who: string
+  owner: string
 }
 
 interface Saved {
@@ -20,19 +23,31 @@ interface Saved {
   queue: Op[]
   fresh?: FreshRow[]
   tabs?: Record<string, string[]>
+  who?: string
+  owner?: string
 }
 
 type Storage_ = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 const KEY = 'dekat.list'
 
+/** Somebody else's visit goes under their name, as the sheet does it, and leaves the owner's columns alone. */
+function under(who: string, change: object, cell: Cell = ''): Record<string, Cell | undefined> {
+  const own = Object.entries(change).filter(([k]) => (PERSONAL as readonly string[]).includes(k)) as [string, Cell][]
+  if (!own.length) return {}
+  const all = readPeople(cell)
+  const mine = { ...(Object.hasOwn(all, who) ? all[who] : {}), ...Object.fromEntries(own) }
+  return { ...Object.fromEntries(own.map(([k]) => [k, undefined])), people: JSON.stringify({ ...all, [who]: mine }) }
+}
+
 /** Applies queued changes on top of the last sheet read, so they show at once and survive a restart. */
-export function applyOps(values: Cell[][], ops: Op[]): Cell[][] {
+export function applyOps(values: Cell[][], ops: Op[], who = ''): Cell[][] {
   if (!values.length || !ops.length) return values
+  if (who) ops = ops.map((op) => (op.type === 'add' ? { ...op, row: { ...op.row, ...under(who, op.row) } as NewRow } : op))
   const head = values[0].map((h) => String(h ?? '').trim().toLowerCase())
   // Columns the sheet gets when they are first used.
   for (const op of ops) {
     if (op.type === 'link' || op.type === 'remove') continue
-    for (const k of Object.keys(op.type === 'add' ? op.row : op.patch)) if (!head.includes(k)) head.push(k)
+    for (const k of [...Object.keys(op.type === 'add' ? op.row : op.patch), ...(who ? ['people'] : [])]) if (!head.includes(k)) head.push(k)
   }
   const idCol = head.indexOf('id')
   let rows = values.slice(1).map((r) => [...r])
@@ -47,8 +62,9 @@ export function applyOps(values: Cell[][], ops: Op[]): Cell[][] {
     } else {
       for (const r of rows) {
         if (!op.ids.includes(String(r[idCol]))) continue
-        for (const [k, v] of Object.entries(op.patch)) {
+        for (const [k, v] of Object.entries(who ? { ...op.patch, ...under(who, op.patch, r[head.indexOf('people')]) } : op.patch)) {
           const c = head.indexOf(k)
+          if (v === undefined) continue
           if (c >= 0) r[c] = v
         }
       }
@@ -59,7 +75,7 @@ export function applyOps(values: Cell[][], ops: Op[]): Cell[][] {
 
 export class ListStore {
   private saved: Saved = { values: [], readAt: null, queue: [] }
-  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null, fresh: [], tabs: {} }
+  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null, fresh: [], tabs: {}, who: '', owner: '' }
   private listeners = new Set<() => void>()
   private busy: Promise<void> | null = null
   private again = false
@@ -152,7 +168,7 @@ export class ListStore {
         refused = why
         return
       }
-      this.saved.values = applyOps(this.saved.values, [op])
+      this.saved.values = applyOps(this.saved.values, [op], this.saved.who)
       this.saved.fresh = this.saved.fresh?.filter((f) => !(op.type === 'add' && op.from?.tab === f.tab && op.from.key === f.key) && !(op.type === 'link' && op.tab === f.tab && op.keys.includes(f.key)))
     }
     try {
@@ -182,11 +198,13 @@ export class ListStore {
         if (this.closed) return
         this.publish({ loading: true })
       }
-      const got = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
+      const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
       parseSheet(got.rows)
       this.saved.values = got.rows
       this.saved.fresh = got.fresh
       this.saved.tabs = got.tabs
+      this.saved.who = got.who ?? ''
+      this.saved.owner = got.owner ?? ''
       this.saved.readAt = Date.now()
       this.persist()
       this.publish({ loading: false, problem: refused })
@@ -207,7 +225,7 @@ export class ListStore {
   private publish(part: Partial<Snapshot>) {
     let places: Place[] = []
     try {
-      places = parseSheet(applyOps(this.saved.values, this.saved.queue))
+      places = parseSheet(applyOps(this.saved.values, this.saved.queue, this.saved.who), this.saved)
     } catch {
       /* a broken saved copy shows as empty until the sheet is read */
     }
@@ -215,7 +233,7 @@ export class ListStore {
       this.saved.queue.flatMap((q) => (q.type === 'add' && q.from ? [`${q.from.tab}|${q.from.key}`] : q.type === 'link' ? q.keys.map((k) => `${q.tab}|${k}`) : [])),
     )
     const fresh = (this.saved.fresh ?? []).filter((f) => !settled.has(`${f.tab}|${f.key}`))
-    this.snap = { ...this.snap, fresh, tabs: this.saved.tabs ?? {}, places, readAt: this.saved.readAt, waiting: this.saved.queue.length, ...part }
+    this.snap = { ...this.snap, fresh, tabs: this.saved.tabs ?? {}, who: this.saved.who ?? '', owner: this.saved.owner ?? '', places, readAt: this.saved.readAt, waiting: this.saved.queue.length, ...part }
     for (const fn of this.listeners) fn()
   }
 }
@@ -239,6 +257,11 @@ export function keepForLater(storage: Storage_, ops: Op[]) {
     /* unreadable copy */
   }
   storage.setItem(KEY, JSON.stringify({ values: [], readAt: null, ...old, queue: [...(Array.isArray(old?.queue) ? old.queue : []), ...ops] } satisfies Saved))
+}
+
+/** A list of one's own that begins on this phone. It goes to a sheet if one is ever connected. */
+export function beginList(storage: Storage_, rows: NewRow[]) {
+  storage.setItem(KEY, JSON.stringify({ values: [['id', 'name', 'category', 'source_tabs']], readAt: null, queue: rows.map((row) => ({ type: 'add', row })) } satisfies Saved))
 }
 
 /** Puts a list file in place of the saved list. Changes that have not reached the sheet are kept on top. */

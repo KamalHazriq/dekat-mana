@@ -1,0 +1,73 @@
+name: iPhone
+
+# Safari on an iPhone scrolls differently from every other browser, so the
+# scrolling is tried on a simulator before a change goes out.
+on:
+  pull_request:
+    paths: ['src/**', 'index.html', 'test/iphone/**', '.github/workflows/iphone.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scroll:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+      # The last version an iPhone could not scroll, to show that this test would notice.
+      - name: Build an old version
+        if: github.event_name != 'pull_request'
+        run: |
+          git worktree add ../old 6a7e94a
+          ln -s "$PWD/node_modules" ../old/node_modules
+          (cd ../old && npm run build)
+          cp -r ../old/dist old
+      - name: Start an iPhone
+        run: |
+          xcodebuild -version
+          UDID=$(xcrun simctl list devices available --json | python3 -c "
+          import json,sys,re
+          d=json.load(sys.stdin)['devices']
+          r=sorted((k for k in d if 'iOS' in k and any('iPhone' in x['name'] for x in d[k])), key=lambda k:[int(n) for n in re.findall(r'\d+',k)])[-1]
+          p=[x for x in d[r] if 'iPhone' in x['name']]
+          best=next((x for x in p if re.fullmatch(r'iPhone \d+', x['name'])), p[0])
+          print(best['udid']); print(r, best['name'], file=sys.stderr)")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID"
+          xcrun simctl location "$UDID" set 3.0733,101.6067
+      - name: Start Appium
+        run: |
+          npm install -g appium@4
+          appium driver install xcuitest
+          appium driver run xcuitest download-wda -- --kind=sim --platform=iOS --outdir="$PWD/wda"
+          echo "WDA=$(find "$PWD/wda" -maxdepth 3 -name '*.app' | head -1)" >> "$GITHUB_ENV"
+          nohup appium --port 4723 --log-level info:info --log-no-colors > appium.log 2>&1 &
+          for i in $(seq 40); do curl -sf http://127.0.0.1:4723/status && break; sleep 1; done
+      - name: Drag a finger over every screen
+        run: node test/iphone/scroll.mjs dist $([ -d old ] && echo old)
+      - name: Last lines of the log
+        if: failure()
+        run: grep -v ECONNREFUSED appium.log | tail -60
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: iphone
+          path: iphone-shots
+          retention-days: 5

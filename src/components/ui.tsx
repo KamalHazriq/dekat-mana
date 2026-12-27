@@ -1,5 +1,7 @@
 import { ChevronDown, X } from 'lucide-react'
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useBack } from '../lib/layers'
+import { dropSecondTap } from '../lib/taps'
 
 /** A phone's keyboard lies over the page without telling it. This keeps the form, and its button, above it. */
 function aboveKeyboard(el: HTMLElement) {
@@ -9,9 +11,13 @@ function aboveKeyboard(el: HTMLElement) {
     const covered = Math.round(window.innerHeight - view.height - view.offsetTop)
     // Zooming in with two fingers also makes the view smaller, and is not a keyboard.
     const up = covered > 100 && view.scale < 1.05
+    const rose = up && !el.hasAttribute('data-keyboard')
     el.toggleAttribute('data-keyboard', up)
+    // Too little is left for a title and a button that stay put, so they scroll along with the form.
+    el.toggleAttribute('data-tight', up && view.height < 300)
     el.style.setProperty('--keyboard', up ? `${covered}px` : '0px')
-    if (up && el.contains(document.activeElement)) document.activeElement?.scrollIntoView({ block: 'nearest' })
+    // Only as it comes up. The view also moves while a finger scrolls the form, and that must not pull it back.
+    if (rose && el.contains(document.activeElement)) document.activeElement?.scrollIntoView({ block: 'nearest' })
   }
   view.addEventListener('resize', fit)
   view.addEventListener('scroll', fit)
@@ -28,24 +34,32 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
     const d = ref.current
     if (!d) return
     if (!d.open) d.showModal()
-    return aboveKeyboard(d)
+    // Reading starts at the title. Without this the browser puts a ring around Close when nothing was tapped.
+    if (document.activeElement?.getAttribute('aria-label') === 'Close') d.querySelector('h2')?.focus({ preventScroll: true })
+    const rest = aboveKeyboard(d)
+    return () => {
+      rest?.()
+      // What was behind it is under the finger now.
+      dropSecondTap()
+    }
   }, [])
+  useBack(true, () => ref.current?.close())
   return (
     <dialog
       ref={ref}
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className="m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-hidden rounded-t-sheet bg-bg sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
+      className="m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-clip rounded-t-sheet bg-bg sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
     >
-      <div className={`flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-hidden' : ''}`}>
+      <div className={`sheet-in flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-clip' : ''}`}>
         <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
-          <h2 className="text-[1.625rem] leading-tight font-extrabold text-balance">{title}</h2>
+          <h2 tabIndex={-1} className="line-clamp-2 text-[1.625rem] leading-tight font-extrabold text-balance outline-none">{title}</h2>
           <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel active:bg-press">
             <X className="size-5" />
           </RoundButton>
         </div>
-        <div className={`no-bar min-h-0 flex-1 overscroll-contain px-5 pt-2 ${tall ? 'overflow-x-hidden overflow-y-auto' : 'overflow-y-auto'} ${footer ? 'pb-5' : 'pb-safe'}`}>{children}</div>
+        <div className={`sheet-words no-bar relative min-h-0 flex-1 overscroll-contain px-5 pt-2 ${tall ? 'overflow-x-hidden overflow-y-auto' : 'overflow-y-auto'} ${footer ? 'pb-5' : 'pb-safe'}`}>{children}</div>
         {footer && <div className="shrink-0 border-t border-rule px-5 pt-3 pb-safe">{footer}</div>}
       </div>
     </dialog>
@@ -85,13 +99,16 @@ export function LinkButton({ href, children, look = 'plain', className = '', onC
 }
 
 /** One choice out of a few, drawn as words in a sentence. The phone's own menu does the choosing. */
-export function Pill<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+export function Pill<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string; /** Set under a heading of its own. */ group?: string }[]; onChange: (v: T) => void }) {
+  const line = (o: { value: T; label: string }) => <option key={o.value} value={o.value}>{o.label}</option>
+  const groups = [...new Set(options.flatMap((o) => (o.group ? [o.group] : [])))]
   return (
     <span className="relative inline-flex min-h-12 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-ui bg-panel pr-3 pl-4 font-bold hover:bg-press has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me">
       <span className="truncate" aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
       <ChevronDown className="size-5 shrink-0 text-muted" strokeWidth={2.5} aria-hidden="true" />
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="absolute inset-0 size-full cursor-pointer appearance-none bg-bg text-ink opacity-0">
-        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {options.filter((o) => !o.group).map(line)}
+        {groups.map((g) => <optgroup key={g} label={g}>{options.filter((o) => o.group === g).map(line)}</optgroup>)}
       </select>
     </span>
   )

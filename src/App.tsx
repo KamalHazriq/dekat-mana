@@ -1,12 +1,16 @@
-import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Search, Settings2, Star, X } from 'lucide-react'
+import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Search, Settings2, Star, Users, X } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AreaSheet, type PickedArea } from './components/AreaSheet'
 import { addFresh, InboxSheet } from './components/InboxSheet'
 import { BeenRow } from './components/BeenRow'
+import { DayOutSheet } from './components/DayOutSheet'
 import { DecideSheet, type Option } from './components/DecideSheet'
 import { Discover, SwipeSheet } from './components/Discover'
 import { Elsewhere } from './components/Elsewhere'
 import { FindPanel } from './components/FindPanel'
+import { FoodRow, type FoodPick } from './components/FoodRow'
+import { FoodRun } from './components/FoodRun'
+import { IdeasRun } from './components/IdeasRun'
 import { Grabber, Grip, hiddenBelow, Panel, usePanel } from './components/Panel'
 import { RateRun } from './components/RateRun'
 import { SearchIdeas } from './components/SearchIdeas'
@@ -14,12 +18,16 @@ import { Compass } from './components/Way'
 import { Tabs, type Tab } from './components/Tabs'
 import { PlanSheet, VisitSheet } from './components/VisitSheet'
 import { ConnectForm } from './components/ConnectForm'
-import { PlaceRow, priceOf, walkMinutes, walks, type Away } from './components/PlaceCard'
+import { minutesAway, PlaceRow, priceOf, walkMinutes, walks, type Away } from './components/PlaceCard'
 import { AddSheet, hasDraft } from './components/PlaceForm'
+import { PeopleSheet } from './components/PeopleSheet'
 import { PlacePanel } from './components/PlacePanel'
+import { ParcelSheet, say, SendSheet } from './components/SendSheet'
 import { ShareSheet } from './components/ShareSheet'
 import { ImportButton, SettingsSheet } from './components/SettingsSheet'
+import { TogetherSheet } from './components/TogetherSheet'
 import { Band, Button, RoundButton, Sheet } from './components/ui'
+import { WithOthers } from './components/WithOthers'
 import type { Backend, NewRow, Op, Patch } from './data/backend'
 import type { Connection } from './data/bridge'
 import { isFind, rowOf, TOPICS, type Find, type Topic } from './data/finds'
@@ -28,11 +36,17 @@ import { copyPicture, ownPhoto, usePicture } from './data/pictures'
 import { fetchDrives, fetchRoute, guessMinutes, knownDrive, type Route } from './data/routes'
 import type { ListStore } from './data/store'
 import { useCompass } from './hooks/useCompass'
+import { Hours, useClock } from './hooks/useHours'
 import { useLocation } from './hooks/useLocation'
 import { useTrending } from './hooks/useTrending'
 import { ago, keepStorage, load, save } from './lib/device'
 import { BANDS, bandOf, bearing, distance, formatDistance, type Point } from './lib/geo'
+import { foodOf, foodsIn } from './lib/foods'
+import { placeless } from './lib/ideas'
+import { useBack } from './lib/layers'
+import { rowFrom, type Arrival } from './lib/pack'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
+import { dropSecondTap } from './lib/taps'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
 import { keepSearch } from './lib/searches'
@@ -55,6 +69,18 @@ interface Props {
   hello: string
   /** A link handed over by the phone's share menu. */
   start: string
+  /** What a friend's link brought. */
+  arrival: Arrival | null
+  onArrived: () => void
+  /** Opens a link that was pasted. Gives back what is wrong with it. */
+  onLink: (text: string) => Promise<string>
+  /** Starts a list of one's own on this phone with these places. */
+  onBegin: (rows: NewRow[]) => void
+  /** The address that opens this list for somebody else. */
+  linkFor: (key: string, owner: string) => string
+  /** Whose list this is, when it is a friend's. */
+  guestOf: string | null
+  onHome: () => void
 }
 
 interface Toast {
@@ -86,7 +112,7 @@ const QUIET = 8
 const PAGE = 30
 const OLD_FIX = 6 * 3600_000
 
-export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello, start }: Props) {
+export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello, start, arrival, onArrived, onLink, onBegin, linkFor, guestOf, onHome }: Props) {
   const snap = useSyncExternalStore(store.subscribe, store.get)
   const gps = mode !== 'preview'
   const { state: loc, retry } = useLocation(gps)
@@ -96,12 +122,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const [tab, setTab] = useState<Tab>(() => TAB(load('tab', 'near')))
   const [filter, setFilter] = useState<Filter>(() => (((f) => (f in PASS ? f : 'all')) as (f: string) => Filter)(load('filter', 'all')))
   const [topic, setTopic] = useState<Topic>(() => ((t: Topic) => (TOPICS.includes(t) ? t : 'food'))(load('topic', 'food')))
+  const [food, setFood] = useState<FoodPick>('')
   const [order, setOrder] = useState<'latest' | 'best'>('latest')
   const [area, setArea] = useState<PickedArea | null>(() => load('area', null))
   const [query, setQuery] = useState('')
   const [count, setCount] = useState(PAGE)
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | 'decide' | 'swipe' | 'rate' | null>(() => (start || hasDraft() ? 'add' : null))
+  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | 'decide' | 'swipe' | 'rate' | 'foods' | 'ideas' | 'others' | 'together' | 'dayout' | 'send' | 'people' | null>(() => (start || hasDraft() ? 'add' : null))
   const [toast, setToast] = useState<Toast | null>(() => (hello ? { text: hello } : null))
   const [map, setMap] = useState(mode !== 'preview')
   const [recentre, setRecentre] = useState(0)
@@ -118,6 +145,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const [told, setTold] = useState<Find | null>(null)
   const toldId = useRef('')
   const [allPlans, setAllPlans] = useState(false)
+  /** Places planned for the same day, to be put in order. */
+  const [outing, setOuting] = useState<{ day: string; ids: string[] } | null>(null)
   const [planning, setPlanning] = useState<string | null>(null)
   /** Results of a search that are not on the list. */
   const [extra, setExtra] = useState<Find[]>([])
@@ -131,7 +160,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   useEffect(() => save('filter', filter), [filter])
   useEffect(() => save('topic', topic), [topic])
   useEffect(() => save('area', area), [area])
-  useEffect(() => setCount(PAGE), [tab, filter, query])
+  useEffect(() => setCount(PAGE), [tab, filter, query, food])
+  useEffect(() => setFood(''), [filter])
 
   // Read the sheet on opening, on coming back to the app, and when the signal returns.
   useEffect(() => {
@@ -181,9 +211,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const trend = useTrending(backend, origin, tab === 'new', said)
   const { finds } = trend.shelf[topic]
   const newFinds = useMemo(() => finds.filter((f) => !trend.passed.includes(f.ids[0])), [finds, trend.passed])
+  /** Places to eat can be narrowed to one kind of food. */
+  const eating = tab === 'near' && !searching && (filter === 'food' || filter === 'cafe')
+  const isFood = (p: Place) => !food || !eating || (foodOf(p) || 'other') === food
   const shown = useMemo<Place[]>(
-    () => (searching ? snap.places.filter((p) => matches(p, query)) : tab === 'new' ? newFinds : tab === 'been' ? snap.places.filter((p) => p.visited) : snap.places.filter(PASS[filter])),
-    [snap.places, newFinds, tab, filter, query, searching],
+    () => (searching ? snap.places.filter((p) => matches(p, query)) : tab === 'new' ? newFinds : tab === 'been' ? snap.places.filter((p) => p.visited) : snap.places.filter((p) => PASS[filter](p) && isFood(p))),
+    [snap.places, newFinds, tab, filter, query, searching, food],
   )
   // By length of trip, then by the minutes shown beside each place.
   const near = useMemo(() => {
@@ -252,26 +285,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }, [picked?.ids[0], picked?.lat, picked?.lng, origin?.lat.toFixed(3), origin?.lng.toFixed(3)])
 
   // Swiping back leaves a place, as it would on any page.
-  useEffect(() => {
-    const back = () => setPickedId(null)
-    window.addEventListener('popstate', back)
-    return () => window.removeEventListener('popstate', back)
-  }, [])
+  useBack(pickedId !== null, () => setPickedId(null))
 
   const openId = useCallback((id: string) => {
     if (document.activeElement !== document.body) opener.current ??= document.activeElement
     input.current?.blur()
     setAsking(false)
-    setPickedId((old) => {
-      if (old === null) {
-        try {
-          history.pushState({ dekat: 1 }, '')
-        } catch {
-          /* a locked-down frame */
-        }
-      }
-      return id
-    })
+    dropSecondTap()
+    setPickedId(id)
   }, [])
   // Focus goes to the place that opened, and back to where it was, for anyone using keys or a screen reader.
   const opener = useRef<Element | null>(null)
@@ -289,10 +310,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     return () => window.removeEventListener('keydown', press)
   }, [pickedId])
   const openPlace = useCallback((p: Place) => openId(p.ids[0]), [openId])
-  const closePlace = useCallback(() => {
-    if ((history.state as { dekat?: number } | null)?.dekat) history.back()
-    else setPickedId(null)
-  }, [])
+  const closePlace = useCallback(() => setPickedId(null), [])
   const closeForm = useCallback(() => setForm(null), [])
 
   function show(t: Tab) {
@@ -325,7 +343,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       const row: NewRow = {
         id: p.ids[0], name: p.name, category: p.category, area: p.area, city: p.city, lat: p.lat ?? '', lng: p.lng ?? '', address: p.address, notes: p.notes,
         geo_confidence: p.confidence === 'none' ? 'skipped' : p.confidence, google_name: p.matchedName, place_id: p.placeId, source_link: p.link, cuisine: p.cuisine,
-        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, earlier_visits: p.earlier.join(', '), rating: p.stars || '', review: p.review, plan_at: p.planAt,
+        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, earlier_visits: p.earlier.join(', '), rating: p.stars || '', review: p.review, plan_at: p.planAt, hours: p.hours,
       }
       store.change({ type: 'remove', id: p.ids[0] })
       setToast({ text: `Removed ${p.name}`, undo: () => store.change({ type: 'add', row }) })
@@ -343,11 +361,18 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, ...(origin && { drive: knownDrive(origin, p), bearing: bearing(origin, p) }) })
   const awayOf = (p: Place): Away | null => (origin && hasLocation(p) ? away(p, distance(origin, p)) : null)
-  const minutesOf = (a: Away) => (walks(a.metres, a.rough) ? walkMinutes(a.metres) : a.drive ? Math.round(a.drive.seconds / 60) : Math.round(guessMinutes(a.metres)))
   const options = (): Option[] => (origin ? nearestFirst(snap.places.filter(PASS.all), origin) : []).flatMap(({ place, metres }) => {
     const a = away(place, metres)
-    return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesOf(a) }]
+    return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesAway(a) }]
   })
+  function ahead(places: Place[]) {
+    if (origin && places.length && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {})
+  }
+  /** Everything still to go to, nearest first, for choosing a few. */
+  const items = () => {
+    const rest = snap.places.filter(PASS.all)
+    return origin ? [...nearestFirst(rest, origin).map(({ place, metres }) => ({ place, away: away(place, metres) })), ...rest.filter((p) => !hasLocation(p)).map((place) => ({ place, away: null }))] : rest.map((place) => ({ place, away: null }))
+  }
   const noMap = !map
   // Without the map there is no gap above the list, so it must not stay scrolled past where the gap was.
   useEffect(() => {
@@ -386,10 +411,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const onMap = useMemo(() => (extra.length ? [...shown, ...extra] : shown), [shown, extra])
   const head = whereText()
+  const clock = useClock()
 
   return (
     // Left and right only mean something from where the phone really is.
     <Compass.Provider value={here && !area ? compass : null}>
+    <Hours.Provider value={clock}>
     <div className={`shell fixed inset-0 overflow-hidden bg-panel ${noMap ? 'no-map' : ''}`}>
       {map && (
         <MapGuard onFail={() => setMap(false)}>
@@ -404,7 +431,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               heading={compass.on ? compass.heading : null}
               picked={picked}
               route={route && picked && route.id === picked.ids[0] ? route.route.line : null}
-              frame={`${recentre}|${tab}|${tab === 'new' ? `${topic}${newFinds.length > 0}` : filter}|${settled}|${searching ? (near[0]?.place ?? extra[0])?.ids[0] ?? '' : ''}`}
+              frame={`${recentre}|${tab}|${tab === 'new' ? `${topic}${newFinds.length > 0}` : filter + food}|${settled}|${searching ? (near[0]?.place ?? extra[0])?.ids[0] ?? '' : ''}`}
               covered={covered}
               onPick={openId}
               onFail={() => setMap(false)}
@@ -439,6 +466,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             </button>
           )}
         </label>
+        <RoundButton label="Plan and share" onClick={() => setForm('others')} className="lift size-12 !rounded-[14px] bg-bg"><Users className="size-5" /></RoundButton>
         <RoundButton label="Settings" onClick={() => setForm('settings')} className="lift size-12 !rounded-[14px] bg-bg"><Settings2 className="size-5" /></RoundButton>
       </div>
 
@@ -519,8 +547,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         <DecideSheet
           options={options()}
           rated={snap.places.filter((p) => p.stars > 0)}
-          kind={filter}
-          onAhead={(places) => { if (origin && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {}) }}
+          kind={eating && food && food !== 'other' ? `is:${food}` : filter}
+          onAhead={ahead}
           onOpen={(p) => { closeForm(); openPlace(p) }}
           onPlan={(p) => { closeForm(); setPlanning(p.ids[0]) }}
           onClose={closeForm}
@@ -540,6 +568,73 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         <RateRun
           places={snap.places.filter((p) => p.visited && !p.stars)}
           onRate={(p, change) => store.change({ type: 'update', ids: p.ids, patch: change })}
+          onClose={closeForm}
+        />
+      )}
+      {form === 'foods' && (
+        <FoodRun
+          places={snap.places.filter((p) => PASS[filter](p) && !foodOf(p) && (p.category === 'food' || p.category === 'cafe'))}
+          onSay={(p, change) => store.change({ type: 'update', ids: p.ids, patch: change })}
+          onClose={() => { setForm(null); setFood('') }}
+        />
+      )}
+      {form === 'ideas' && (
+        <IdeasRun
+          places={placeless(snap.places)} backend={backend} here={here} near={origin}
+          onSay={(p, change) => store.change({ type: 'update', ids: p.ids, patch: change })}
+          onClose={closeForm}
+        />
+      )}
+      {form === 'others' && (
+        <WithOthers
+          guestOf={guestOf} canShare={mode === 'sheet' && guestOf === null} onHome={onHome}
+          onDo={(d) => {
+            setOuting(null)
+            if ((d === 'dayout' || d === 'together') && !origin) return setForm('area')
+            setForm(d)
+          }}
+          onLink={async (text) => { const wrong = await onLink(text); if (!wrong) closeForm(); return wrong }}
+          onClose={closeForm}
+        />
+      )}
+      {(form === 'together' || arrival?.type === 'round') && (
+        <TogetherSheet
+          key={arrival ? 'sent' : 'own'}
+          options={options()} round={arrival?.type === 'round' ? arrival.round : null} awayOf={awayOf}
+          onAhead={ahead}
+          mineOf={(p) => byId(p.ids[0]) ?? findDuplicate(snap.places, p.name, '')}
+          onOpen={(p) => { closeForm(); onArrived(); openPlace(p) }}
+          onSay={(text) => setToast({ text })}
+          onClose={() => { closeForm(); onArrived() }}
+        />
+      )}
+      {arrival?.type === 'list' && (
+        <ParcelSheet
+          parcel={arrival.parcel} awayOf={awayOf} onAhead={ahead} has={(p) => mode !== 'sample' && Boolean(findDuplicate(snap.places, p.name, ''))}
+          onSave={(sent) => {
+            const rows = sent.map((s) => rowFrom(s, arrival.parcel.from))
+            onArrived()
+            // Sample places are nobody's list, so theirs begins here.
+            if (mode === 'sample') return onBegin(rows)
+            store.changeAll(rows.map((row) => ({ type: 'add', row })))
+            setToast({ text: `Saved ${rows.length === 1 ? rows[0].name : say(rows.length)}`, undo: backend.canRemove ? () => store.changeAll(rows.map((row) => ({ type: 'remove', id: row.id }))) : undefined })
+          }}
+          onClose={onArrived}
+        />
+      )}
+      {form === 'send' && <SendSheet items={items()} onSay={(text) => setToast({ text })} onClose={closeForm} />}
+      {form === 'people' && <PeopleSheet backend={backend} linkFor={linkFor} onSay={(text) => setToast({ text })} onClose={closeForm} />}
+      {form === 'dayout' && origin && (
+        <DayOutSheet
+          items={items().filter((i) => hasLocation(i.place) && i.place.confidence !== 'low')} start={outing} origin={origin}
+          onSave={(places, day) => {
+            const old = places.map((p) => ({ ids: p.ids, plan: p.planAt }))
+            store.changeAll(places.map((p) => ({ type: 'update', ids: p.ids, patch: { plan_at: day } })))
+            setToast({ text: `Planned for ${sayDay(day).replace(/^on /, '')}`, undo: () => store.changeAll(old.map((o) => ({ type: 'update', ids: o.ids, patch: { plan_at: o.plan } }))) })
+            closeForm()
+          }}
+          onSay={(text) => setToast({ text })}
+          onOpen={(p) => { closeForm(); openPlace(p) }}
           onClose={closeForm}
         />
       )}
@@ -624,6 +719,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       {form === 'settings' && (
         <SettingsSheet
           mode={mode}
+          guest={guestOf !== null}
+          onHome={onHome}
           theme={theme}
           onTheme={setTheme}
           status={listStatus()}
@@ -640,14 +737,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         />
       )}
 
-      <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
+      <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 beside:right-auto beside:left-(--side) beside:w-(--side-width) ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
         {toast && (
-          <div className="lift arrive pointer-events-auto mx-auto flex min-h-14 max-w-[28rem] items-center justify-between gap-3 rounded-ui bg-ink py-1 pr-2 pl-5 text-bg">
+          <div className="lift arrive mx-auto flex min-h-14 max-w-[28rem] items-center justify-between gap-3 rounded-ui bg-ink py-1 pr-2 pl-5 text-bg">
             <span className="line-clamp-2 font-bold">{toast.text}</span>
             {toast.undo && (
               <button
                 type="button"
-                className="min-h-11 shrink-0 rounded-ui px-3 font-extrabold underline underline-offset-4"
+                className="pointer-events-auto min-h-11 shrink-0 rounded-ui px-3 font-extrabold underline underline-offset-4"
                 onClick={() => {
                   toast.undo?.()
                   setToast(null)
@@ -660,6 +757,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         )}
       </div>
     </div>
+    </Hours.Provider>
     </Compass.Provider>
   )
 
@@ -745,6 +843,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       <>
         {notice()}
         {plans()}
+        {kinds()}
         {near.length > 0 && origin && groups()}
         {near.length > count && <More onSeen={() => setCount((c) => c + PAGE)} />}
         {origin && near.length <= count && noPin()}
@@ -753,12 +852,34 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     )
   }
 
+  /** The kinds of food, once there is more than one to choose from. */
+  function kinds() {
+    if (!eating) return null
+    const all = snap.places.filter(PASS[filter])
+    const known = foodsIn(all)
+    const unknown = all.length - known.reduce((n, k) => n + k.count, 0)
+    return known.length + (unknown ? 1 : 0) > 1 && <FoodRow kinds={known} unknown={unknown} value={food} onChange={(f) => { setFood(f); list.go('half', false) }} onSort={() => setForm('foods')} />
+  }
+
   function noPin() {
-    return loose.length > 0 && (
-      <section>
-        {near.length > 0 && <Band label="No location yet" count={loose.length} />}
-        <ul>{loose.slice(0, 120).map((p) => <PlaceRow key={p.ids[0]} place={p} away={null} onOpen={openPlace} />)}</ul>
+    const ask = searching ? 0 : placeless(loose).length
+    const part = (label: string, places: Place[], more?: ReactNode) => places.length > 0 && (
+      <section key={label}>
+        {(near.length > 0 || label === 'Anywhere') && <Band label={label} count={places.length} />}
+        {more}
+        <ul>{places.slice(0, 120).map((p) => <PlaceRow key={p.ids[0]} place={p} away={null} onOpen={openPlace} />)}</ul>
       </section>
+    )
+    return (
+      <>
+        {part('No location yet', loose.filter((p) => !p.anywhere), ask > 0 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-2">
+            <p className="min-w-0 flex-1 basis-48 leading-snug text-muted">Say where, and they join the list by distance.</p>
+            <Button className="min-h-11" onClick={() => setForm('ideas')}>{ask === 1 ? 'Choose a place' : 'Choose places'}</Button>
+          </div>
+        ))}
+        {part('Anywhere', loose.filter((p) => p.anywhere))}
+      </>
     )
   }
 
@@ -786,6 +907,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         finds={shownFinds()}
         area={areaNow || 'Kuala Lumpur'}
         connected={mode === 'sheet'}
+        guest={guestOf !== null}
         awayOf={awayOf}
         savedAs={onList}
         onOpen={(f) => openPlace(onList(f) ?? f)}
@@ -838,6 +960,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     // A line saying there is one more takes as much room as the one more.
     const shown = allPlans || next.length === room + 1 ? next : next.slice(0, room)
     if (!asks.length && !next.length) return null
+    // Two or more on one day are worth putting in order.
+    const outings = [...new Set(shown.map((p) => p.planAt))].flatMap((day): [string, string[]][] => {
+      const ids = next.filter((p) => p.planAt === day && hasLocation(p)).map((p) => p.ids[0])
+      return origin && ids.length > 1 && ids.length <= 4 ? [[day, ids]] : []
+    })
     return (
       <section aria-label="Your plans" className="border-b border-rule bg-panel py-1.5">
         {asks.map(({ p, day }) => (
@@ -853,6 +980,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full items-center gap-3 px-5 text-left active:opacity-60">
             <b className="shrink-0">{sayDay(p.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}</b>
             <span className="line-clamp-1 min-w-0">{p.name}</span>
+          </button>
+        ))}
+        {outings.map(([day, ids]) => (
+          <button key={day} type="button" onClick={() => { setOuting({ day, ids }); setForm('dayout') }} className="min-h-11 px-5 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
+            Put {sayDay(day).replace(/^on /, '')} in order
           </button>
         ))}
         {next.length > room + 1 && (
@@ -885,6 +1017,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function empty() {
     const title = 'text-[1.375rem] leading-tight font-extrabold'
     if (!snap.places.length) {
+      if (guestOf !== null && snap.problem) return null
       return (
         <div className="px-5 py-6">
           <p className={title}>{snap.loading ? 'Reading your sheet…' : 'Your list is empty'}</p>
@@ -930,7 +1063,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const ask = inbox.length > QUIET ? inbox.length : inbox.filter((r) => r.same).length
     const lines: string[] = []
     if (problem && mode === 'sheet') {
-      if (problem.code === 'offline') lines.push(`Could not reach your sheet.${readAt ? ` Last read ${ago(readAt)}.` : ''}`)
+      const whose = guestOf === null ? 'your sheet' : `${guestOf || 'your friend'}’s list`
+      if (problem.code === 'offline') lines.push(`Could not reach ${whose}.${readAt ? ` Last read ${ago(readAt)}.` : ''}`)
+      else if (problem.code === 'bad_key' && guestOf !== null) lines.push(`${guestOf || 'Your friend'} no longer shares this list with you.`)
       else if (problem.code === 'bad_key') lines.push('Your connect code no longer works. In your sheet, choose Dekat, then Connect a phone, for a new one.')
       else lines.push(problem.message)
     }
@@ -939,9 +1074,11 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     }
     if (waiting > 0 && problem) lines.push(`${waiting} ${waiting === 1 ? 'change is' : 'changes are'} kept here and will be sent when it works again.`)
     if (!lines.length && !ask) return null
+    const out = guestOf !== null && problem?.code === 'bad_key'
     return (
       <div role="status" className="space-y-1 border-b border-rule bg-panel px-5 py-1.5">
         {lines.map((l) => <p key={l} className="py-1.5">{l}</p>)}
+        {out && <Button className="mb-2 !bg-ink !text-bg" onClick={onHome}>Back to my own list</Button>}
         {ask > 0 && mode === 'sheet' && (
           <p className="flex items-center justify-between gap-3">
             <span className="font-bold">{ask} new {ask === 1 ? 'name' : 'names'} in your sheet</span>
@@ -957,8 +1094,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const total = `${n} ${n === 1 ? 'place' : 'places'}`
     if (mode === 'sample') return 'Showing sample places.'
     if (mode === 'file') {
-      return `${total}, from your list file.${snap.waiting ? ` ${snap.waiting} ${snap.waiting === 1 ? 'change' : 'changes'} on this phone will go to your sheet once it is connected.` : ' Connect your sheet to keep both in step.'}`
+      return `${total}, kept on this phone.${snap.waiting ? ` ${snap.waiting} ${snap.waiting === 1 ? 'change' : 'changes'} on this phone will go to your sheet once it is connected.` : ' Connect your sheet to keep both in step.'}`
     }
+    if (guestOf !== null) return `${guestOf || 'A friend'}’s list. ${total}${snap.readAt ? `, read ${ago(snap.readAt)}` : ''}.`
     return snap.readAt ? `${total}, read from your sheet ${ago(snap.readAt)}.` : `${total}, from a saved copy.`
   }
 }
