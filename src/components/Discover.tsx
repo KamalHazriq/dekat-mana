@@ -13,12 +13,14 @@ import { Band, Button, heading, Sheet } from './ui'
 const WORDS: Record<Topic, string> = { food: 'makan viral', cafe: 'cafe viral', activity: 'things to do', date: 'date ideas' }
 
 /** Places people are talking about. The newest look is kept on the phone, and a new one is made only when asked. */
-export function Discover({ topic, trend, finds, area, connected, awayOf, savedAs, onOpen, onSave, onConnect }: {
+export function Discover({ topic, trend, finds, area, connected, guest, awayOf, savedAs, onOpen, onSave, onConnect }: {
   topic: Topic
   trend: ReturnType<typeof useTrending>
   finds: Find[]
   area: string
   connected: boolean
+  /** On a friend's list, the search is theirs to turn on. */
+  guest: boolean
   awayOf: (f: Find) => Away | null
   savedAs: (f: Find) => Place | undefined
   onOpen: (f: Find) => void
@@ -42,8 +44,8 @@ export function Discover({ topic, trend, finds, area, connected, awayOf, savedAs
           <div className="waiting mt-3 h-1.5 rounded-full" />
         </div>
       ) : trend.search === 'on' ? (
-        <div className="flex items-center justify-between gap-3 border-b border-rule bg-panel py-1.5 pr-2 pl-5">
-          <p className="py-1.5 text-[1rem] leading-snug">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-rule bg-panel py-1.5 pr-2 pl-5">
+          <p className="min-w-0 flex-1 basis-40 py-1.5 text-[1rem] leading-snug">
             {problem ?? (moved ? `You are near ${area} now.` : look && mine ? `Claude Haiku looked ${sayDay(dayKey(new Date(look.at)))}.` : 'See what people are talking about now.')}
           </p>
           <Button look="quiet" className="shrink-0" onClick={() => void trend.look(topic, area, mine && !moved)}>{problem ? 'Try again' : mine && !moved ? 'Look again' : `Look near ${area.length > 14 ? 'here' : area}`}</Button>
@@ -75,7 +77,7 @@ export function Discover({ topic, trend, finds, area, connected, awayOf, savedAs
         <ExternalLink className="size-5 shrink-0 text-muted" aria-hidden="true" />
         <span className="leading-snug"><b>See “{WORDS[topic]} {area}” on TikTok</b><span className="block text-[0.9375rem] text-muted">Copy a link there, then tap Add</span></span>
       </a>
-      {trend.search !== 'on' && (
+      {trend.search !== 'on' && !guest && (
         <section className="border-t border-rule bg-panel px-5 pt-4 pb-5 [&_button]:!bg-ink [&_button]:!text-bg">
           <h2 className={heading}>Get a fresh list whenever you like</h2>
           <TurnOn connected={connected} onConnect={onConnect} />

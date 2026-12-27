@@ -8,8 +8,10 @@ const onPhone = () => matchMedia('(pointer: coarse)').matches && Math.min(screen
 export const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true
 
 /** After connecting on one device: how to bring in the phone, or the app on its Home Screen. */
+export const needsHomeScreen = () => onPhone() && !installed()
+
 export function PhoneSheet({ connection, onClose }: { connection: Connection; onClose: () => void }) {
-  return onPhone() && !installed() ? <ToHomeScreen connection={connection} onClose={onClose} /> : <ScanMe connection={connection} onClose={onClose} />
+  return needsHomeScreen() ? <ToHomeScreen connection={connection} onClose={onClose} /> : <ScanMe connection={connection} onClose={onClose} />
 }
 
 function ScanMe({ connection, onClose }: { connection: Connection; onClose: () => void }) {
@@ -29,8 +31,8 @@ function ToHomeScreen({ connection, onClose }: { connection: Connection; onClose
   const step = 'flex gap-3.5 py-3.5'
   const no = 'tnum w-5 shrink-0 text-right font-bold text-muted'
   return (
-    <Sheet title="Connected. One more thing" onClose={onClose}>
-      <p>Dekat works best from your Home Screen, and it has to be connected there too.</p>
+    <Sheet title={connection.owner === undefined ? 'Connected. One more thing' : `You are on ${connection.owner || 'your friend'}’s list`} onClose={onClose}>
+      <p>{connection.owner === undefined ? 'Dekat works best from your Home Screen, and it has to be connected there too.' : 'Add places, and give your own stars. To keep it on your Home Screen, it has to be connected there too.'}</p>
       <ol className="mt-3 divide-y divide-rule">
         <li className={step}><span className={no}>1</span><div className="flex-1">Copy your connect code.<CopyCode main connection={connection} className="mt-2.5 w-full" /></div></li>
         <li className={step}><span className={no}>2</span><p className="flex-1">If Dekat is not on your Home Screen yet, tap Share, then Add to Home Screen.</p></li>

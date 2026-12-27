@@ -247,6 +247,21 @@
     margin-top: -1px;
   }
 }
+/* What is pressed is not read. On an iPhone a slow press would pick out its words, and the finger then drags those and not the list. */
+label,
+button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* A box for words is as tall as its words, so a finger on it moves the form and not the words. */
+.grows {
+  field-sizing: content;
+}
 .no-map .sheet-gap {
   height: 0;
 }
@@ -421,7 +436,7 @@ dialog[open] {
   .card-words { display: none; }
 }
 /* On a phone held sideways the card lies down too. */
-@container deck (max-height: 12rem) {
+@container deck (max-height: 14rem) {
   .card { flex-direction: row; }
   .card-board { flex: 0 0 40%; min-height: 0; padding: 0.75rem 1rem; }
   .card-board > img:not(.absolute) { display: none; }

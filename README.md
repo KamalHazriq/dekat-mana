@@ -14,6 +14,10 @@ Three pages:
 And:
 
 - Search goes past your list, to 78,000 places around Kuala Lumpur, and to Google's live results if you add a key.
+- Food has kinds, such as Japanese, Malay or burgers, read from the name and your notes. Say what a place is once and it stays.
+- Places that are closed now stay in the list and say so, with when they open. Hours come from OpenStreetMap, a TikTok's caption, a look by Claude Haiku, or you.
+- A line such as "Bowling" or "Beach" has no address. The app offers the nearest real ones, or marks it as something to do anywhere.
+- **Plan a day out**: two to four places in the order with the least driving, with when you would get to each and a warning if it is closed by then.
 - Plan a day to go, and it stands on top of the list. After the day, or after you opened directions, the app asks "Did you go?" and fills in the date.
 - Paste a TikTok or Google Maps link and the form fills itself in: name, type, area, price, notes and the video's cover. Every field can be changed, then or later.
 - Type a name straight into your sheet instead, and the app picks it up.
@@ -107,6 +111,26 @@ sheet holds [20 million cells](https://support.google.com/drive/answer/37603). O
 and a few phones come nowhere near this. A database such as Firebase or Neon would only
 start to make sense with many people, each with their own account and list.
 
+## With other people
+
+The button with two people on it opens these. None of them needs an account.
+
+- **Send places** makes a link with a copy of the places you tick. Your notes, stars and visits are left out. Whoever opens it can save them to a list of their own.
+- **Choose together** deals ten cards. You swipe, then the other person swipes the same ten, on your phone or from a link, and the app shows what you both said yes to.
+- **Share this list** gives one person a link to your list, once the sheet is connected. They can add and change places. Each person has their own stars, words and visits, and everyone on the list can see them. Yours stay in the columns they were always in, and the others' go into a `people` column in the app's own table. **Stop** ends one person's link and nobody else's. Up to ten people.
+
+What is sent or chosen together travels inside the link itself, after the `#`, which a
+browser does not send to any server. Anyone who has the link can read it. A list you
+were given opens beside your own and never mixes with it.
+
+## Opening hours
+
+The app comes with the hours OpenStreetMap has, which is few places here, about one in
+twenty of a typical list. The rest start out as not known, and the app says nothing about them. Type them on the
+place's page ("10am-10pm, closed Mon"), or let Claude Haiku look for them if you added a key
+for trending places. That is one or two web searches a place, so 1 or 2 US cents, and at most 60 places a day. Google's own hours show only inside Google's card, because its terms do not
+allow them beside another map.
+
 ## Trending places
 
 Discover opens with a collection read from food guides, news and event pages on
@@ -167,7 +191,7 @@ There is no account and no tracking. To do its job the app asks these services:
 | Your own script at Google | Your list, links you paste, and names or areas to find on the map |
 | TikTok | A TikTok link you paste, share or play |
 | Google | The place you open and what you search for, only if you added a key |
-| Anthropic | The topic, area and date of a trending search, from your own script and only if you added a key |
+| Anthropic | The topic, area and date of a trending search, or the names of places whose hours you ask for, from your own script and only if you added a key |
 
 Searching by name uses a directory of 78,000 places around Kuala Lumpur that comes
 with the app, so that search stays on the phone. See
@@ -195,7 +219,7 @@ npm run build
 
 | Where | What |
 | --- | --- |
-| `src/lib` | Distance, reading the sheet's rows, finding a name in a caption, matching names |
+| `src/lib` | Distance, reading the sheet's rows, finding a name in a caption, matching names, kinds of food, opening hours, the best order for a day, and links that carry places |
 | `src/map` | The map, its light and dark colours, and the tags |
 | `src/components` | The screens. `PlaceForm.tsx` adds and edits, `InboxSheet.tsx` reviews new names, `Deck.tsx` is the pile of cards |
 | `src/data/starter.ts` | The collection Discover opens with, and where each line was read |
@@ -206,8 +230,10 @@ npm run build
 | `src/data/pictures.ts` | Finds pictures and keeps them on the phone |
 | `src/data/store.ts` | The list on the phone, and changes waiting to be sent |
 | `src/data/bridge.ts` | Talks to the Apps Script |
+| `src/data/aside.ts` | Keeps your own list safe while you look at a friend's |
 | `src/data/artifact.ts` | Used only by the private preview inside Claude |
 | `apps-script/Code.gs` | Runs in the Google Sheet. `test/` runs it against a stand-in for Google |
+| `test/iphone` | Drags a finger over every screen in Safari on an iPhone simulator, on every pull request that changes the app |
 | `connect/connect.mjs` | Puts the script into the sheet and publishes it |
 
 [`PRODUCT.md`](PRODUCT.md) says who it is for, [`DESIGN.md`](DESIGN.md) why it looks as it does.

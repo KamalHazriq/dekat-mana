@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import { Check, Star } from 'lucide-react'
-import { formatDrive, type Drive } from '../data/routes'
+import { formatDrive, guessMinutes, type Drive } from '../data/routes'
+import { useSign } from '../hooks/useHours'
 import { formatDistance } from '../lib/geo'
 import { DOT, sortOf } from '../lib/kinds'
 import { describe, type Place } from '../lib/places'
@@ -17,6 +18,9 @@ export interface Away {
 /** Under about a kilometre people walk, so the walk is what is shown. */
 export const walks = (metres: number, rough: boolean) => metres < 900 && !rough
 export const walkMinutes = (metres: number) => Math.max(1, Math.round((metres * 1.3) / 78))
+
+/** How long it takes to get there, for sorting and for whether it will still be open. */
+export const minutesAway = (a: Away) => (walks(a.metres, a.rough) ? walkMinutes(a.metres) : a.drive ? Math.round(a.drive.seconds / 60) : Math.round(guessMinutes(a.metres)))
 
 /** The figure that stands where a menu has its price: minutes when they are known, distance when not. */
 export function priceOf(away: Away): { figure: string; unit: string; spoken: string } {
@@ -56,6 +60,9 @@ export const Words = ({ of }: { of: string }) => of.split(', ').map((part, i, al
 export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; away: Away | null; lead?: boolean; onOpen: (p: Place) => void }) {
   const pic = useSeen(place)
   const price = away && priceOf(away)
+  const door = useSign(place, away ? minutesAway(away) : 0)
+  const shut = door?.state === 'closed'
+  const friend = place.others.filter((o) => o.stars > 0)
   return (
     <li className="border-b border-rule last:border-0" style={lead ? undefined : { contentVisibility: 'auto', containIntrinsicSize: 'auto 76px' }}>
       <button
@@ -66,7 +73,7 @@ export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; 
       >
         {price && (
           <span className="tnum w-15 shrink-0">
-            <span aria-hidden="true">
+            <span className={shut ? 'text-muted' : ''} aria-hidden="true">
               {price.figure && (
                 <span className={`block leading-[0.86] font-extrabold tracking-[-0.02em] ${price.figure.length > 3 ? 'text-[1.375rem] leading-[1.2]' : lead ? 'text-[2.75rem]' : 'text-[1.875rem]'}`}>{price.figure}</span>
               )}
@@ -87,7 +94,10 @@ export function PlaceRow({ place, away, lead = false, onOpen }: { place: Place; 
               </span>
             )}{' '}
             <span className="text-ink"><Rating place={place} /></span>
+            {friend.map((o) => <span key={o.name} className="ml-2.5 whitespace-nowrap text-ink">{o.name} <span aria-hidden="true">★</span><span className="sr-only">gave it</span> {o.stars}</span>)}
           </span>
+          {/* Closed places stay where they are. They only say so. */}
+          {door && door.state !== 'open' && <span className={`mt-0.5 block text-[0.9375rem] leading-snug font-bold ${shut ? 'text-warn' : ''}`}>{door.text}</span>}
         </span>
         {pic && <Thumb pic={pic} className={lead ? 'size-20' : 'size-15'} />}
       </button>

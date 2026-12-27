@@ -153,3 +153,31 @@ describe('what is trending', () => {
     expect(b.call('trending', { topic: 'food', area: ' ' }).error).toBe('bad_request')
   })
 })
+
+describe('opening hours from the web', () => {
+  const said = (hours: string, source = 'https://guide.example/post-1'): FakePage => ({
+    code: 200,
+    body: JSON.stringify({ stop_reason: 'end_turn', content: [{ type: 'web_search_tool_result', tool_use_id: 's', content: [page(1)] }, { type: 'text', text: JSON.stringify({ hours, source }) }] }),
+  })
+  it('needs the key, and sends only the name and the area', () => {
+    expect(sheet(() => said('10:00-22:00'), '').call('hours', { name: 'Ramen Baru' }).data).toEqual({ state: 'off' })
+    let sent: any
+    const b = sheet((body) => ((sent = body), said('10:00-22:00; Tu off')))
+    expect(b.call('hours', { name: 'Ramen Baru', area: 'Klang' }).data).toEqual({ state: 'done', hours: '10:00-22:00; Tu off', source: 'https://www.guide.example/post-1/' })
+    expect(JSON.stringify(sent)).toContain('Ramen Baru')
+    expect(JSON.stringify(sent)).not.toContain('Secret Family')
+    expect(sent.tools[0].max_uses).toBe(2)
+  })
+  it('says nothing rather than guess', () => {
+    expect(sheet(() => said('')).call('hours', { name: 'X' }).data).toEqual({ state: 'none' })
+    expect(sheet(() => said('10:00-22:00', 'https://made.up/page')).call('hours', { name: 'X' }).data).toEqual({ state: 'none' })
+    expect(sheet(() => no(401, 'invalid x-api-key')).call('hours', { name: 'X' }).message).toMatch(/did not accept your key/)
+    expect(sheet(() => said('')).call('hours', {}).error).toBe('bad_request')
+  })
+  it('has a limit of its own for the day', () => {
+    const b = sheet(() => said('10:00-22:00'))
+    for (let i = 0; i < 60; i++) expect(b.call('hours', { name: 'X' }).ok).toBe(true)
+    expect(b.call('hours', { name: 'X' }).message).toMatch(/tomorrow/)
+    expect(b.call('trending', { topic: 'food', area: 'Klang' }).message ?? '').not.toMatch(/tomorrow/)
+  })
+})

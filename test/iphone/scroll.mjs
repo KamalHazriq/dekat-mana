@@ -1,0 +1,269 @@
+/**
+ * Drags a finger over every screen in Safari on an iPhone simulator and checks
+ * that what is under it moves. Browsers on other systems scroll things an
+ * iPhone does not, so this cannot be checked anywhere else.
+ *
+ *   UDID=<simulator> node test/iphone/scroll.mjs <folder with a build> [another build]
+ *
+ * Needs Appium with its xcuitest driver on port 4723, for the finger. The pages are
+ * served from here with a small script added, which answers questions about where
+ * things are: Safari's own debugger crashes on a machine with no graphics card. The
+ * map is held back for the same reason. It opens a list somebody sent, and keeps it.
+ */
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createServer, request } from 'node:http'
+import { extname, join } from 'node:path'
+
+const { UDID, SHOTS = 'iphone-shots', WDA } = process.env
+const builds = process.argv.slice(2)
+/** Sixteen made-up places around Bandar Sunway, the way one person sends them to another. */
+const SENT = '#list=zlZNNa4NAEIb_iux5C7Nr9iu32t7SlhIDPYiHKZFkSdUSlRJ_fYlummyVwMIed57h_ZiMUfJoKyQ0Ix947Kpd9FRXbb0nFGgMQgqgDJjQEoCSBKstHqO0q37wRHKakVWxRRutsSwqb1ByPQxKDmIySMnfY7AEeOB8CTDw3rCx0Wr87fEMG3mMxSG8d9v36JGUWIwk4GxWUtIdd4W_XTM12mC4CdmetgWWnzW2Pk2D80Ytgmhds7d-PFo6VzSf1fJsyyjtSt_KhXEGmGmmd9a_4KH5ZyXjzhajg4RgiyefpFzPDMj5ntXfV-nsbGJ8KZiYxnhn97pufZCBS7NEULYbLPHaeX42FpQzVqpZEa9db2_CGGYUOOEq6E422NiDR1Jx7E5VB11IUn_Zm6sfUMbVivNprnn-Cw'
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
+
+// ---------------------------------------------------------------- the page, and a way to ask it things
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
+// It listens for touches from the start: an iPhone only passes them to a page that was already listening when it was last drawn.
+const PROBE = `<script>addEventListener('touchstart',(e)=>{const t=e.touches[0];window.__felt={x:Math.round(t.clientX),y:Math.round(t.clientY),on:e.target.tagName+'.'+String(e.target.className?.baseVal??e.target.className).slice(0,40)}},{capture:true,passive:true});(async()=>{delete Navigator.prototype.serviceWorker;while(!window.__stop){try{const r=await fetch('/ask',{cache:'no-store'});const q=await r.json();if(!q.id)continue;let a;try{a={v:await (0,eval)(q.js)}}catch(e){a={e:String(e)}}await fetch('/told?'+q.id,{method:'POST',body:JSON.stringify(a)})}catch{await new Promise(k=>setTimeout(k,300))}}})()</script>`
+let root = ''
+let listening = null
+let question = null
+let n = 0
+const server = createServer((req, res) => {
+  const path = decodeURIComponent(req.url.split('?')[0])
+  if (path === '/ask') {
+    listening?.end('{}')
+    listening = res
+    res.setHeader('content-type', 'application/json')
+    setTimeout(() => listening === res && ((listening = null), res.end('{}')), 20_000)
+    return deliver()
+  }
+  if (path === '/told') {
+    let text = ''
+    req.on('data', (d) => (text += d)).on('end', () => {
+      res.end('ok')
+      if (question?.id === Number(req.url.split('?')[1])) question.heard(JSON.parse(text))
+    })
+    return
+  }
+  if (path === '/warm') {
+    res.setHeader('content-type', 'text/html')
+    return res.end(`<!doctype html><meta name="viewport" content="width=device-width">${PROBE}<body style="margin:0;height:300vh;background:#cde;font:20px sans-serif;-webkit-user-select:none">Getting ready`)
+  }
+  // Never answered, so the page stays as it is while a map loads.
+  if (/MapView|maplibre/i.test(path)) return
+  const file = join(root, path.endsWith('/') ? `${path}index.html` : path)
+  if (!existsSync(file)) return res.writeHead(404).end()
+  res.setHeader('content-type', TYPES[extname(file)] ?? 'text/plain')
+  res.setHeader('cache-control', 'no-store')
+  const body = readFileSync(file)
+  res.end(file.endsWith('index.html') ? body.toString().replace(/<meta[^>]*content-security-policy[^>]*>/i, '').replace('<head>', `<head>${PROBE}`) : body)
+}).listen(4180, '127.0.0.1')
+
+function deliver() {
+  if (!question || question.sent || !listening) return
+  question.sent = true
+  listening.end(JSON.stringify({ id: question.id, js: question.js }))
+  listening = null
+}
+const js = (fn, ...args) => new Promise((ok, no) => {
+  const late = setTimeout(() => ((question = null), no(new Error('the page did not answer'))), 45_000)
+  question = { id: ++n, js: `(${fn}).apply(null,${JSON.stringify(args)})`, sent: false, heard: (a) => { clearTimeout(late); question = null; if (a.e) no(new Error(a.e)); else ok(a.v) } }
+  deliver()
+})
+
+// ---------------------------------------------------------------- the finger
+
+/** One call to Appium. The first one can take minutes, longer than fetch is ready to wait. */
+const send = (method, path, body) => new Promise((ok, no) => {
+  const text = body && JSON.stringify(body)
+  const call = request({ host: '127.0.0.1', port: 4723, path, method, headers: text ? { 'content-type': 'application/json', 'content-length': Buffer.byteLength(text) } : {} }, (res) => {
+    const parts = []
+    res.on('data', (d) => parts.push(d)).on('end', () => {
+      const { value } = JSON.parse(Buffer.concat(parts).toString() || '{}')
+      if (res.statusCode < 300) ok(value)
+      else no(new Error(`${path}: ${value?.message ?? res.statusCode}`.slice(0, 600)))
+    })
+  })
+  call.on('error', no).end(text)
+})
+const { sessionId, capabilities } = await send('POST', '/session', {
+  capabilities: {
+    alwaysMatch: {
+      platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': UDID, 'appium:noReset': true,
+      'appium:autoAcceptAlerts': true, 'appium:newCommandTimeout': 600, 'appium:wdaLaunchTimeout': 420000, 'appium:wdaConnectionTimeout': 420000,
+      // A page that is always moving a little never counts as idle.
+      'appium:waitForIdleTimeout': 0, 'appium:skipLogCapture': true,
+      ...(WDA ? { 'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': WDA } : {}),
+    },
+  },
+})
+const at = `/session/${sessionId}`
+console.log(`iPhone: ${capabilities.deviceName ?? ''} iOS ${capabilities.platformVersion ?? ''}`)
+
+let folder = SHOTS
+const shot = (name) => { try { execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', `${folder}/${name}.png`], { stdio: 'ignore' }) } catch { /* a picture is only for looking at */ } }
+
+/** The box that ought to move, and where a finger can land on it. */
+const look = () => js(function () {
+  const open = [...document.querySelectorAll('dialog[open]')].at(-1)
+  const box = open ? [...open.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.tagName !== 'TEXTAREA') : [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert)
+  const r = box.getBoundingClientRect()
+  return { top: box.scrollTop, room: box.scrollHeight - box.clientHeight, box: [r.left, r.top, r.width, r.height].map(Math.round), high: innerHeight }
+})
+const place = (find, up) => js(function (find, up) {
+  for (const e of document.querySelectorAll(find)) {
+    const r = e.getBoundingClientRect()
+    if (e.closest('[inert]') || !r.height) continue
+    const x = Math.round(r.left + Math.min(r.width / 2, 150))
+    // Low enough to have room to drag up, and not under the tabs or anything else that lies on top.
+    for (const y of [r.top + r.height / 2, r.bottom - 8, r.top + 8].map(Math.round)) {
+      if (y < (up ? 230 : 90) || y > innerHeight - 40 || !e.contains(document.elementFromPoint(x, y))) continue
+      return { x, y, what: (e.getAttribute('aria-label') || e.textContent || e.tagName).trim().slice(0, 34) }
+    }
+  }
+  return null
+}, find, up)
+
+// Where the page starts on the glass: press somewhere harmless and ask the page where that was.
+let shift = 0
+async function finger(x1, y1, x2, y2) {
+  await js(function () { window.__felt = null; return true })
+  await send('POST', `${at}/actions`, {
+    actions: [{
+      type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [
+        { type: 'pointerMove', duration: 0, x: x1, y: y1 + shift }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 60 },
+        { type: 'pointerMove', duration: 350, x: x2, y: y2 + shift }, { type: 'pause', duration: 120 }, { type: 'pointerUp', button: 0 },
+      ],
+    }],
+  })
+  await wait(900)
+  return js(function () { return window.__felt })
+}
+
+const openUrl = async (path) => {
+  execFileSync('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180${path}`])
+  await wait(5000)
+}
+/** Presses the page until it feels it, and learns where on the glass it lies. */
+async function aim(name) {
+  shift = 0
+  const began = Date.now()
+  for (let i = 0; Date.now() - began < 150_000; i++) {
+    const felt = await finger(200, 330, 201, 331)
+    if (i < 4 || i % 5 === 0) shot(`${name.replace(/\W+/g, '-')}-${i}`)
+    if (felt) {
+      shift = 330 - felt.y
+      console.log(`${name}: felt after ${i + 1} tries, ${Math.round((Date.now() - began) / 1000)} s`)
+      return felt
+    }
+    await wait(1500)
+  }
+  shot(`${name.replace(/\W+/g, '-')}-never`)
+  throw new Error(`${name}: no touch reached the page. ${JSON.stringify(await js(function () { return { shown: document.visibilityState, ready: document.readyState, wide: innerWidth, high: innerHeight, open: !!document.querySelector('dialog[open]'), words: document.body.innerText.slice(0, 80) } }).catch(String))}`)
+}
+
+let rows = []
+async function drag(screen, on, find, up = true, again = false) {
+  if (up) await js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p && !document.querySelector('dialog[open]')) p.scrollTop = Math.min(p.scrollTop, 230); return true })
+  const from = find ? await place(find, up) : null
+  if (find && !from) return rows.push({ screen, on, ok: null, note: 'not on this screen' })
+  const before = await look()
+  const x = from?.x ?? before.box[0] + 60
+  const y = from?.y ?? before.box[1] + before.box[3] - 120
+  const far = up ? Math.max(90, y - 200) : Math.min(before.high - 30, y + 200)
+  const felt = await finger(x, y, x, far)
+  // Safari's own bars come and go, and take the page with them. A drag that landed beside its mark says nothing.
+  if (!again && (!felt || Math.abs(felt.y - y) > 6)) {
+    if (felt) shift += y - felt.y
+    await js(function (top) { const open = [...document.querySelectorAll('dialog[open]')].at(-1); const box = open ? [...open.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.tagName !== 'TEXTAREA') : [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (box) box.scrollTop = top; return true }, before.top)
+    return drag(screen, on, find, up, true)
+  }
+  const after = await look()
+  const moved = after.top - before.top
+  const could = up ? before.room - before.top : before.top
+  const ok = could < 8 ? null : up ? moved > Math.min(30, could / 2) : moved < -Math.min(30, could / 2)
+  rows.push({ screen, on, ok, moved: Math.round(moved), could: Math.round(could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `${x},${y}`, note: could < 8 ? 'nothing to scroll' : from?.what })
+}
+/** A row that slides sideways inside the panel, which itself only goes up and down. */
+async function slide(screen, on, find) {
+  const row = () => js(function (find) { const e = document.querySelector(find); const r = e.getBoundingClientRect(); return { left: e.scrollLeft, could: e.scrollWidth - e.clientWidth, y: Math.round(r.top + r.height / 2) } }, find)
+  const before = await row()
+  const felt = await finger(320, before.y, 90, before.y)
+  const moved = (await row()).left - before.left
+  rows.push({ screen, on, ok: before.could < 8 ? null : moved > Math.min(30, before.could / 2), moved: Math.round(moved), could: Math.round(before.could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `320,${before.y}`, note: 'sideways' })
+}
+const press = (find) => js(function (find) { const e = [...document.querySelectorAll(find)].find((x) => !x.closest('[inert]')); e?.click(); return !!e }, find)
+const button = (words) => js(function (words) { const e = [...document.querySelectorAll('button,a')].find((x) => !x.closest('[inert]') && (x.getAttribute('aria-label') || x.textContent).trim().startsWith(words)); e?.click(); return !!e }, words)
+const reset = () => js(function () { const d = [...document.querySelectorAll('dialog[open]')]; d.forEach((x) => x.close()); const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p) p.scrollTop = 0; return true })
+/** Half way up, so the rows are clear of the tabs. */
+const lift = () => js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p) p.scrollTop = 230; return true })
+async function screen(name, open, tries) {
+  try {
+    await open()
+    await wait(1200)
+    shot(name.replace(/\W+/g, '-'))
+    for (const [on, find, up] of tries) await drag(name, on, find, up)
+    shot(`${name.replace(/\W+/g, '-')}-after`)
+  } catch (e) {
+    rows.push({ screen: name, on: '', ok: false, note: String(e).slice(0, 200) })
+  }
+}
+
+async function run(build) {
+  root = build
+  rows = []
+  folder = join(SHOTS, build.replace(/\W+/g, '-'))
+  mkdirSync(folder, { recursive: true })
+  // A new iPhone shows Safari's start page first, and later a tip that lies over the page. Both are over before the app opens.
+  await openUrl('/warm')
+  await aim('warm')
+  await wait(8000)
+  await aim('warm again')
+  await js(function () { window.__stop = true; return true })
+  await openUrl(`/?${Date.now()}${SENT}`)
+  for (let i = 0; i < 60 && !(await js(function () { return !!document.querySelector('.sheet-scroll') })); i++) await wait(1000)
+  const seen = await aim('start')
+  console.log(`\n${build}: the page starts ${shift} points down the glass; first touch ${JSON.stringify(seen)}`)
+
+  const list = [['the red header', '.board-head h1'], ['a place', '.sheet-body li button'], ['the filters', '.board-head [aria-pressed]'], ['back down', '.sheet-body li button', false]]
+  const top = '.sheet-scroll:not([inert])'
+  await screen('A list from a friend', async () => {}, [['a place', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
+  // The first touch may have unticked one, so the number is left out.
+  await button('Save ')
+  await wait(1500)
+  // The simulator does not tell a page where it is, so an area is picked by hand, as anyone without GPS would.
+  await screen('Area', async () => { await press('.board-head h1 button') }, [['an area', 'dialog[open] li button'], ['back down', 'dialog[open] li button', false]])
+  await screen('Nearby', async () => { await press('dialog[open] li button'); await reset() }, list)
+  await screen('Food', async () => { await reset(); await press('.board-head [aria-pressed]:nth-of-type(2)'); await wait(600); await lift() }, [['the kinds of food', '[aria-label="Kind of food"] button']])
+  await lift()
+  await slide('Food', 'the kinds, sideways', '[aria-label="Kind of food"]').catch((e) => rows.push({ screen: 'Food', on: 'the kinds, sideways', ok: false, note: String(e).slice(0, 200) }))
+  await screen('Discover', async () => { await reset(); await button('Discover') }, list)
+  await screen('Been', async () => { await reset(); await button('Been') }, list)
+  await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body li button') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
+  await screen('Settings', async () => { await button('Back to the list'); await wait(500); await button('Settings') }, [['the words', 'dialog[open] p'], ['a button', 'dialog[open] .no-bar button'], ['back down', 'dialog[open] p', false]])
+  await screen('Add', async () => { await reset(); await wait(500); await button('Add') }, [['the form', 'dialog[open] label'], ['a field', 'dialog[open] input']])
+  await screen('Pick for me', async () => { await reset(); await wait(500); await button('Pick for me') }, [['a card', 'dialog[open] .deck-card']])
+  await screen('Send places', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Send places') }, [['a place to tick', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
+  await screen('Day out', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Plan a day out') }, [['a place to tick', 'dialog[open] li label']])
+  await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body li button']])
+
+  for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
+  writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))
+  const stuck = rows.filter((r) => r.ok === false).length
+  console.log(`${build}: ${rows.filter((r) => r.ok).length} scroll, ${stuck} stuck, ${rows.filter((r) => r.ok === null).length} with nothing to scroll`)
+  return stuck === 0 && rows.some((r) => r.ok)
+}
+
+let good = false
+try {
+  // The first build is the one that has to pass. A second is only there to compare with.
+  for (const [i, build] of builds.entries()) {
+    const ok = await run(build).catch((e) => (console.log(`${build}: ${e.message}`), shot('stopped'), false))
+    if (!i) good = ok
+  }
+} finally {
+  await Promise.race([send('DELETE', at).catch(() => {}), wait(15_000)])
+}
+process.exit(good ? 0 : 1)

@@ -1,4 +1,4 @@
-import { cuisineIn, guessCategory, isTrip, nameIdeas, priceIn, usefulLines } from '../lib/caption'
+import { cuisineIn, guessCategory, hoursSaid, isTrip, nameIdeas, priceIn, usefulLines } from '../lib/caption'
 import type { Point } from '../lib/geo'
 import { sameName } from '../lib/match'
 import { fold, type Category } from '../lib/places'
@@ -15,6 +15,7 @@ export interface Filled {
   cuisine: string
   price: string
   notes: string
+  hours: string
   /** Whether the name was found in a list of real businesses, or tagged by the person who posted. */
   sure: boolean
 }
@@ -80,6 +81,7 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     cuisine: kind === 'food' || kind === 'cafe' ? (cuisineIn(best?.name ?? '').replace('Coffee', '') || cuisineIn(text)) : '',
     price: priceIn(text),
     notes: usefulLines(info.caption),
+    hours: hoursSaid(text),
     sure: Boolean(best && (best.score >= 85 || best.spot)),
   }
 }

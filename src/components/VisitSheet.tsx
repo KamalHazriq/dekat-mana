@@ -129,7 +129,7 @@ export function VisitSheet({ place, went, again = false, photo, onSave, onPhoto,
           />
         </div>
         <Field label="Worth remembering" htmlFor={`${id}-review`}>
-          <textarea id={`${id}-review`} rows={2} maxLength={900} className={`${field} block resize-none py-2.5`} placeholder="What to order, who you went with" value={review} onChange={(e) => setReview(e.target.value)} />
+          <textarea id={`${id}-review`} rows={2} maxLength={900} className={`${field} grows block min-h-17 resize-none py-2.5`} placeholder="What to order, who you went with" value={review} onChange={(e) => setReview(e.target.value)} />
         </Field>
         <div className="flex items-center gap-3">
           <input ref={file} type="file" accept="image/*" className="hidden" aria-label="Your photo" onChange={(e) => {

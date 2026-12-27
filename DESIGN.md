@@ -17,7 +17,8 @@ What it is not: a green map app with pills, or a cream page with fine serifs.
 6. **One tap first, the rest later.** A star, a save or a "yes" is enough. Dates fill themselves in, and words and photos are never asked for. Everything can be undone.
 7. **Ask at the right moment.** "Did you go?" comes after the trip, not on a form someone has to remember.
 8. **Give a reason, or none.** A card from Pick for me says why it came up only when that is true and tells it apart. Most cards say nothing.
-9. **Say it plainly.** Short sentences, no capitals for effect, no labels above headings.
+9. **Closed is said, not hidden.** A closed place keeps its line and its minutes, in the quieter ink, with when it opens. Hours nobody knows are left out, never guessed.
+10. **Say it plainly.** Short sentences, no capitals for effect, no labels above headings.
 
 ## Pages
 
@@ -26,6 +27,12 @@ same corner. Each page has one button in its header that turns the list into a g
 at a time: Pick for me, Swipe, Rate. All three are the same pile of cards or the same big
 stars, so there is one thing to learn. A card can be dragged, thrown, tapped or moved with
 the arrow keys.
+
+Whatever needs a second person, or more than one place, is behind one button beside
+Settings: choose together, plan a day out, send places, share the list. They use the same
+cards, lists and minutes as the rest.
+
+Back closes the top form first, then the place, and only then leaves.
 
 On a wide screen, and on a phone held sideways, the list stands beside the map instead of over it.
 
@@ -59,4 +66,5 @@ inside a page 20 px, names 19 to 30 px, minutes
 Corners: 10 px pictures, 12 px buttons and fields, 20 px sheets. Shadows only on things
 that float over the map. Things move when you move them, and stop when the phone asks
 for less motion. Everything you press is at least 44 px. With text at twice the size, lines
-wrap and headers scroll away instead of being cut.
+wrap and headers scroll away instead of being cut. A message never stops a finger: only
+its Undo can be pressed.
