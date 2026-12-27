@@ -42,6 +42,11 @@ describe('places in a link', () => {
     // A tiny link that would unfold into a very large text.
     expect(await unpack(await squeeze(JSON.stringify([1, '', ['x'.repeat(3_000_000), 0]])))).toBeNull()
   })
+  it('carries TikTok links and no others', async () => {
+    const link = async (l: string) => (await unpack(await pack({ from: '', places: [{ ...sentFrom(list[0]), link: l }] })))?.places[0].link
+    expect(await link('https://www.tiktok.com/@a/video/7123456789012345678')).toBe('https://www.tiktok.com/@a/video/7123456789012345678')
+    for (const l of ['https://notatiktok.com/a', 'https://x.y.eviltiktok.com/a', 'https://tiktok.com.evil.example/a', 'javascript:alert(1)//tiktok.com/']) expect(await link(l)).toBe('')
+  })
   it('becomes a row of its own on the other list', () => {
     const row = rowFrom(sentFrom(list[0]), 'Aina')
     expect(row).toMatchObject({ name: 'Kedai “Ramen” Ñ 拉麺', category: 'food', lat: 3.0441, geo_confidence: 'high', notes: 'From Aina', visited: false, cuisine: 'Ramen', hours: '10:00-22:00' })

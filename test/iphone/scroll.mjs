@@ -8,7 +8,7 @@
  * Needs Appium with its xcuitest driver on port 4723, for the finger. The pages are
  * served from here with a small script added, which answers questions about where
  * things are: Safari's own debugger crashes on a machine with no graphics card. The
- * map is held back for the same reason. It uses the places that come with the app.
+ * map is held back for the same reason. It opens a list somebody sent, and keeps it.
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -17,6 +17,8 @@ import { extname, join } from 'node:path'
 
 const { UDID, SHOTS = 'iphone-shots', WDA } = process.env
 const builds = process.argv.slice(2)
+/** Sixteen made-up places around Bandar Sunway, the way one person sends them to another. */
+const SENT = '#list=zlZNNa4NAEIb_iux5C7Nr9iu32t7SlhIDPYiHKZFkSdUSlRJ_fYlummyVwMIed57h_ZiMUfJoKyQ0Ix947Kpd9FRXbb0nFGgMQgqgDJjQEoCSBKstHqO0q37wRHKakVWxRRutsSwqb1ByPQxKDmIySMnfY7AEeOB8CTDw3rCx0Wr87fEMG3mMxSG8d9v36JGUWIwk4GxWUtIdd4W_XTM12mC4CdmetgWWnzW2Pk2D80Ytgmhds7d-PFo6VzSf1fJsyyjtSt_KhXEGmGmmd9a_4KH5ZyXjzhajg4RgiyefpFzPDMj5ntXfV-nsbGJ8KZiYxnhn97pufZCBS7NEULYbLPHaeX42FpQzVqpZEa9db2_CGGYUOOEq6E422NiDR1Jx7E5VB11IUn_Zm6sfUMbVivNprnn-Cw'
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
 
 // ---------------------------------------------------------------- the page, and a way to ask it things
@@ -139,7 +141,7 @@ async function finger(x1, y1, x2, y2) {
 }
 
 let rows = []
-async function drag(screen, on, find, up = true) {
+async function drag(screen, on, find, up = true, again = false) {
   if (up) await js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p && !document.querySelector('dialog[open]')) p.scrollTop = Math.min(p.scrollTop, 230); return true })
   const from = find ? await place(find, up) : null
   if (find && !from) return rows.push({ screen, on, ok: null, note: 'not on this screen' })
@@ -148,6 +150,12 @@ async function drag(screen, on, find, up = true) {
   const y = from?.y ?? before.box[1] + before.box[3] - 120
   const far = up ? Math.max(90, y - 200) : Math.min(before.high - 30, y + 200)
   const felt = await finger(x, y, x, far)
+  // Safari's own bars come and go, and take the page with them. A drag that landed beside its mark says nothing.
+  if (!again && (!felt || Math.abs(felt.y - y) > 6)) {
+    if (felt) shift += y - felt.y
+    await js(function (top) { const open = [...document.querySelectorAll('dialog[open]')].at(-1); const box = open ? [...open.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.tagName !== 'TEXTAREA') : [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (box) box.scrollTop = top; return true }, before.top)
+    return drag(screen, on, find, up, true)
+  }
   const after = await look()
   const moved = after.top - before.top
   const could = up ? before.room - before.top : before.top
@@ -157,6 +165,8 @@ async function drag(screen, on, find, up = true) {
 const press = (find) => js(function (find) { const e = [...document.querySelectorAll(find)].find((x) => !x.closest('[inert]')); e?.click(); return !!e }, find)
 const button = (words) => js(function (words) { const e = [...document.querySelectorAll('button,a')].find((x) => !x.closest('[inert]') && (x.getAttribute('aria-label') || x.textContent).trim().startsWith(words)); e?.click(); return !!e }, words)
 const reset = () => js(function () { const d = [...document.querySelectorAll('dialog[open]')]; d.forEach((x) => x.close()); const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p) p.scrollTop = 0; return true })
+/** Half way up, so the rows are clear of the tabs. */
+const lift = () => js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p) p.scrollTop = 230; return true })
 async function screen(name, open, tries) {
   try {
     await open()
@@ -174,23 +184,31 @@ async function run(build) {
   rows = []
   folder = join(SHOTS, build.replace(/\W+/g, '-'))
   mkdirSync(folder, { recursive: true })
-  execFileSync('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180/?${Date.now()}`])
+  execFileSync('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180/?${Date.now()}${SENT}`])
   await wait(6000)
   shot('start')
   for (let i = 0; i < 30 && !(await js(function () { return !!document.querySelector('.sheet-scroll') })); i++) await wait(1000)
   await wait(2500)
   shift = 0
-  const first = await finger(200, 330, 201, 331)
-  if (first) shift = 330 - first.y
+  let first = null
+  for (let i = 0; i < 8 && !first; i++) {
+    first = await finger(200, 330, 201, 331)
+    if (!first) await wait(2000)
+  }
+  if (!first) throw new Error('no touch reached the page')
+  shift = 330 - first.y
   console.log(`\n${build}: the page starts ${shift} points down the glass; first touch ${JSON.stringify(first)}`)
-  await reset()
 
   const list = [['the red header', '.board-head h1'], ['a place', '.sheet-body li button'], ['the filters', '.board-head [aria-pressed]'], ['back down', '.sheet-body li button', false]]
   const top = '.sheet-scroll:not([inert])'
+  await screen('A list from a friend', async () => {}, [['a place', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
+  // The first touch may have unticked one, so the number is left out.
+  await button('Save ')
+  await wait(1500)
   // The simulator does not tell a page where it is, so an area is picked by hand, as anyone without GPS would.
   await screen('Area', async () => { await press('.board-head h1 button') }, [['an area', 'dialog[open] li button'], ['back down', 'dialog[open] li button', false]])
   await screen('Nearby', async () => { await press('dialog[open] li button'); await reset() }, list)
-  await screen('Food', async () => { await reset(); await press('.board-head [aria-pressed]:nth-of-type(2)') }, [['the kinds of food', '[aria-label="Kind of food"] button']])
+  await screen('Food', async () => { await reset(); await press('.board-head [aria-pressed]:nth-of-type(2)'); await wait(600); await lift() }, [['the kinds of food', '[aria-label="Kind of food"] button']])
   await screen('Discover', async () => { await reset(); await button('Discover') }, list)
   await screen('Been', async () => { await reset(); await button('Been') }, list)
   await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body li button') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
@@ -199,7 +217,7 @@ async function run(build) {
   await screen('Pick for me', async () => { await reset(); await wait(500); await button('Pick for me') }, [['a card', 'dialog[open] .deck-card']])
   await screen('Send places', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Send places') }, [['a place to tick', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
   await screen('Day out', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Plan a day out') }, [['a place to tick', 'dialog[open] li label']])
-  await screen('Nearby after sheets', async () => { await reset() }, [['a place', '.sheet-body li button']])
+  await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body li button']])
 
   for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
   writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))

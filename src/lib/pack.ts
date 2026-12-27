@@ -31,12 +31,14 @@ export const MOST = 40
 
 const KINDS: Category[] = ['food', 'cafe', 'activity', 'date', 'travel']
 const FIELDS = ['area', 'cuisine', 'type', 'price', 'hours', 'link'] as const
+/** The only links that travel. A list from somebody else must not be able to point anywhere. */
+const TIKTOK = /^https:\/\/([a-z0-9-]+\.)?tiktok\.com\//i
 const cut = (s: unknown, n: number) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, n) : '')
 
 export function sentFrom(p: Place): Sent {
   return {
     name: p.name, category: p.category, lat: p.lat, lng: p.lng, area: p.area || p.city, cuisine: p.cuisine === 'Coffee' ? '' : p.cuisine, type: p.type, price: p.price, hours: p.hours,
-    link: /^https:\/\/[\w.]*tiktok\.com\//.test(p.link) ? p.link.replace(/[?#].*$/, '') : '',
+    link: TIKTOK.test(p.link) ? p.link.replace(/[?#].*$/, '') : '',
   }
 }
 
@@ -62,7 +64,7 @@ export function readLines(text: string): Parcel | null {
       const link = cut(r[9], 300)
       return [{
         name: cut(r[0], 200), category: KINDS[Number(r[1])] ?? 'food', lat: real ? lat : null, lng: real ? lng : null, area: cut(r[4], 120), cuisine: cut(r[5], 60), type: cut(r[6], 60), price: cut(r[7], 60),
-        hours: cut(r[8], 200), link: /^https:\/\/[\w.]*tiktok\.com\//.test(link) ? link : '',
+        hours: cut(r[8], 200), link: TIKTOK.test(link) ? link : '',
       }]
     })
     return places.length ? { from: cut(from, 30), places } : null

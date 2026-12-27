@@ -81,7 +81,7 @@ export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
 export async function fetchTable(points: Point[]): Promise<number[][]> {
   const guess = points.map((a) => points.map((b) => (a === b ? 0 : guessMinutes(distance(a, b)))))
   try {
-    const res = await fetch(`${BASE}/table/v1/driving/${points.map((p, i) => (i ? exact(p) : at(p))).join(';')}?annotations=duration`, { signal: AbortSignal.timeout(12_000) })
+    const res = await fetch(`${BASE}/table/v1/driving/${points.map((p, i) => (i ? exact(p) : at(p))).join(';')}?annotations=duration`, { signal: AbortSignal.timeout(5_000) })
     if (!res.ok) return guess
     const { durations } = (await res.json()) as { durations?: (number | null)[][] }
     return guess.map((row, i) => row.map((g, j) => {
