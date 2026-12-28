@@ -11,3 +11,5 @@ connect/state.json
 connect/google-sign-in.json
 connect/package-lock.json
 *.tsbuildinfo
+test/browser/out/
+test/browser/sheet.cjs

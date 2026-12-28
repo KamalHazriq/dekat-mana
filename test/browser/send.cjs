@@ -1,0 +1,15 @@
+const {phone}=require('./lib1.cjs');(async()=>{const dark=process.argv[2]==='dark',w=+process.argv[3]||0
+const A=await phone({list:'kinds.json',at:'2026-12-29T12:00:00+08:00',dark,w,perms:['clipboard-read','clipboard-write']});const {p,ok,shot,btn}=A;const d=p.getByRole('dialog');const X=n=>`${n}${dark?'-d':''}${w||''}`
+await p.waitForTimeout(1200);await btn('Plan and share').click();await p.waitForTimeout(500);await shot(X('s-menu'))
+await p.getByRole('button',{name:/^Send places/}).click();await p.waitForTimeout(500);await shot(X('s-send'));ok('button waits',await btn('Choose some places').isDisabled())
+await d.getByLabel('Your name').fill('Aina');await d.getByLabel('What kind').selectOption('food');await p.waitForTimeout(200);await btn(/^Choose all/).click();await p.waitForTimeout(300);await shot(X('s-send2'))
+await p.evaluate(()=>{delete Navigator.prototype.share;navigator.share=undefined});await btn(/^Send \d+ places/).click();await p.waitForTimeout(500);const clip=await p.evaluate(()=>navigator.clipboard.readText());const link=clip.match(/#list=\S+/)?.[0];ok('link copied',Boolean(link));console.log('link',link?.length,'letters;',clip.split('\n')[0]);await shot(X('s-sent'))
+// a friend with nothing yet
+const B=await phone({hash:link,at:'2026-12-29T12:00:00+08:00',dark,w,perms:['clipboard-read','clipboard-write']});await B.p.waitForTimeout(1500);await B.shot(X('s-got'));ok('address cleaned',!(await B.p.evaluate(()=>location.href)).includes('list='))
+const bd=B.p.getByRole('dialog');ok('says who',/Aina sent you/.test(await bd.innerText()));await bd.getByText('Warung Contoh').click();await B.btn(/^Save \d+ places/).click();await B.p.waitForTimeout(1500);await B.shot(X('s-own'));const t=await B.p.locator('.sheet-body').first().innerText();ok('own list began, no samples',/Kedai Ramen Contoh/.test(t)&&!/sample|Warung Contoh|KLCC/i.test(t))
+await B.p.reload();await B.p.waitForTimeout(1500);ok('still there',/Kedai Ramen Contoh/.test(await B.p.locator('.sheet-body').first().innerText()))
+// the same link again, pasted
+await B.p.evaluate(t=>navigator.clipboard.writeText(t),clip);await B.btn('Plan and share').click();await B.btn(/Open a link I was sent/).click();await B.p.waitForTimeout(700);await B.shot(X('s-again'));ok('knows what it has',/On your list/.test(await bd.innerText())&&await B.btn('Save it to my list').isVisible());await B.p.keyboard.press('Escape')
+await B.p.evaluate(()=>navigator.clipboard.writeText('hello'));await B.btn('Plan and share').click();await B.btn(/Open a link I was sent/).click();await B.p.waitForTimeout(400);ok('says it is no link',/not a Dekat link/.test(await bd.innerText()))
+const C=await phone({hash:'#list=zAAAA'});await C.p.waitForTimeout(900);ok('broken link said',await C.p.getByText('That link is not complete').isVisible());await C.b.close()
+const e=[...A.errs,...B.errs].filter(x=>!/CORS|wikipedia/.test(x));ok('no errors',!e.length);if(e.length)console.log(e.slice(0,4));await A.b.close();await B.b.close()})().catch(e=>{console.log('STOPPED',String(e).slice(0,500));process.exit(1)})
