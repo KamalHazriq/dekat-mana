@@ -30,8 +30,20 @@ function daysIn(text: string | undefined): number[] {
   return [...out]
 }
 
+/** What was read before. Many places keep the same hours, and the day on Insights asks about all of them again at every step. */
+const read = new Map<string, readonly Span[] | null>()
+
 /** The week as stretches of time, or null when it cannot be read for certain. */
-export function readHours(text: string): Span[] | null {
+export function readHours(text: string): readonly Span[] | null {
+  let week = read.get(text)
+  if (week === undefined) {
+    // Somebody typing makes a new one with each letter.
+    if (read.size > 2000) read.clear()
+    read.set(text, (week = parse(text)))
+  }
+  return week
+}
+function parse(text: string): Span[] | null {
   const t = text.trim().replace(/[–—]/g, '-')
   if (!t || t.length > 300) return null
   const week: Span[][] = [[], [], [], [], [], [], []]
@@ -69,7 +81,7 @@ export interface Door {
   left: number | null
 }
 
-export function doorAt(spans: Span[], now = new Date()): Door {
+export function doorAt(spans: readonly Span[], now = new Date()): Door {
   const at = now.getDay() * DAY + now.getHours() * 60 + now.getMinutes()
   let end = -1
   // Stretches that touch are one: a place open round the clock has seven of them.
