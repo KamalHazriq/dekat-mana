@@ -1,4 +1,4 @@
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Backend } from '../data/backend'
 import { loadDirectory, searchDirectory, searchWithArea } from '../data/directory'
@@ -10,12 +10,12 @@ import { mapsSearchUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
 import { FindRow } from './FindRow'
 import type { Away } from './PlaceCard'
-import { heading } from './ui'
+import { Button, heading } from './ui'
 
 const known = (f: Find, places: Place[]) =>
   places.some((p) => (f.placeId !== '' && p.placeId === f.placeId) || (hasLocation(p) && f.lat !== null && f.lng !== null && distance(p, { lat: f.lat, lng: f.lng }) < 250 && sameName(p.name, f.name)))
 
-/** The second half of a search: places that are not on the list, from the directory on the phone, then from Google through the sheet. */
+/** The second half of a search: places that are not on the list, from the directory on the phone, and further away when asked. */
 export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound, onOpen, onSave }: {
   query: string
   /** Nothing on the list matched, so these are the only answers. */
@@ -32,33 +32,68 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
   const [asking, setAsking] = useState(false)
   /** The words every search has finished for. */
   const [done, setDone] = useState('')
+  /** The words that could still be looked for further away, and the ones where that got no answer. */
+  const [more, setMore] = useState('')
+  const [silent, setSilent] = useState('')
+  /** Search was pressed on the keyboard, perhaps before the phone's own search was done. */
+  const pressed = useRef('')
+  /** What the last search belongs to, so a late answer to older words is dropped. */
+  const turn = useRef(0)
   const words = query.trim()
   const show = (list: Find[]) => {
     setFound(list)
     onFound(list)
   }
   useEffect(() => void loadDirectory().catch(() => {}), [])
+  /** Asks OpenStreetMap, or Google through the sheet. Their rules allow one search for a tap and none while typing, so nothing here runs by itself. */
+  async function further(own = found) {
+    if (!backend.lookup || asking) return
+    const mine = ++turn.current
+    setMore('')
+    setSilent('')
+    setAsking(true)
+    const got = await backend.lookup(words, near).catch(() => null)
+    if (mine !== turn.current) return
+    setAsking(false)
+    if (!got) {
+      setSilent(words)
+      return setMore(words)
+    }
+    const extra = got.filter((c) => c.name).map((c) => fromCandidate(c, words))
+    show([...own, ...extra.filter((m) => !own.some((o) => o.ids[0] === m.ids[0] || sameName(o.name, m.name)))].slice(0, 8))
+  }
+  const ask = useRef(further)
+  ask.current = further
+  const waiting = useRef('')
+  waiting.current = more
   useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' || (e.target as HTMLInputElement).type !== 'search') return
+      pressed.current = words
+      if (waiting.current === words) void ask.current()
+    }
+    window.addEventListener('keydown', press)
+    return () => window.removeEventListener('keydown', press)
+  }, [words])
+  useEffect(() => {
+    turn.current++
+    setAsking(false)
+    setMore('')
     if (words.length < 3) return show([])
     let off = false
     const quick = setTimeout(async () => {
       const own = (await searchWithArea(words, near).catch(() => [])).slice(0, 8).map((c) => fromCandidate(c, words))
       if (off) return
       show(own)
-      // The sheet's own search is slower, so it only runs once the typing stops, and only when it can add something.
-      if (own.length >= 3 || !backend.lookup || !navigator.onLine) return setDone(words)
-      setAsking(true)
-      await new Promise((ok) => setTimeout(ok, 500))
-      if (off) return
-      const more = (await backend.lookup(words, near).catch(() => [])).filter((c) => c.name).map((c) => fromCandidate(c, words))
-      if (off) return
-      show([...own, ...more.filter((m) => !own.some((o) => o.ids[0] === m.ids[0] || sameName(o.name, m.name)))].slice(0, 8))
-      setAsking(false)
       setDone(words)
+      // Looking further is only offered when it can add something.
+      if (own.length >= 3 || !backend.lookup || !navigator.onLine) return
+      setMore(words)
+      if (pressed.current === words) void ask.current(own)
     }, 160)
     return () => {
       off = true
-      setAsking(false)
+      turn.current++
       clearTimeout(quick)
     }
   }, [words, near?.lat.toFixed(2), near?.lng.toFixed(2), backend])
@@ -69,8 +104,10 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
     <section>
       <h2 className={alone ? 'sr-only' : `px-5 pt-4 ${heading}`}>Not on your list</h2>
       <ul className="card mx-2 mt-2 overflow-clip empty:hidden">{fresh.map((f) => <FindRow key={f.ids[0]} find={f} away={awayOf(f)} saved={false} onOpen={() => onOpen(f)} onSave={() => onSave(f)} />)}</ul>
-      {!fresh.length && done === words && <p className={`px-5 pb-1 text-muted ${alone ? 'pt-5' : 'pt-1'}`}>{found.length ? 'The others we know of are on your list already.' : navigator.onLine ? 'No other place by that name. Try fewer words, or an area.' : 'You are offline, so only places on this phone can be found.'}</p>}
+      {!fresh.length && done === words && !asking && silent !== words && <p className={`px-5 pb-1 text-muted ${alone ? 'pt-5' : 'pt-1'}`}>{found.length ? 'The others we know of are on your list already.' : more === words ? 'Not among the places this phone knows.' : navigator.onLine ? 'No other place by that name. Try fewer words, or an area.' : 'You are offline, so only places on this phone can be found.'}</p>}
       {asking && <div className="px-5 py-3" role="status"><span className="sr-only">Searching</span><div className="waiting h-12 rounded-ui" /></div>}
+      {silent === words && <p role="alert" className="px-5 pt-3 text-warn">The search did not answer. Try again in a moment.</p>}
+      {more === words && <div className="px-2 pt-2"><Button className="w-full" onClick={() => void further()}><Search className="size-5" aria-hidden="true" /> Look further</Button></div>}
       {googleKey() && <GoogleSearch query={words} near={near} onPick={(f) => { show([f, ...found.filter((x) => x.ids[0] !== f.ids[0])]); onOpen(f) }} />}
       <a href={mapsSearchUrl(words)} target="_blank" rel="noopener noreferrer" className="card mx-2 mt-2 flex min-h-15 items-center gap-3.5 px-4 py-3 active:opacity-70">
         <ExternalLink className="size-5 shrink-0 text-muted" aria-hidden="true" />

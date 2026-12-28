@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, Star } from 'lucide-react'
+import { ArrowRight, Check, ChevronRight, Star } from 'lucide-react'
 import { memo, useContext, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { guessMinutes, knownDrive } from '../data/routes'
@@ -9,7 +9,7 @@ import { openAt, sayTime } from '../lib/hours'
 import { placeless } from '../lib/ideas'
 import {
   adviceOn, clustersOf, dayCurve, habitsOf, inReach, minutesAt, momentOf, OPENS, sayGaps, sayHabit, sayMix, sideOf, spotsFrom, starGaps, visitMonths,
-  type Advice, type Cluster, type Spot,
+  type Advice, type Cluster, type Habit, type Spot,
 } from '../lib/insights'
 import { INK, sortOf, type Sort } from '../lib/kinds'
 import { astray, describe, type Place } from '../lib/places'
@@ -135,7 +135,7 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
         {soon(now).map((s) => (
           <button
             key={s.day} type="button" aria-pressed={s.day === day} onClick={() => { setDay(s.day); setAt(null) }}
-            className={`min-h-11 min-w-0 flex-1 rounded-[14px] px-1 text-[1rem] font-bold ${s.day === day ? 'bg-white text-board-ink' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
+            className={`min-h-11 min-w-0 flex-auto rounded-[14px] px-1 text-[1rem] font-bold ${s.day === day ? 'bg-white text-board-ink' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
           >{s.label}</button>
         ))}
       </div>
@@ -283,18 +283,7 @@ const Rest = memo(function Rest({ places, spots, hour, onOpen, onKind, onDayOut,
         <section className={TILE}>
           <h2 className={`${heading} text-balance`}>{said ? `You save ${sayHabit(lead)} most, and have ${lead.been ? `been to ${lead.been} of ${lead.saved}` : 'not been to any yet'}` : 'What you save, and where you have been'}</h2>
           <ul className="mt-3 -mx-2">
-            {top.map((h) => (
-              <li key={h.label}>
-                <button type="button" disabled={h.been === h.saved} onClick={() => onKind(h.sort, h.food)} className="grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-1 rounded-thumb px-2 py-1.5 text-left enabled:hover:bg-panel enabled:active:bg-press">
-                  <span className="leading-tight font-bold">{h.label}</span>
-                  <span className="tnum text-[0.9375rem] leading-tight text-muted">{h.been > 0 && <><b className="text-ink">{h.been} been</b> of </>}{h.saved}<span className="sr-only"> saved</span></span>
-                  <span aria-hidden="true" className="col-span-2 flex h-2.5 gap-0.5" style={{ width: `${Math.max(4, (h.saved / top[0].saved) * 100)}%` }}>
-                    {h.been > 0 && <span className="rounded-[3px] bg-key" style={{ flexGrow: h.been }} />}
-                    {h.saved > h.been && <span className="rounded-[3px] bg-key/28" style={{ flexGrow: h.saved - h.been }} />}
-                  </span>
-                </button>
-              </li>
-            ))}
+            {top.map((h) => <Saved key={h.label} habit={h} most={top[0].saved} onKind={onKind} />)}
           </ul>
         </section>
       )}
@@ -346,6 +335,27 @@ const Rest = memo(function Rest({ places, spots, hour, onOpen, onKind, onDayOut,
     </div>
   )
 })
+
+/** One kind: how much of it is saved, and how much of that they have been to. It opens what is left of it. */
+function Saved({ habit: h, most, onKind }: { habit: Habit; most: number; onKind: Props['onKind'] }) {
+  const all = h.been === h.saved
+  const line = 'grid min-h-11 w-full grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-1 rounded-thumb px-2 py-1.5 text-left'
+  const words = (
+    <>
+      <span className="leading-tight font-bold">{h.label}</span>
+      <span className="tnum text-[0.9375rem] leading-tight text-muted">
+        {all ? <b className="text-ink"><Check className="mr-1 inline-block size-3.5 align-[-0.1em]" strokeWidth={3.5} aria-hidden="true" />{h.saved === 1 ? 'Been' : `Been to all ${h.saved}`}</b> : (
+          <>{h.been > 0 && <><b className="text-ink">{h.been} been</b> of </>}{h.saved}<span className="sr-only"> saved</span><ChevronRight className="-mr-1 ml-0.5 inline-block size-4 align-[-0.2em]" aria-hidden="true" /></>
+        )}
+      </span>
+      <span aria-hidden="true" className="col-span-2 flex h-2.5 gap-0.5" style={{ width: `${Math.max(4, (h.saved / most) * 100)}%` }}>
+        {h.been > 0 && <span className="rounded-[3px] bg-key" style={{ flexGrow: h.been }} />}
+        {!all && <span className="rounded-[3px] bg-key/28" style={{ flexGrow: h.saved - h.been }} />}
+      </span>
+    </>
+  )
+  return <li>{all ? <div className={line}>{words}</div> : <button type="button" onClick={() => onKind(h.sort, h.food)} className={`${line} hover:bg-panel active:bg-press`}>{words}</button>}</li>
+}
 
 const Fix = ({ what, onClick, children }: { what: string; onClick: () => void; children: ReactNode }) => (
   <li>

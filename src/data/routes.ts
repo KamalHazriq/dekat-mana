@@ -81,11 +81,13 @@ export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
     )
     if (!res.ok) throw new Error(`routing ${res.status}`)
     const body = (await res.json()) as { durations?: (number | null)[][]; distances?: (number | null)[][] }
+    const [times, roads] = [body.durations?.[0], body.distances?.[0]]
+    if (!times || !roads) throw new Error('routing gave no table')
     ask.forEach((p, i) => {
-      const seconds = body.durations?.[0]?.[i + 1]
-      const metres = body.distances?.[0]?.[i + 1]
+      const [seconds, metres] = [times[i + 1], roads[i + 1]]
       if (typeof seconds === 'number' && typeof metres === 'number' && plausible(from, p, metres)) remember(from, p, { seconds, metres })
-      else roadless.set(exact(p), from)
+      // Only when the service spoke about this very place.
+      else if (seconds !== undefined && metres !== undefined) roadless.set(exact(p), from)
     })
     save('drives', Object.fromEntries([...drives].slice(-KEEP)))
   } finally {
@@ -93,19 +95,21 @@ export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
   }
 }
 
-/** Minutes from every place to every other on a clear road, for working out an order. A road that is not known is guessed from the distance. */
-export async function fetchTable(points: Point[]): Promise<number[][]> {
+/** Minutes from every place to every other on a clear road, for working out an order. A road that is not known is guessed from the distance, and `guessed` says which. */
+export async function fetchTable(points: Point[]): Promise<{ minutes: number[][]; guessed: boolean[][] }> {
   const guess = points.map((a) => points.map((b) => (a === b ? 0 : guessMinutes(distance(a, b)) / 1.5)))
+  const none = { minutes: guess, guessed: guess.map((row) => row.map(() => true)) }
   try {
     const res = await fetch(`${BASE}/table/v1/driving/${points.map((p, i) => (i ? exact(p) : at(p))).join(';')}?annotations=duration`, { signal: AbortSignal.timeout(5_000) })
-    if (!res.ok) return guess
+    if (!res.ok) return none
     const { durations } = (await res.json()) as { durations?: (number | null)[][] }
-    return guess.map((row, i) => row.map((g, j) => {
+    const known = (i: number, j: number) => {
       const s = durations?.[i]?.[j]
-      return i !== j && typeof s === 'number' ? s / 60 : g
-    }))
+      return i !== j && typeof s === 'number' ? s / 60 : undefined
+    }
+    return { minutes: guess.map((row, i) => row.map((g, j) => known(i, j) ?? g)), guessed: guess.map((row, i) => row.map((_, j) => known(i, j) === undefined)) }
   } catch {
-    return guess
+    return none
   }
 }
 

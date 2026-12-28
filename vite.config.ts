@@ -53,7 +53,8 @@ export default defineConfig(({ mode }) => ({
             options: { cacheName: 'map', expiration: { maxEntries: 900, maxAgeSeconds: 60 * 86_400 }, cacheableResponse: { statuses: [200] } },
           },
           {
-            urlPattern: ({ url }) => url.pathname.endsWith('/places/klang-valley.txt'),
+            // The directory for searching by name, and the opening hours.
+            urlPattern: ({ url }) => /\/places\/(?:klang-valley|hours)\.txt$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'directory', cacheableResponse: { statuses: [200] } },
           },
