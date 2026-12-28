@@ -890,7 +890,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   /** The one lively thing each page can do: choose for you, go through the finds, or rate what is unrated. */
   function headButton() {
-    const look = 'on-board flex min-h-12 shrink-0 items-center gap-2 rounded-ui bg-board-lift pr-4 pl-3.5 text-[1.0625rem] font-bold text-white hover:brightness-90 active:scale-[0.97] motion-safe:transition-transform'
+    const look = 'on-board flex min-h-12 max-w-full shrink-0 items-center gap-2 rounded-ui bg-board-lift pr-4 pl-3.5 text-[1.0625rem] font-bold text-white hover:brightness-90 active:scale-[0.97] motion-safe:transition-transform'
     if (searching) return null
     if (tab === 'insights') return near.length > 1 && <button type="button" className={look} onClick={() => { setOuting(null); setForm('dayout') }}><RouteIcon className="size-5.5" aria-hidden="true" /> Plan a day</button>
     if (tab === 'near') return near.length > 2 && <button type="button" className={look} onClick={() => setForm('decide')}><Dices className="size-5.5" aria-hidden="true" /> <span>Pick<span className="max-[359px]:sr-only"> for me</span></span></button>
@@ -900,14 +900,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }
 
   function chips() {
-    const row = <T extends string>(label: string, options: { value: T; label: string }[], value: T, set: (v: T) => void) => (
-      <div role="group" aria-label={label} className="no-bar flex overflow-x-auto px-2 pt-1 pb-2">
+    const row = <T extends string>(label: string, options: { value: T; label: ReactNode }[], value: T, set: (v: T) => void) => (
+      <div role="group" aria-label={label} className="flex flex-wrap px-2 pt-1 pb-2">
         {options.map((o) => {
           const on = value === o.value && !searching
           return (
             <button
               key={o.value} type="button" aria-pressed={on} onClick={() => { set(o.value); setQuery('') }}
-              className={`min-h-11 min-w-11 shrink-0 grow rounded-[14px] px-2.5 text-[1.0625rem] font-bold beside:grow-0 ${on ? 'bg-white text-board-ink' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
+              className={`min-h-11 min-w-11 grow rounded-[14px] px-2.5 text-[1.0625rem] font-bold beside:grow-0 ${on ? 'bg-white text-board-ink' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
             >
               {o.label}
             </button>
@@ -918,7 +918,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (searching) return <div className="h-2" />
     if (tab === 'new') return row('What to show', FILTERS.filter((f): f is { value: Topic; label: string } => f.value !== 'all'), topic, setTopic)
     if (tab === 'been') return row('Order', [{ value: 'latest', label: 'Latest' }, { value: 'best', label: 'Best rated' }], order, setOrder)
-    if (tab === 'insights') return origin ? row('How far', LIMITS.map((n) => ({ value: String(n), label: n === 60 ? '1 h' : `${n} min` })), String(limit), (v) => setLimit(Number(v))) : <div className="h-2" />
+    if (tab === 'insights') return origin ? row('How far', LIMITS.map((n) => ({ value: String(n), label: n === 60 ? '1 h' : <>{n}<span className="max-[359px]:sr-only"> min</span></> })), String(limit), (v) => setLimit(Number(v))) : <div className="h-2" />
     return row('What to show', FILTERS.filter((f) => f.value === 'all' || f.value === filter || snap.places.some(PASS[f.value])), filter, choose)
   }
 

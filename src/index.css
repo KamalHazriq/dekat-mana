@@ -82,7 +82,8 @@
     --c-ring: #ffffff;
     --c-case: #211713;
     --edge: rgb(255 255 255 / 0.9);
-    --lift: 0 1px 2px rgb(20 20 25 / 0.16), 0 6px 18px rgb(20 20 25 / 0.16);
+    /* The shade has the ink of the chosen colour in it, so it never looks grey. */
+    --lift: 0 1px 2px color-mix(in srgb, var(--c-ink) 17%, transparent), 0 6px 18px color-mix(in srgb, var(--c-ink) 17%, transparent);
     /* The cut edge of the glass: light falls on its upper lip, and the lower one is in shade. */
     --rim: inset 0 0 0 1px var(--edge), inset 0 1.5px 1px rgb(255 255 255 / 0.9), inset 0 -1.5px 2px rgb(20 20 25 / 0.07);
     /* The page you are on, in the tab bar. */
@@ -108,8 +109,8 @@
 
   :root, [data-colour='red'] {
     --c-page: #fbf1eb;
-    --c-bg: #ffffff;
-    --c-panel: #ffffff;
+    --c-bg: #fffdfb;
+    --c-panel: #fffdfb;
     --c-tint: #f7ebe4;
     --c-press: #efdfd6;
     --c-ink: #26120d;
@@ -142,8 +143,8 @@
   }
   [data-colour='blue'] {
     --c-page: #ecf5fb;
-    --c-bg: #ffffff;
-    --c-panel: #ffffff;
+    --c-bg: #fbfdff;
+    --c-panel: #fbfdff;
     --c-tint: #e2f0f9;
     --c-press: #d0e5f3;
     --c-ink: #0b2f47;
@@ -176,8 +177,8 @@
   }
   [data-colour='green'] {
     --c-page: #edf4ea;
-    --c-bg: #ffffff;
-    --c-panel: #ffffff;
+    --c-bg: #fcfefb;
+    --c-panel: #fcfefb;
     --c-tint: #e2eede;
     --c-press: #d0e2ca;
     --c-ink: #12291b;
@@ -210,8 +211,8 @@
   }
   [data-colour='pink'] {
     --c-page: #fcf0f4;
-    --c-bg: #ffffff;
-    --c-panel: #ffffff;
+    --c-bg: #fffcfd;
+    --c-panel: #fffcfd;
     --c-tint: #f9e4ec;
     --c-press: #f2d1de;
     --c-ink: #2f1020;
@@ -244,8 +245,8 @@
   }
   [data-colour='black'] {
     --c-page: #f2f0ee;
-    --c-bg: #ffffff;
-    --c-panel: #ffffff;
+    --c-bg: #fefdfc;
+    --c-panel: #fefdfc;
     --c-tint: #eae7e4;
     --c-press: #dcd8d4;
     --c-ink: #1b1817;
@@ -511,6 +512,13 @@
 @container sheet (max-width: 17rem) {
   .board-head {
     position: relative;
+  }
+  /* The words about the count go under it. */
+  .time-board > :first-child {
+    flex-wrap: wrap;
+  }
+  .time-board > :first-child > :last-child {
+    flex-basis: 100%;
   }
 }
 /* On the narrowest phones the choices in the header stand closer, so the last one is not out of sight. */
@@ -906,11 +914,15 @@ dialog[open] {
   .card-facts { -webkit-line-clamp: 1; }
   .card-try { display: none; }
 }
+/* Very large letters. The minutes take three lines, and the board grows with them. */
+@container deck (max-width: 11rem) {
+  .card-board { min-height: 9rem; }
+}
 @container deck (max-height: 15rem) {
   .card-words { display: none; }
 }
 /* On a phone held sideways the card lies down too. */
-@container deck (max-height: 14rem) {
+@container deck (max-height: 14rem) and (min-width: 16rem) {
   .card { flex-direction: row; }
   .card-board { flex: 0 0 40%; min-height: 0; padding: 0.75rem 1rem; }
   .card-board > img:not(.absolute) { display: none; }

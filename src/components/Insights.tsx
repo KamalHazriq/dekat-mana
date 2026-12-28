@@ -8,13 +8,13 @@ import { formatDistance, type Point } from '../lib/geo'
 import { openAt, sayTime } from '../lib/hours'
 import { placeless } from '../lib/ideas'
 import {
-  adviceOn, clustersOf, dayCurve, habitsOf, inReach, minutesTo, momentOf, OPENS, sayGaps, sayHabit, sayMix, sideOf, spotsFrom, starGaps, visitMonths,
+  adviceOn, clustersOf, dayCurve, habitsOf, inReach, minutesAt, momentOf, OPENS, sayGaps, sayHabit, sayMix, sideOf, spotsFrom, starGaps, visitMonths,
   type Advice, type Cluster, type Spot,
 } from '../lib/insights'
 import { INK, sortOf, type Sort } from '../lib/kinds'
 import { astray, describe, type Place } from '../lib/places'
 import { useHot } from '../map/hot'
-import { inTraffic } from '../lib/traffic'
+import { trafficAt } from '../lib/traffic'
 import { dayKey, parseDay, soon } from '../lib/visits'
 import { DayCurve } from './DayCurve'
 import { Mark } from './Mark'
@@ -81,7 +81,8 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
     [places, origin, rough, drives],
   )
   const shown = useMemo(() => (only ? spots.filter((s) => sortOf(s.place) === only) : spots), [spots, only])
-  const minutes = useMemo(() => shown.map((s) => minutesTo(s, when)), [shown, when])
+  const every = useMemo(() => minutesAt(spots, when), [spots, when])
+  const minutes = useMemo(() => (only ? minutesAt(shown, when) : every), [only, shown, every, when])
   const shut = useMemo(() => new Set(shown.flatMap((s, i) => {
     const hours = of(s.place)
     return hours && openAt(hours, new Date(when.getTime() + minutes[i] * 60_000)) === false ? [s.place.ids[0]] : []
@@ -90,9 +91,9 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
   const n = minutes.filter((m) => m <= limit).length
   const each = useMemo(() => {
     const out: Record<Sort, number> = { food: 0, cafe: 0, activity: 0, date: 0 }
-    for (const s of spots) if (minutesTo(s, when) <= limit) out[sortOf(s.place)]++
+    spots.forEach((s, i) => { if (every[i] <= limit) out[sortOf(s.place)]++ })
     return out
-  }, [spots, when, limit])
+  }, [spots, every, limit])
   const nNow = useMemo(() => inReach(shown, limit, now), [shown, limit, now])
   const advice = useMemo(() => adviceOn(curve, isToday ? { at: clock, n: nNow } : null), [curve, isToday, clock, nNow])
 
@@ -200,19 +201,21 @@ const Reach = memo(function Reach({ spots, limit, rough, when, of, beside, label
   const [all, setAll] = useState(false)
   const doors = useMemo(() => ({ of, now: when }), [of, when])
   const rows = useMemo(
-    () => spots.map((s) => ({
-      s, min: minutesTo(s, when),
-      away: {
-        metres: s.metres, rough: rough && s.metres < 500, bearing: s.bearing,
-        ...(s.clear !== null && s.road !== undefined && { drive: { seconds: inTraffic(s.clear, when), clear: s.clear, metres: s.road } }),
-      } satisfies Away,
-    })).sort((a, b) => a.min - b.min || a.s.metres - b.s.metres),
-    [spots, when, rough],
+    () => {
+      const minutes = minutesAt(spots, when)
+      return spots.map((s, i) => ({ s, min: minutes[i] })).sort((a, b) => a.min - b.min || a.s.metres - b.s.metres)
+    },
+    [spots, when],
   )
   const reach = rows.filter((r) => r.min <= limit)
   const beyond = rows.slice(reach.length, reach.length + (reach.length ? 3 : 6))
   const most = all ? Infinity : beside ? MANY : FEW
-  const line = ({ s, away }: (typeof rows)[number]) => <PlaceRow key={s.place.ids[0]} place={s.place} away={away} onOpen={onOpen} />
+  const slow = trafficAt(when)
+  const awayOf = (s: Spot): Away => ({
+    metres: s.metres, rough: rough && s.metres < 500, bearing: s.bearing,
+    ...(s.clear !== null && s.road !== undefined && { drive: { seconds: slow(s.clear), clear: s.clear, metres: s.road } }),
+  })
+  const line = ({ s }: (typeof rows)[number]) => <PlaceRow key={s.place.ids[0]} place={s.place} away={awayOf(s)} onOpen={onOpen} />
   return (
     <Hours.Provider value={doors}>
       {reach.length > 0 && (
@@ -390,7 +393,7 @@ function Around({ cluster: { places, area, walk, minutes }, onOpen, onDayOut }: 
       <div className="flex items-center gap-4">
         <svg viewBox="-50 -50 100 100" className="size-24 shrink-0" aria-hidden="true">
           <circle r="48" className="fill-key/8 stroke-rule" strokeWidth="1" />
-          {flat.map(({ p, x, y }) => <g key={p.ids[0]} transform={`translate(${(x / far) * 38} ${(y / far) * 38})`} className={`fill-current ${INK[sortOf(p)]}`}><Outline sort={sortOf(p)} /></g>)}
+          {flat.map(({ p, x, y }) => <g key={p.ids[0]} transform={`translate(${(x / far) * 36} ${(y / far) * 36})`} className={`fill-current ${INK[sortOf(p)]}`}><Outline sort={sortOf(p)} /></g>)}
         </svg>
         <div className="min-w-0 flex-1">
           <h3 className="text-[1.1875rem] leading-[1.15] font-extrabold text-balance">{area ? `${places.length} in ${area}` : `${places.length} close together`}</h3>

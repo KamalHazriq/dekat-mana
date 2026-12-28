@@ -89,7 +89,7 @@ function Answer({ price, quiet }: { price: Price; quiet: boolean }) {
 
 /** What the large figure on a page counts, and how far that is. On the narrowest phones one stands on the other, to leave room for the rating. */
 export const Beside = ({ price }: { price: Price }) => (
-  <span className="flex gap-x-4.5 gap-y-1.5 text-[1.25rem] leading-none font-bold whitespace-nowrap max-[359px]:flex-col max-[359px]:text-[1.125rem]">
+  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-[1.1875rem] leading-none font-bold whitespace-nowrap max-[359px]:flex-col max-[359px]:text-[1.125rem]">
     <span>{price.unit}</span>
     {price.far && <span>{price.far}</span>}
   </span>

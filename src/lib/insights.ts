@@ -2,7 +2,7 @@ import { foodLabel, foodOf, type Food } from './foods'
 import { bearing, compassWord, distance, walkMinutes, walks, type Point } from './geo'
 import { sortOf, type Sort } from './kinds'
 import { astray, hasLocation, type Place } from './places'
-import { inTraffic } from './traffic'
+import { trafficAt } from './traffic'
 import { parseDay, readDays, shortMonth } from './visits'
 
 /**
@@ -35,7 +35,12 @@ export function spotsFrom(places: Place[], from: Point, rough: boolean, known: (
 }
 
 /** Minutes to get there when leaving at that time, rounded as the list says them. */
-export const minutesTo = (s: Spot, when: Date): number => (s.clear === null ? walkMinutes(s.metres) : Math.max(1, Math.round(inTraffic(s.clear, when) / 60)))
+export const minutesTo = (s: Spot, when: Date): number => minutesAt([s], when)[0]
+/** The same for all of them, in the same order. */
+export function minutesAt(spots: Spot[], when: Date): number[] {
+  const slow = trafficAt(when)
+  return spots.map((s) => (s.clear === null ? walkMinutes(s.metres) : Math.max(1, Math.round(slow(s.clear) / 60))))
+}
 
 // ---------------------------------------------------------------- the day
 
@@ -53,7 +58,7 @@ const LATE = 22.5 * 60
 const EARLY = 9 * 60
 
 export const momentOf = (day: Date, at: number) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, at)
-export const inReach = (spots: Spot[], limit: number, when: Date) => spots.reduce((n, s) => n + (minutesTo(s, when) <= limit ? 1 : 0), 0)
+export const inReach = (spots: Spot[], limit: number, when: Date) => minutesAt(spots, when).reduce((n, m) => n + (m <= limit ? 1 : 0), 0)
 
 export function dayCurve(spots: Spot[], limit: number, day: Date, from = OPENS): Moment[] {
   // Traffic only ever adds to a drive, so what is out of reach on an empty road stays out, and a walk is the same all day.
@@ -123,20 +128,31 @@ const WALKABLE = 600
 /** Farther than this is a day out by itself, not an evening. */
 const FAR = 75
 
+/** Who stands around whom. A long list has a great many pairs and they do not change with the hour, so it is worked out once. */
+const rings = new WeakMap<Spot[], number[][]>()
+function ringsOf(spots: Spot[]): number[][] {
+  let out = rings.get(spots)
+  if (!out) {
+    const sure = spots.map((s) => s.place.confidence !== 'low')
+    // A degree from north to south is about 111 km, so this leaves out most of them before the real distance is worked out.
+    const near = (a: Point, b: Point) => Math.abs(a.lat - b.lat) < 0.006 && Math.abs(a.lng - b.lng) < 0.02 && distance(a, b) <= WALKABLE
+    rings.set(spots, (out = spots.map((c, i) => (sure[i] ? spots.flatMap((x, j) => (sure[j] && near(c.place, x.place) ? [j] : [])) : []))))
+  }
+  return out
+}
+
 /** Where several saved places stand close enough to park once. The most for the least driving comes first, and no place is in two of them. */
 export function clustersOf(spots: Spot[], when: Date, most = 3): Cluster[] {
-  const all = spots.filter((s) => s.place.confidence !== 'low').map((s) => ({ s, min: minutesTo(s, when) })).filter((x) => x.min <= FAR)
-  // A degree from north to south is about 111 km, so this leaves out most of them before the real distance is worked out.
-  const near = (a: Point, b: Point) => Math.abs(a.lat - b.lat) < 0.006 && distance(a, b) <= WALKABLE
-  /** Who stands around whom, worked out once: a long list has a great many pairs. */
-  const around = all.map((c) => all.flatMap((x, i) => (near(c.s.place, x.s.place) ? [i] : [])))
+  const minutes = minutesAt(spots, when)
+  const all = spots.map((s, i) => ({ s, min: minutes[i] }))
+  const around = ringsOf(spots)
   const used = new Set<number>()
   const out: Cluster[] = []
   while (out.length < most) {
     let best: { group: number[]; worth: number } | null = null
     for (const [i, ring] of around.entries()) {
-      if (used.has(i) || ring.length < 3) continue
-      const group = ring.filter((j) => !used.has(j))
+      if (used.has(i) || ring.length < 3 || minutes[i] > FAR) continue
+      const group = ring.filter((j) => !used.has(j) && minutes[j] <= FAR)
       if (group.length < 3) continue
       const worth = group.length / (1 + Math.min(...group.map((j) => all[j].min)) / 30)
       if (!best || worth > best.worth) best = { group, worth }

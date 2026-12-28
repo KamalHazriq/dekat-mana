@@ -27,7 +27,13 @@ export function busyAt(when: Date): number {
 }
 
 /** Seconds a drive usually takes at that time, from what it takes on a clear road. */
-export function inTraffic(clear: number, when = new Date()): number {
-  const door = clear + JUNCTIONS * Math.min(clear, NEAR_HOME)
-  return door + busyAt(when) * Math.min(door, IN_TOWN)
+export const inTraffic = (clear: number, when = new Date()): number => trafficAt(when)(clear)
+
+/** The same for many drives at one time. */
+export function trafficAt(when: Date): (clear: number) => number {
+  const busy = busyAt(when)
+  return (clear) => {
+    const door = clear + JUNCTIONS * Math.min(clear, NEAR_HOME)
+    return door + busy * Math.min(door, IN_TOWN)
+  }
 }

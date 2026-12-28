@@ -49,7 +49,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
           <div className="mt-4 flex items-end justify-between gap-4">
             {price && (
               <p>
-                <span className="tnum flex items-baseline gap-1.5">
+                <span className="tnum flex items-end gap-1.5">
                   {price.figure && <b className="figure text-[4.5rem] leading-[0.76]">{price.figure}</b>}
                   <Beside price={price} />
                 </span>
