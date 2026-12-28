@@ -195,6 +195,8 @@ files. This is what it does not say.
   full run lists every screen and ends with a line like `dist: 25 scroll, 0 stuck, 7 with nothing to scroll`.
 - Changed `test/iphone/scroll.mjs`? Try it first with `NODE_PATH=$(npm root -g) node test/iphone/rehearse.cjs`. It runs the whole check in Chromium in two minutes, and shows
   mistakes in the check itself. It says nothing about Safari.
+- Looking into one fault on the iPhone? A short try takes minutes: **Actions > iPhone > Run workflow**, with `only` set to the screens, such as `Discover,Insights`, and `times` to how often each is opened and closed.
+  Its log has a line that begins with `TIME` for each opening. It is never a pass: it says so in its name and in its last line, and a pull request always runs the whole check. The rehearsal takes the same as `ONLY` and `TIMES`.
 - A run that says "the page did not answer" on screen after screen: look at "the page stood still" near the end of the log first, and at the lines that begin with `INSIDE`. They show what Safari was in the middle of when the page
   had been silent for half a minute. On 28 December 2026 the page stood still for two to ten minutes just after a screen opened (Area, Discover or Insights), in the version that was live as well, and then went on. The app's own code was not
   it: opening Discover is 19 ms of work in Chromium. Appium looking for questions was not it either. The Mac's own tool for pictures of the screen hung too, for two to four minutes, once while the page was fine. That points to the drawing of

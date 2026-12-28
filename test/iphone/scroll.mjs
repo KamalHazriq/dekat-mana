@@ -5,6 +5,9 @@
  *
  *   UDID=<simulator> node test/iphone/scroll.mjs <folder with a build> [another build]
  *
+ * To look into one fault without waiting for all of it: ONLY="Discover,Insights" tries just those screens, of the first build, after the steps they need.
+ * TIMES=10 with it opens and closes each of them ten times, and says how long the page and a picture of the screen took. Neither is the whole check.
+ *
  * Needs Appium with its xcuitest driver on port 4723, for the finger. The pages are
  * served from here with a small script added, which answers questions about where
  * things are: Safari's own debugger crashes on a machine with no graphics card. The
@@ -18,6 +21,37 @@ import { extname, join } from 'node:path'
 
 const { UDID, SHOTS = 'iphone-shots', WDA } = process.env
 const builds = process.argv.slice(2)
+
+// ---------------------------------------------------------------- a short try
+
+const SCREENS = ['A list from a friend', 'Area', 'Nearby', 'Food', 'Discover', 'Insights', 'Been', 'Place page', 'Settings', 'Settings by its title', 'Behind a pulled form', 'Add', 'Pick for me', 'Send places', 'Day out', 'Nearby after sheets']
+/** These follow from what was open before them, so they cannot be opened again by themselves. */
+const ONCE = ['A list from a friend', 'Settings by its title', 'Behind a pulled form']
+/** The screens asked for, or null for all of them, which is the check. */
+const only = process.env.ONLY?.trim() ? process.env.ONLY.split(',').map((x) => x.trim()).filter(Boolean).map((x) => SCREENS.find((s) => s.toLowerCase() === x.toLowerCase()) ?? { unknown: x }) : null
+const times = process.env.TIMES?.trim() ? Number(process.env.TIMES) : 0
+/** The times of a short try in which the page stood still, or did not come back to say so. */
+let stills = 0
+{
+  const refuse = (why) => { console.log(`NOTHING WAS TRIED: ${why}`); process.exit(1) }
+  if (times && !only) refuse('TIMES needs ONLY, with the screens to open again and again')
+  if (process.env.TIMES?.trim() && !(Number.isInteger(times) && times >= 1 && times <= 100)) refuse('TIMES has to be a whole number from 1 to 100')
+  if (only) {
+    const unknown = only.filter((x) => x.unknown).map((x) => x.unknown)
+    if (!only.length || unknown.length) refuse(`ONLY has ${unknown.length ? `no screen called ${unknown.join(', ')}` : 'no name in it'}. There are: ${SCREENS.join(', ')}`)
+    const once = only.filter((x) => ONCE.includes(x))
+    if (times && once.length) refuse(`${once.join(', ')} cannot be opened again and again`)
+    if (process.env.GITHUB_EVENT_NAME === 'pull_request') refuse('a pull request needs the whole check, so ONLY is not for it')
+    builds.splice(1)
+    // However it ends, this is the last thing it says.
+    process.on('exit', (code) => console.log(`SHORT TRY, NOT THE WHOLE CHECK: only ${only.join(', ')}${times ? `, ${times} times each` : ''}. ${code ? 'Something went wrong in it' : 'Nothing was stuck in it'}${times ? `, and the page stood still in ${stills} of its times` : ''}. The other screens were not tried.`))
+  }
+}
+const wants = (name) => !only || only.includes(name)
+/** The pulls are what puts a list behind a form that was just pulled away. */
+const pulls = wants('Settings by its title') || wants('Behind a pulled form')
+/** Opened in a short try too, without a finger on them: an area has to be picked before there is a list. */
+const needed = (name) => name === 'Area' || name === 'Nearby' || (name === 'Settings' && pulls)
 /** Sixteen made-up places around Bandar Sunway, the way one person sends them to another. */
 const SENT = '#list=zlZNNa4NAEIb_iux5C7Nr9iu32t7SlhIDPYiHKZFkSdUSlRJ_fYlummyVwMIed57h_ZiMUfJoKyQ0Ix947Kpd9FRXbb0nFGgMQgqgDJjQEoCSBKstHqO0q37wRHKakVWxRRutsSwqb1ByPQxKDmIySMnfY7AEeOB8CTDw3rCx0Wr87fEMG3mMxSG8d9v36JGUWIwk4GxWUtIdd4W_XTM12mC4CdmetgWWnzW2Pk2D80Ytgmhds7d-PFo6VzSf1fJsyyjtSt_KhXEGmGmmd9a_4KH5ZyXjzhajg4RgiyefpFzPDMj5ntXfV-nsbGJ8KZiYxnhn97pufZCBS7NEULYbLPHaeX42FpQzVqpZEa9db2_CGGYUOOEq6E422NiDR1Jx7E5VB11IUn_Zm6sfUMbVivNprnn-Cw'
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
@@ -206,11 +240,11 @@ let folder = SHOTS
  * be one or two of every screen. It gets half a minute, and nothing here stands still meanwhile.
  */
 const pictures = []
-const shot = (name) => new Promise((ok) => {
+const shot = (name, limit = 30_000) => new Promise((ok) => {
   const from = Date.now()
-  execFile('xcrun', ['simctl', 'io', UDID, 'screenshot', `${folder}/${name}.png`], { timeout: 30_000, killSignal: 'SIGKILL' }, (e) => {
+  execFile('xcrun', ['simctl', 'io', UDID, 'screenshot', `${folder}/${name}.png`], { timeout: limit, killSignal: 'SIGKILL' }, (e) => {
     pictures.push(`${name} at ${Math.round((from - opened) / 1000)} s for ${Math.round((Date.now() - from) / 1000)} s${e ? ', given up' : ''}`)
-    ok()
+    ok(!e)
   })
 })
 
@@ -355,6 +389,11 @@ const reset = () => js(function () { const d = [...document.querySelectorAll('di
 /** Half way up, so the rows are clear of the tabs. */
 const lift = () => js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p) p.scrollTop = 230; return true })
 async function screen(name, open, tries) {
+  if (!wants(name)) {
+    if (needed(name)) await open().then(() => wait(1200)).catch((e) => rows.push({ screen: name, on: 'opening it, on the way', ok: false, note: String(e).slice(0, 200) }))
+    return
+  }
+  if (times) return again(name, open, tries)
   const from = rows.length
   const began = Math.round((Date.now() - opened) / 1000)
   let step = 'opening it'
@@ -370,6 +409,72 @@ async function screen(name, open, tries) {
   }
   if (rows.slice(from).some((r) => r.ok === false)) await shot(name.replace(/\W+/g, '-'))
   for (const r of rows.slice(from)) r.at = began
+}
+/** Opens one screen again and again, drags on it, takes a picture and leaves it. Each time gets a line at once, so a run that is cut off has said what it saw. */
+async function again(name, open, tries) {
+  const secs = (from) => `${((Date.now() - from) / 1000).toFixed(1)} s`
+  /** A page that stands still is waited for, five minutes at most, because how long it takes is the question. */
+  const answers = async (fn) => {
+    for (const from = Date.now(); ; ) {
+      try { return await js(fn) } catch (e) { if (Date.now() - from > 300_000) throw e }
+    }
+  }
+  const list = /^(Nearby|Food)/.test(name)
+  for (let i = 1; i <= times; i++) {
+    const from = rows.length
+    const began = Date.now()
+    let step = 'opening it'
+    let opening = 'never opened', dragging = 'not dragged', picture = 'no picture', still = 'not known'
+    try {
+      const before = await answers(function () { return window.__still.length })
+      const start = Date.now()
+      // These were left for another page of the app, and what opens them expects the list.
+      if (list && i > 1) await button('Nearby')
+      const slow = await open().then(() => '', (e) => String(e.message))
+      await answers(async function () { await new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k))); return true })
+      opening = `open and drawn after ${secs(start)}`
+      if (slow) throw new Error(slow)
+      await wait(1200)
+      const drags = Date.now()
+      try {
+        for (const [on, find, up] of tries) {
+          step = on
+          await drag(name, on, find, up)
+        }
+      } catch (e) {
+        rows.push({ screen: name, on: step, ok: false, note: String(e).slice(0, 200) })
+      }
+      dragging = `dragged for ${secs(drags)}`
+      step = 'after it'
+      // Also when the page went silent: whether the Mac can still draw the screen then is half of the question.
+      const taken = Date.now()
+      const there = await shot(`${name.replace(/\W+/g, '-')}-${i}`, 300_000)
+      picture = `picture ${there ? 'took' : 'failed after'} ${secs(taken)}`
+      await answers(function () { return true })
+      await wait(600)
+      const gaps = await answers(function () { return window.__still })
+      still = gaps.slice(before).filter((g) => g.to).map((g) => `${Math.round((g.to - g.from) / 1000)} s`).join(' and ') || 'never'
+    } catch (e) {
+      rows.push({ screen: name, on: step, ok: false, note: String(e).slice(0, 200) })
+    }
+    if (still !== 'never') stills++
+    const bad = rows.slice(from).filter((r) => r.ok === false).length
+    console.log(`TIME ${i} of ${times}, ${name}, at ${Math.round((began - opened) / 1000)} s: ${opening}, ${dragging}, ${picture}, page stood still ${still}${bad ? `, ${bad} STUCK` : ''}`)
+    for (const r of rows.slice(from)) Object.assign(r, { screen: `${name} ${i}`, at: Math.round((began - opened) / 1000) })
+    try {
+      await answers(function () { return true })
+      await reset()
+      await button('Back to the list')
+      await button(list ? 'Been' : 'Nearby')
+      await wait(700)
+    } catch (e) {
+      rows.push({ screen: `${name} ${i}`, on: 'leaving it', ok: false, note: String(e).slice(0, 200) })
+    }
+  }
+  // As the next screen expects it: on the list, or with the areas still to choose from.
+  await button('Nearby').catch(() => {})
+  await wait(700)
+  if (name === 'Area') await open().then(() => wait(1200)).catch(() => {})
 }
 
 async function run(build) {
@@ -423,15 +528,19 @@ async function run(build) {
   await screen('Area', async () => { await press('.board-head h1 button') }, [['an area', 'dialog[open] li button'], ['back down', 'dialog[open] li button', false]])
   await screen('Nearby', async () => { await press('dialog[open] li button'); await reset() }, list)
   await screen('Food', async () => { await reset(); await press('.board-head [aria-pressed]:nth-of-type(2)'); await wait(600); await lift() }, [['the kinds of food', '[aria-label="Kind of food"] button']])
-  await lift()
-  await slide('Food', 'the kinds, sideways', '[aria-label="Kind of food"]').catch((e) => rows.push({ screen: 'Food', on: 'the kinds, sideways', ok: false, note: String(e).slice(0, 200) }))
-  // This row sits in .sheet-grip, which itself only lets a finger go up and down. It is too wide for the phone only with large text.
-  const filters = '.board-head [role="group"]'
-  await js(function (find) { document.documentElement.style.fontSize = '170%'; document.querySelector(find).scrollLeft = 0; return true }, filters)
-  await wait(800)
-  await slide('Nearby', 'the filters, sideways', filters).catch((e) => rows.push({ screen: 'Nearby', on: 'the filters, sideways', ok: false, note: String(e).slice(0, 200) }))
-  await js(function () { document.documentElement.style.fontSize = ''; return true })
-  await wait(500)
+  if (wants('Food') && !times) {
+    await lift()
+    await slide('Food', 'the kinds, sideways', '[aria-label="Kind of food"]').catch((e) => rows.push({ screen: 'Food', on: 'the kinds, sideways', ok: false, note: String(e).slice(0, 200) }))
+  }
+  if (wants('Nearby') && !times) {
+    // This row sits in .sheet-grip, which itself only lets a finger go up and down. It is too wide for the phone only with large text.
+    const filters = '.board-head [role="group"]'
+    await js(function (find) { document.documentElement.style.fontSize = '170%'; document.querySelector(find).scrollLeft = 0; return true }, filters)
+    await wait(800)
+    await slide('Nearby', 'the filters, sideways', filters).catch((e) => rows.push({ screen: 'Nearby', on: 'the filters, sideways', ok: false, note: String(e).slice(0, 200) }))
+    await js(function () { document.documentElement.style.fontSize = ''; return true })
+    await wait(500)
+  }
   await screen('Discover', async () => { await reset(); await button('Discover') }, list)
   await screen('Insights', async () => { await reset(); await button('Insights') }, [
     ['the red header', '.board-head h1'], ['the number', '[aria-label="When to leave"] .figure'], ['the curve', '[data-slides]'], ['the circle', '[aria-label="Around you"] canvas'],
@@ -442,16 +551,17 @@ async function run(build) {
   await screen('Settings', async () => { await button('Back to the list'); await wait(500); await button('Settings') }, [['the words', 'dialog[open] p'], ['a button', 'dialog[open] .no-bar button'], ['back down', 'dialog[open] p', false]])
   // The same form, by its title. What is dragged inside it was tried just above, and it has to be open still.
   await screen('Settings by its title', async () => { await js(function () { const b = document.querySelector('dialog[open] .sheet-words'); if (b) b.scrollTop = 0; return true }) }, [['inside it, at the top', 'dialog[open] .sheet-words p', false], ['inside it, up', 'dialog[open] .sheet-words p']])
-  for (const [far, closes] of [[60, false], [260, true]]) await pull('Settings by its title', far, closes).catch((e) => rows.push({ screen: 'Settings by its title', on: 'pulled', ok: false, note: String(e).slice(0, 200) }))
+  if (pulls) for (const [far, closes] of [[60, false], [260, true]]) await pull('Settings by its title', far, closes).catch((e) => rows.push({ screen: 'Settings by its title', on: 'pulled', ok: false, note: String(e).slice(0, 200) }))
   // Nothing is reset here: a finger on the list has to work at once.
-  await wait(600)
-  await drag('Behind a pulled form', 'a place', '.sheet-body li button').catch((e) => rows.push({ screen: 'Behind a pulled form', on: 'a place', ok: false, note: String(e).slice(0, 200) }))
+  if (pulls) await wait(600)
+  if (wants('Behind a pulled form')) await drag('Behind a pulled form', 'a place', '.sheet-body li button').catch((e) => rows.push({ screen: 'Behind a pulled form', on: 'a place', ok: false, note: String(e).slice(0, 200) }))
   await screen('Add', async () => { await reset(); await wait(500); await button('Add') }, [['the form', 'dialog[open] label'], ['a field', 'dialog[open] input']])
   await screen('Pick for me', async () => { await reset(); await wait(500); await button('Pick for me') }, [['a card', 'dialog[open] .deck-card']])
   await screen('Send places', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Send places') }, [['a place to tick', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
   await screen('Day out', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Plan a day out') }, [['a place to tick', 'dialog[open] li label']])
   await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body li button']])
 
+  if (only) return report(build)
   // Whether the page's own rules stood in the way of the page.
   const rules = await js(function () { return { set: !!document.querySelector('meta[http-equiv="Content-Security-Policy" i]'), refused: [...new Set(window.__refused)] } })
   rows.push({ screen: 'The page’s own rules', on: rules.set ? 'nothing is refused' : 'it has none', ok: rules.refused.length ? false : null, note: rules.refused.slice(0, 4).join('; ') })
@@ -482,7 +592,7 @@ async function report(build) {
   for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
   writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))
   const stuck = rows.filter((r) => r.ok === false).length
-  console.log(`${build}: ${rows.filter((r) => r.ok).length} scroll, ${stuck} stuck, ${rows.filter((r) => r.ok === null).length} with nothing to scroll`)
+  console.log(`${build}${only ? ', in a short try' : ''}: ${rows.filter((r) => r.ok).length} scroll, ${stuck} stuck, ${rows.filter((r) => r.ok === null).length} with nothing to scroll`)
   return stuck === 0 && rows.some((r) => r.ok)
 }
 
