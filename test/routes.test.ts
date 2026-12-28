@@ -56,6 +56,21 @@ describe('driving times', () => {
     await fetchDrives(home, [cafe])
     expect(calls).toHaveLength(1)
   })
+  it('does not write places off when the answer holds no table', async () => {
+    const { fetchDrives, hasNoRoad, wantsDrive } = await fresh()
+    vi.stubGlobal('fetch', async () => new Response('{"code":"Ok"}'))
+    await expect(fetchDrives(home, [cafe])).rejects.toThrow()
+    expect(hasNoRoad(home, cafe)).toBe(false)
+    expect(wantsDrive(home, cafe)).toBe(true)
+  })
+  it('of a day out say which of them are guesses', async () => {
+    const { fetchTable } = await fresh()
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ durations: [[0, 600], [null, 0]] })))
+    const some = await fetchTable([home, cafe])
+    expect([some.minutes[0][1], some.guessed[0][1], some.guessed[1][0]]).toEqual([10, false, true])
+    vi.stubGlobal('fetch', async () => { throw new Error('no signal') })
+    expect((await fetchTable([home, cafe])).guessed[0][1]).toBe(true)
+  })
   it('guesses more minutes for a longer trip, always', async () => {
     const { guessMinutes } = await fresh()
     const m = [900, 5000, 14_999, 15_001, 80_000].map(guessMinutes)

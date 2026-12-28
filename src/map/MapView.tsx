@@ -27,8 +27,8 @@ export interface MapProps {
   /** What the tag of a place says: its minutes and distance as in the list, or their own stars. The first ones win where there is no room. */
   tags: Tags
   pickedTag: Tag | null
-  /** Told once the map has come to rest: whose tags can be seen, those clear of the panel first. Says whether that led to a question, because one is enough until it moves again. */
-  onSeen: (ids: string[]) => boolean
+  /** Told once the map has come to rest: whose tags can be seen, those clear of the panel first. When that leads to a question, it gives back whether an answer came. */
+  onSeen: (ids: string[]) => Promise<boolean> | null
   /** What it takes to get to any place. The same function always, so the map is not redrawn for it. */
   costOf: (p: Place) => Price | null
   /** Shows all the places at once, not only the nearest few. */
@@ -123,8 +123,8 @@ export default memo(function MapView(props: MapProps) {
   /** Goes up when a style has been drawn and its sources can be filled. */
   const [ready, setReady] = useState(0)
   const framed = useRef('')
-  /** The road service has been asked about what is seen, and the map has not moved since. */
-  const asked = useRef(false)
+  /** How often the road service was asked about what is seen since the map last moved, and whether an answer is still to come. */
+  const asked = useRef({ times: 0, busy: false })
 
   useEffect(() => {
     let m: MapLibre
@@ -257,20 +257,31 @@ export default memo(function MapView(props: MapProps) {
     let soon: ReturnType<typeof setTimeout> | undefined
     m.on('movestart', () => {
       clearTimeout(soon)
-      asked.current = false
+      asked.current = { times: 0, busy: false }
     })
-    m.on('idle', () => {
+    const look = () => {
       clearTimeout(soon)
-      if (asked.current) return
+      const now = asked.current
+      if (now.busy || now.times >= QUESTIONS) return
       soon = setTimeout(() => {
         if (map.current !== m || m.isMoving() || !m.getLayer('tag')) return
         const { clientWidth: w, clientHeight: h } = m.getContainer()
         const c = latest.current.covered()
         const ids = (box: [[number, number], [number, number]]) => m.queryRenderedFeatures(box, { layers: ['tag'] }).map((f) => String(f.properties.id))
         const open = c.left < w - c.right && c.top < h - c.bottom ? ids([[c.left, c.top], [w - c.right, h - c.bottom]]) : []
-        asked.current = latest.current.onSeen([...new Set([...open, ...ids([[0, 0], [w, h]])])])
+        const answer = latest.current.onSeen([...new Set([...open, ...ids([[0, 0], [w, h]])])])
+        if (!answer) return
+        now.times++
+        now.busy = true
+        void answer.then((came) => {
+          now.busy = false
+          // A service that does not answer is left alone until the map moves.
+          if (!came) now.times = QUESTIONS
+          else if (asked.current === now && map.current === m) look()
+        })
       }, REST)
-    })
+    }
+    m.on('idle', look)
     const el = document.createElement('div')
     el.className = 'me'
     el.innerHTML = '<b></b><i></i>'
@@ -299,7 +310,7 @@ export default memo(function MapView(props: MapProps) {
   // About 10 m. Which way a tag hangs does not change with every step.
   const spot = props.me && `${props.me.lat.toFixed(4)},${props.me.lng.toFixed(4)}`
   const tags = props.picked ? NO_TAGS : props.tags
-  useEffect(() => { asked.current = false }, [props.places, spot])
+  useEffect(() => { asked.current = { times: 0, busy: false } }, [props.places, spot])
   useEffect(() => fill('places', features(props.picked ? props.places.filter((p) => p !== props.picked) : props.places, tags, props.me)), [ready, props.places, tags, props.picked, spot])
   useEffect(() => fill('picked', features(props.picked ? [props.picked] : [], props.picked && props.pickedTag ? new Map([[props.picked.ids[0], props.pickedTag]]) : NO_TAGS, null)), [ready, props.picked, props.pickedTag])
   useEffect(() => fill('me', props.me ? { type: 'Point', coordinates: [props.me.lng, props.me.lat] } : NOTHING), [ready, spot])
@@ -402,6 +413,8 @@ const BOLD_FONT = ['Noto Sans Bold']
 const CLOSE = 13
 /** How long the map lies still before the drives to what it shows are asked for. */
 const REST = 700
+/** One question holds 40 places. A wide map with a long list can show more, so what is left may be asked for twice more. */
+const QUESTIONS = 3
 /** The dot that is you, with a little air, in pixels. */
 const ROOM = 20
 /** A map this wide has room to show more than the three nearest. */
