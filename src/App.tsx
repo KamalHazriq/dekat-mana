@@ -59,10 +59,10 @@ import { keepSearch } from './lib/searches'
 import { byMonth, byStars, dayKey, sayDay, soon, taste, trendedIn } from './lib/visits'
 
 const MapView = lazy(() => styled().then(() => import('./map/MapView')))
-/** The map has a stylesheet of its own. Asked for before the app's is in use, Safari uses neither until both are there, so the map waits for it. */
+/** The map has a stylesheet of its own. Asked for before the app's is in use, Safari uses neither until both are there, so the map waits for it: up to a minute, in case it never comes. */
 async function styled() {
   const own = document.querySelector<HTMLLinkElement>('link[rel=stylesheet]')
-  for (let i = 0; own && !own.sheet && i < 100; i++) await new Promise((ok) => setTimeout(ok, 50))
+  for (let i = 0; own && !own.sheet && i < 1200; i++) await new Promise((ok) => setTimeout(ok, 50))
   // Asking for a style puts them all in use.
   void getComputedStyle(document.body).display
 }
