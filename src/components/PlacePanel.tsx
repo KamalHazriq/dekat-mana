@@ -119,7 +119,7 @@ export function PlacePanel({
           <div className="flex items-start gap-3.5 @max-[15rem]:flex-wrap @max-[15rem]:justify-end">
             {pic && !photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
             <div className="min-w-0 flex-1 @max-[15rem]:order-last @max-[15rem]:basis-full">
-              <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance ${place.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h2>
+              <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance @max-[15rem]:text-[1.4375rem] ${place.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{place.name}</h2>
               <p className="mt-1.5 flex items-baseline gap-2 text-muted">
                 <Mark place={place} className="self-center" />
                 <span><Words of={describe(place)} /></span>
