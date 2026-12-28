@@ -1235,3 +1235,78 @@ dialog.settling {
   .deck-card, dialog.settling { transition: none; }
   .deck-card.nudge { animation: none; }
 }
+
+/*
+ * A small phone on its side. The list is hardly wider than a hand, and the screen as low as one is broad, so the button goes
+ * beside the line under the name, and the nearest place is there without a heading over it.
+ */
+@media (min-width: 560px) and (max-width: 650px) and (max-height: 500px) {
+  @container sheet (min-width: 15.01rem) and (max-width: 20.5rem) {
+    .board-head .px-4 {
+      position: relative;
+      padding-top: 0.5rem;
+    }
+    .board-head h1 {
+      flex-basis: 100%;
+    }
+    .board-head .px-4:has(> .bg-board-lift) h1 button {
+      min-height: 4.625rem;
+    }
+    .board-head .px-4:has(> .bg-board-lift) h1 button > :last-child {
+      padding-right: 9rem;
+      -webkit-line-clamp: 3;
+    }
+    .board-head h1 button {
+      display: flex;
+      flex-direction: column;
+    }
+    .board-head .px-4 > .bg-board-lift {
+      position: absolute;
+      right: 0.75rem;
+      bottom: 0;
+      min-height: 2.75rem;
+    }
+    .board-head [role='group'] > button {
+      padding-inline: 0.25rem;
+      font-size: 0.9375rem;
+    }
+    /* Its own words say that it is on foot. The heading is still read out. */
+    section:has(.answer) > h2 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  /* With letters at twice the size there is no room beside that line, and the button goes under it. */
+  @container sheet (max-width: 10.5rem) {
+    .board-head .px-4:has(> .bg-board-lift) h1 button {
+      min-height: 44px;
+    }
+    .board-head .px-4:has(> .bg-board-lift) h1 button > :last-child {
+      padding-right: 0;
+    }
+    .board-head .px-4 > .bg-board-lift {
+      position: static;
+    }
+  }
+  /* Four names need the room of the word Add, as on a narrow phone held upright. */
+  .tabs > button {
+    padding-inline: 0;
+  }
+  .tabs > button > span {
+    display: none;
+  }
+  .tabs > button > svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .lift.arrive {
+    padding-inline: 1rem 0.25rem;
+  }
+  .lift.arrive > button {
+    padding-inline: 0.375rem;
+  }
+}
