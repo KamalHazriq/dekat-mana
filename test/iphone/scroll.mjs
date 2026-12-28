@@ -25,7 +25,27 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
 // It listens for touches from the start: an iPhone only passes them to a page that was already listening when it was last drawn.
-const PROBE = `<script>addEventListener('touchstart',(e)=>{const t=e.touches[0];window.__felt={x:Math.round(t.clientX),y:Math.round(t.clientY),on:e.target.tagName+'.'+String(e.target.className?.baseVal??e.target.className).slice(0,40)}},{capture:true,passive:true});(async()=>{delete Navigator.prototype.serviceWorker;while(!window.__stop){try{const r=await fetch('/ask',{cache:'no-store'});const q=await r.json();if(!q.id)continue;let a;try{a={v:await (0,eval)(q.js)}}catch(e){a={e:String(e)}}await fetch('/told?'+q.id,{method:'POST',body:JSON.stringify(a)})}catch{await new Promise(k=>setTimeout(k,300))}}})()</script>`
+// It is a file of its own, and so is each question, because the page is opened with its own rules for what may run (its Content-Security-Policy), just as it goes out.
+const PROBE = '<script src="/probe.js"></script>'
+const PROBE_FILE = `
+  window.__refused = [];
+  addEventListener('securitypolicyviolation', (e) => window.__refused.push(e.effectiveDirective + ' refused ' + (e.blockedURI || 'something') + ' in ' + (e.sourceFile || 'the page')));
+  addEventListener('touchstart', (e) => { const t = e.touches[0]; window.__felt = { x: Math.round(t.clientX), y: Math.round(t.clientY), on: e.target.tagName + '.' + String(e.target.className?.baseVal ?? e.target.className).slice(0, 40) } }, { capture: true, passive: true });
+  (async () => {
+    delete Navigator.prototype.serviceWorker;
+    while (!window.__stop) {
+      try {
+        const q = await (await fetch('/ask', { cache: 'no-store' })).json();
+        if (!q.id) continue;
+        let a;
+        try {
+          await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/question-' + q.id + '.js'; s.onload = ok; s.onerror = () => no(new Error('the question did not load')); document.head.append(s) });
+          a = { v: await window.__answer };
+        } catch (e) { a = { e: String(e) } }
+        await fetch('/told?' + q.id, { method: 'POST', body: JSON.stringify(a) });
+      } catch { await new Promise((k) => setTimeout(k, 300)) }
+    }
+  })()`
 let root = ''
 let listening = null
 let question = null
@@ -47,6 +67,11 @@ const server = createServer((req, res) => {
     })
     return
   }
+  if (path === '/probe.js' || (question && path === `/question-${question.id}.js`)) {
+    res.setHeader('content-type', 'text/javascript')
+    res.setHeader('cache-control', 'no-store')
+    return res.end(path === '/probe.js' ? PROBE_FILE : `window.__answer = (async () => ${question.js})()`)
+  }
   if (path === '/warm') {
     res.setHeader('content-type', 'text/html')
     return res.end(`<!doctype html><meta name="viewport" content="width=device-width">${PROBE}<body style="margin:0;height:300vh;background:#cde;font:20px sans-serif;-webkit-user-select:none">Getting ready`)
@@ -58,13 +83,13 @@ const server = createServer((req, res) => {
   res.setHeader('content-type', TYPES[extname(file)] ?? 'text/plain')
   res.setHeader('cache-control', 'no-store')
   const body = readFileSync(file)
-  res.end(file.endsWith('index.html') ? body.toString().replace(/<meta[^>]*content-security-policy[^>]*>/i, '').replace('<head>', `<head>${PROBE}`) : body)
+  res.end(file.endsWith('index.html') ? body.toString().replace('<head>', `<head>${PROBE}`) : body)
 }).listen(4180, '127.0.0.1')
 
 function deliver() {
   if (!question || question.sent || !listening) return
   question.sent = true
-  listening.end(JSON.stringify({ id: question.id, js: question.js }))
+  listening.end(JSON.stringify({ id: question.id }))
   listening = null
 }
 const js = (fn, ...args) => new Promise((ok, no) => {
@@ -179,10 +204,12 @@ async function aim(name) {
   shift = 0
   const began = Date.now()
   for (let i = 0; Date.now() - began < 150_000; i++) {
-    const felt = await finger(200, 330, 201, 331)
+    // An older version may have nothing there that feels a finger, so other heights are tried too.
+    const y = [330, 330, 520, 610][i % 4]
+    const felt = await finger(200, y, 201, y + 1)
     if (i < 4 || i % 5 === 0) shot(`${name.replace(/\W+/g, '-')}-${i}`)
     if (felt) {
-      shift = 330 - felt.y
+      shift = y - felt.y
       console.log(`${name}: felt after ${i + 1} tries, ${Math.round((Date.now() - began) / 1000)} s`)
       return felt
     }
@@ -314,6 +341,10 @@ async function run(build) {
   await screen('Send places', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Send places') }, [['a place to tick', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
   await screen('Day out', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Plan a day out') }, [['a place to tick', 'dialog[open] li label']])
   await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body li button']])
+
+  // Whether the page's own rules stood in the way of the page.
+  const rules = await js(function () { return { set: !!document.querySelector('meta[http-equiv="Content-Security-Policy" i]'), refused: [...new Set(window.__refused)] } })
+  rows.push({ screen: 'The page’s own rules', on: rules.set ? 'nothing is refused' : 'it has none', ok: rules.refused.length ? false : null, note: rules.refused.slice(0, 4).join('; ') })
 
   for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
   writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))
