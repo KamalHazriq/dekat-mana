@@ -133,6 +133,16 @@ const place = (find, up) => js(function (find, up) {
   return null
 }, find, up)
 
+/** Scrolls the open box until this is in the middle of the screen. Says whether there is such a thing. */
+const reach = (find) => js(function (find) {
+  const e = [...document.querySelectorAll(find)].find((x) => !x.closest('[inert]') && x.getBoundingClientRect().height)
+  const box = e?.closest('.sheet-scroll') ?? [...(e?.closest('dialog')?.querySelectorAll('*') ?? [])].find((x) => /auto|scroll/.test(getComputedStyle(x).overflowY) && x.tagName !== 'TEXTAREA')
+  if (!box) return false
+  const r = e.getBoundingClientRect()
+  box.scrollTop += r.top + Math.min(r.height, 200) / 2 - innerHeight * 0.55
+  return true
+}, find)
+
 // Where the page starts on the glass: press somewhere harmless and ask the page where that was.
 let shift = 0
 async function finger(x1, y1, x2, y2) {
@@ -185,7 +195,12 @@ async function aim(name) {
 let rows = []
 async function drag(screen, on, find, up = true, again = false) {
   if (up) await js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p && !document.querySelector('dialog[open]')) p.scrollTop = Math.min(p.scrollTop, 230); return true })
-  const from = find ? await place(find, up) : null
+  let from = find ? await place(find, up) : null
+  // What stands further down the page, such as the circle on Insights, is brought to the middle first.
+  if (find && !from && (await reach(find))) {
+    await wait(500)
+    from = await place(find, up)
+  }
   if (find && !from) return rows.push({ screen, on, ok: null, note: 'not on this screen' })
   const before = await look()
   const x = from?.x ?? before.box[0] + 60
