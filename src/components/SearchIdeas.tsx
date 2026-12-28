@@ -1,10 +1,11 @@
 import { History } from 'lucide-react'
 import { ideasAt, pastSearches } from '../lib/searches'
+import { there } from '../lib/visits'
 
 /** Under an empty search box: what was looked for last, and what can be typed at all. */
 export function SearchIdeas({ onPick }: { onPick: (words: string) => void }) {
   const past = pastSearches()
-  const ideas = ideasAt(new Date().getHours()).filter((i) => !past.includes(i))
+  const ideas = ideasAt(there().getHours()).filter((i) => !past.includes(i))
   const look = 'inline-flex min-h-11 items-center gap-2 rounded-ui bg-panel px-3.5 font-bold active:bg-press'
   return (
     // Keeps the keyboard where it is until one is chosen.

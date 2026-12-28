@@ -1,4 +1,5 @@
 import type { Category } from './places'
+import { there } from './visits'
 
 /** How long people stay, in minutes. It can be changed for each stop. */
 export const STAY: Record<Category, number> = { food: 60, cafe: 60, activity: 120, date: 120, travel: 180 }
@@ -50,7 +51,7 @@ export function bestOrder(minutes: Ride, stays: number[], start: Date, isOpen: (
 }
 
 /** The next quarter of an hour, so a plan does not start in the past. */
-export function nextQuarter(now = new Date()): Date {
+export function nextQuarter(now = there()): Date {
   const d = new Date(now)
   d.setMinutes(Math.ceil((d.getMinutes() + 1) / 15) * 15, 0, 0)
   return d

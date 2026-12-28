@@ -4,6 +4,8 @@
  * in the sheet. What people type and what captions say is turned into that.
  */
 
+import { there } from './visits'
+
 const DAY = 1440
 const WEEK = 7 * DAY
 const CODES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
@@ -81,7 +83,7 @@ export interface Door {
   left: number | null
 }
 
-export function doorAt(spans: readonly Span[], now = new Date()): Door {
+export function doorAt(spans: readonly Span[], now = there()): Door {
   const at = now.getDay() * DAY + now.getHours() * 60 + now.getMinutes()
   let end = -1
   // Stretches that touch are one: a place open round the clock has seven of them.
@@ -116,7 +118,7 @@ export interface Sign {
 }
 
 /** What to say about the door. `away` is how many minutes it takes to get there, because that is when it matters. */
-export function signOf(hours: string, away = 0, now = new Date()): Sign | null {
+export function signOf(hours: string, away = 0, now = there()): Sign | null {
   const spans = readHours(hours)
   if (!spans) return null
   const { open, left } = doorAt(spans, now)

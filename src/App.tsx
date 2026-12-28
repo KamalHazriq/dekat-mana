@@ -56,7 +56,7 @@ import { useTheme } from './lib/theme'
 import { busyAt } from './lib/traffic'
 import { endTrip, tripsToAsk } from './lib/trips'
 import { keepSearch } from './lib/searches'
-import { byMonth, byStars, dayKey, sayDay, soon, taste, trendedIn } from './lib/visits'
+import { byMonth, byStars, dayKey, sayDay, soon, taste, there, trendedIn } from './lib/visits'
 
 const MapView = lazy(() => styled().then(() => import('./map/MapView')))
 /** The map has a stylesheet of its own. Asked for before the app's is in use, Safari uses neither until both are there, so the map waits for it: up to a minute, in case it never comes. */
@@ -392,7 +392,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** Up to four that lie close together, for today or, once the evening is well on, for tomorrow. */
   const seeDayOut = useCallback((places: Place[]) => {
     const [today, tomorrow] = soon()
-    setOuting({ day: (new Date().getHours() >= 20 ? tomorrow : today).day, ids: places.slice(0, 4).map((p) => p.ids[0]) })
+    setOuting({ day: (there().getHours() >= 20 ? tomorrow : today).day, ids: places.slice(0, 4).map((p) => p.ids[0]) })
     setForm('dayout')
   }, [])
   const seeRates = useCallback(() => setForm('rate'), [])
@@ -760,7 +760,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onSave={(places, day) => {
             const old = places.map((p) => ({ ids: p.ids, plan: p.planAt }))
             store.changeAll(places.map((p) => ({ type: 'update', ids: p.ids, patch: { plan_at: day } })))
-            setToast({ text: `Planned for ${sayDay(day).replace(/^on /, '')}`, undo: () => store.changeAll(old.map((o) => ({ type: 'update', ids: o.ids, patch: { plan_at: o.plan } }))) })
+            setToast({ text: `Planned for ${sayDay(day, there()).replace(/^on /, '')}`, undo: () => store.changeAll(old.map((o) => ({ type: 'update', ids: o.ids, patch: { plan_at: o.plan } }))) })
             closeForm()
           }}
           onSay={(text) => setToast({ text })}
@@ -779,7 +779,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       {byId(planning) && (
         <PlanSheet
           place={byId(planning)!}
-          onSave={(day) => patch(byId(planning)!, { plan_at: day }, day ? `Planned for ${sayDay(day).replace(/^on /, '')}` : 'Plan removed', { plan_at: byId(planning)!.planAt })}
+          onSave={(day) => patch(byId(planning)!, { plan_at: day }, day ? `Planned for ${sayDay(day, there()).replace(/^on /, '')}` : 'Plan removed', { plan_at: byId(planning)!.planAt })}
           onClose={() => setPlanning(null)}
         />
       )}
@@ -1125,7 +1125,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   /** What is planned, and once the day has passed, how it was. */
   function plans() {
-    const today = dayKey()
+    const today = dayKey(there())
     // Directions were opened a while ago, so they have probably been.
     const trips = tripsToAsk().flatMap((t) => {
       const p = byId(t.id)
@@ -1158,14 +1158,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           </div>
         ))}
         {shown.map((p) => (
-          <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full items-center gap-3 px-4 text-left active:opacity-60">
-            <b className="shrink-0">{sayDay(p.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}</b>
-            <span className="line-clamp-1 min-w-0">{p.name}</span>
+          <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 px-4 py-1 text-left active:opacity-60">
+            <b>{sayDay(p.planAt, there()).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}</b>
+            <span className="line-clamp-1 min-w-0 flex-1 basis-32">{p.name}</span>
           </button>
         ))}
         {outings.map(([day, ids]) => (
           <button key={day} type="button" onClick={() => { setOuting({ day, ids }); setForm('dayout') }} className="min-h-11 px-4 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
-            Put {sayDay(day).replace(/^on /, '')} in order
+            Put {sayDay(day, there()).replace(/^on /, '')} in order
           </button>
         ))}
         {next.length > room + 1 && (

@@ -1,5 +1,14 @@
 import type { Place } from './places'
 
+/**
+ * What a clock in Malaysia shows, for the usual getHours and getDay. Doors open and roads fill by that clock, also when the phone
+ * is in another country. Malaysia has one time zone and no summer time. A visit keeps the day where the phone is.
+ */
+export function there(at = new Date()): Date {
+  const d = new Date(at.getTime() + 8 * 3_600_000)
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds())
+}
+
 /** Days are kept the way the sheet keeps them, 2026-12-26, and mean the day where the phone is. */
 export function dayKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -68,7 +77,7 @@ export function trendedIn(at: number, now = Date.now()): string {
 }
 
 /** The last day of something that ends: "today", "4 January", or the words as they came when they are not a date. */
-export function sayUntil(text: string, now = new Date()): string {
+export function sayUntil(text: string, now = there()): string {
   const d = parseDay(text)
   if (!d) return text
   const n = apart(d, now)
@@ -76,13 +85,13 @@ export function sayUntil(text: string, now = new Date()): string {
 }
 
 /** Whether it ended before today. Words that are not a date have not ended. */
-export const isOver = (text: string, now = new Date()): boolean => {
+export const isOver = (text: string, now = there()): boolean => {
   const d = parseDay(text)
   return d !== null && apart(d, now) < 0
 }
 
 /** Today, tomorrow and the coming weekend, for choosing a day to go. */
-export function soon(now = new Date()): { label: string; day: string }[] {
+export function soon(now = there()): { label: string; day: string }[] {
   const at = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + n)
   const out = [{ label: 'Today', day: dayKey(now) }, { label: 'Tomorrow', day: dayKey(at(1)) }]
   for (let n = 2; n < 9; n++) {

@@ -2,7 +2,7 @@ import { Camera, CalendarDays, Star, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { Patch } from '../data/backend'
 import type { Place } from '../lib/places'
-import { dayKey, daysAgo, sayDay, soon, WORDS, visitAgain } from '../lib/visits'
+import { dayKey, daysAgo, sayDay, soon, there, WORDS, visitAgain } from '../lib/visits'
 import { Button, Field, field, LinkButton, Sheet } from './ui'
 
 /** Five stars, big enough to hit while walking out of the shop. Tapping the same one again takes it off. */
@@ -166,9 +166,9 @@ export function PlanSheet({ place, onSave, onClose }: { place: Place; onSave: (d
   return (
     <Sheet
       title={`Plan ${place.name}`} onClose={onClose}
-      footer={<Button look="main" disabled={!day || day === place.planAt} onClick={() => { onSave(day); onClose() }} className="w-full text-[1.1875rem]">{day ? `Go ${sayDay(day)}` : 'Pick a day'}</Button>}
+      footer={<Button look="main" disabled={!day || day === place.planAt} onClick={() => { onSave(day); onClose() }} className="w-full text-[1.1875rem]">{day ? `Go ${sayDay(day, there())}` : 'Pick a day'}</Button>}
     >
-      <DayPick label="When are you going?" value={day} min={dayKey()} quick={soon()} onChange={setDay} />
+      <DayPick label="When are you going?" value={day} min={dayKey(there())} quick={soon()} onChange={setDay} />
       <div className="mt-4 flex flex-wrap gap-2.5 empty:hidden">
         {day && <LinkButton href={calendar()} look="quiet" className="-ml-4">Add to Google Calendar</LinkButton>}
         {place.planAt && <Button look="quiet" className="-ml-4" onClick={() => { onSave(''); onClose() }}>No plan</Button>}

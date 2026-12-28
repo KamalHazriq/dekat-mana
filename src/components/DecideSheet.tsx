@@ -8,7 +8,7 @@ import { directionsUrl, wazeUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
 import { appeal, because, hourly, liking, shuffled } from '../lib/pick'
 import { startTrip } from '../lib/trips'
-import { dayKey } from '../lib/visits'
+import { dayKey, there } from '../lib/visits'
 import { Deck } from './Deck'
 import { DeckCard } from './DeckCard'
 import type { Away } from './PlaceCard'
@@ -57,7 +57,7 @@ export function DecideSheet({ options: every, rated, kind: asked, onAhead, onOpe
   // The pile is dealt once: driving times that arrive later must not reshuffle it under a finger.
   const clock = useContext(Hours)
   const [pile] = useState(() => {
-    const hour = new Date().getHours()
+    const hour = there().getHours()
     const shut = (o: Option) => (signOf(clock.of(o.place), o.minutes)?.state === 'closed' ? 1 : 0)
     return shuffled(every, (o) => appeal(o.minutes, o.place.googleRating, o.place.googleReviews) * hourly(o.place.category, hour) * liking(o.place, rated))
       // Closed ones come last, and say so.

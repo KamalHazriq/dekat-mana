@@ -10,7 +10,7 @@ import { tripUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
 import { inTraffic } from '../lib/traffic'
-import { dayKey, sayDay, soon } from '../lib/visits'
+import { dayKey, sayDay, soon, there } from '../lib/visits'
 import { Chooser, type Item } from './Chooser'
 import { DayButton } from './VisitSheet'
 import { Button, LinkButton, RoundButton, Sheet } from './ui'
@@ -54,8 +54,8 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   })
   const [ids, setIds] = useState<string[]>(again?.ids ?? start?.ids.slice(0, MOST) ?? [])
   const [planning, setPlanning] = useState(Boolean(start))
-  const [day, setDay] = useState(() => start?.day ?? (new Date().getHours() >= 20 ? soon()[1].day : dayKey()))
-  const [from, setFrom] = useState(() => again?.time ?? (day === dayKey() ? clockOf(nextQuarter()) : '10:00'))
+  const [day, setDay] = useState(() => start?.day ?? (there().getHours() >= 20 ? soon()[1].day : dayKey(there())))
+  const [from, setFrom] = useState(() => again?.time ?? (day === dayKey(there()) ? clockOf(nextQuarter()) : '10:00'))
   const [timed, setTimed] = useState(Boolean(again))
   const [stays, setStays] = useState<Record<string, number>>(again?.stays ?? {})
   /** An order somebody chose by hand stays as it is. */
@@ -96,8 +96,8 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   function pickDay(d: string) {
     setDay(d)
     // A plan for today does not start in the past, and one for another day starts in the morning.
-    if (d === dayKey() && at(d, from) < new Date()) setFrom(clockOf(nextQuarter()))
-    if (d !== dayKey() && !timed) setFrom('10:00')
+    if (d === dayKey(there()) && at(d, from) < there()) setFrom(clockOf(nextQuarter()))
+    if (d !== dayKey(there()) && !timed) setFrom('10:00')
   }
   function earlier(n: number) {
     if (!order) return
@@ -118,7 +118,7 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   }
 
   const inOrder = order?.map((i) => places[i]) ?? []
-  const text = () => [`${sayDay(day).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}`, ...(stops ?? []).map((s) => `${say(s.arrive)}  ${places[s.i].name}`)].join('\n')
+  const text = () => [`${sayDay(day, there()).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}`, ...(stops ?? []).map((s) => `${say(s.arrive)}  ${places[s.i].name}`)].join('\n')
   function keep() {
     save('dayout', { day, time: from, ids: inOrder.map((p) => p.ids[0]), stays } satisfies Kept)
     onSave(inOrder, day)
@@ -135,8 +135,8 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 font-bold" aria-hidden="true">Leave</span>
-        <DayButton label="Which day?" value={day} min={dayKey()} onChange={(d) => d && pickDay(d)} className="relative inline-flex min-h-12 flex-1 basis-32 items-center justify-center gap-2 rounded-ui bg-panel px-3 font-bold hover:bg-press active:bg-press">
-          {sayDay(day).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}
+        <DayButton label="Which day?" value={day} min={dayKey(there())} onChange={(d) => d && pickDay(d)} className="relative inline-flex min-h-12 flex-1 basis-32 items-center justify-center gap-2 rounded-ui bg-panel px-3 font-bold hover:bg-press active:bg-press">
+          {sayDay(day, there()).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}
         </DayButton>
         <label htmlFor={time} className="sr-only">Leave at</label>
         <input id={time} type="time" step={300} value={from} onChange={(e) => { if (e.target.value) { setTimed(true); setFrom(e.target.value) } }} className="tnum min-h-12 min-w-0 flex-1 basis-28 rounded-ui border-2 border-transparent bg-panel px-3 text-center font-bold focus:border-ink focus:outline-none" />

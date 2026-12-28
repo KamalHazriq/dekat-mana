@@ -1,3 +1,5 @@
+import { there } from './visits'
+
 /**
  * What ordinary traffic adds to a drive. The road service only knows the clear road, and in the Klang Valley the road is seldom clear.
  *
@@ -27,7 +29,7 @@ export function busyAt(when: Date): number {
 }
 
 /** Seconds a drive usually takes at that time, from what it takes on a clear road. */
-export const inTraffic = (clear: number, when = new Date()): number => trafficAt(when)(clear)
+export const inTraffic = (clear: number, when = there()): number => trafficAt(when)(clear)
 
 /** The same for many drives at one time. */
 export function trafficAt(when: Date): (clear: number) => number {

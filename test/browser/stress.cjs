@@ -1,5 +1,5 @@
 // stress.cjs [part] [seed] : things that ought never to happen, and do. Broken data, random tapping, the clock, a bad connection, access rules and large text.
-// Parts: broken tap-phone tap-laptop clock roads offline access policy large. The tapping is the same for the same seed, 1 unless another is given.
+// Parts: broken tap-phone tap-laptop clock abroad roads offline access policy large. The tapping is the same for the same seed, 1 unless another is given.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -138,6 +138,21 @@ const parts = {
       }
       await p.context().close()
     }
+  },
+  // The same moment on a phone at home and on one that is set to London: doors, traffic and plans go by the clock in Malaysia.
+  async abroad(ok) {
+    const seen = []
+    for (const timezoneId of ['Asia/Kuala_Lumpur', 'Europe/London']) {
+      const p = await open(PHONE, many(), { when: '2026-12-29T18:30:00+08:00', more: { timezoneId } })
+      const rows = await p.locator('.sheet-body li').allInnerTexts()
+      await go(p, 'Insights')
+      const board = await p.locator('section[aria-label="When to leave"]').innerText()
+      seen.push({ rows: rows.slice(0, 12).join('|').replace(/\s+/g, ' '), board: board.replace(/\s+/g, ' ') })
+      ok(`abroad: no errors with the phone set to ${timezoneId}`, !p.errs.length, p.errs[0])
+      await p.context().close()
+    }
+    ok('abroad: the same minutes and doors in the list', seen[0].rows.length > 100 && seen[0].rows === seen[1].rows, seen.map((s) => s.rows.slice(0, 130)).join(' <> '))
+    ok('abroad: the same advice on Insights', seen[0].board === seen[1].board, seen.map((s) => s.board.slice(0, 90)).join(' <> '))
   },
   async roads(ok) {
     for (const [what, answer] of [['never answers', () => {}], ['answers without a table', (r) => r.fulfill({ json: { code: 'Ok' }, headers: { 'access-control-allow-origin': '*' } })], ['answers with nonsense', (r) => r.fulfill({ body: '<html>busy</html>', headers: { 'access-control-allow-origin': '*' } })], ['is too busy', (r) => r.fulfill({ status: 429, body: '', headers: { 'access-control-allow-origin': '*' } })]]) {

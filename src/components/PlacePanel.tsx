@@ -12,7 +12,7 @@ import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { astray, describe, hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
 import { startTrip } from '../lib/trips'
-import { dayKey, sayDay, sayEarlier } from '../lib/visits'
+import { dayKey, sayDay, sayEarlier, there } from '../lib/visits'
 import { HoursSheet } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
 import { Mark } from './Mark'
@@ -140,7 +140,7 @@ export function PlacePanel({
                   {walks(metres, rough)
                     ? metres >= 30 && `${compassWord(bearing(origin, place)).replace(/^./, (x) => x.toUpperCase())} of you`
                     : drive
-                      ? `${areaName ? `From ${areaName}, in` : 'In'} the usual traffic for ${sayTime(new Date().getHours() * 60)}${drive.seconds - drive.clear > 270 ? `. ${formatDrive({ seconds: drive.clear })} on an empty road` : ''}`
+                      ? `${areaName ? `From ${areaName}, in` : 'In'} the usual traffic for ${sayTime(there().getHours() * 60)}${drive.seconds - drive.clear > 270 ? `. ${formatDrive({ seconds: drive.clear })} on an empty road` : ''}`
                       : metres >= 30 && `${compassWord(bearing(origin, place)).replace(/^./, (x) => x.toUpperCase())} of ${areaName || 'you'}, in a straight line`}
                 </span>
               </p>
@@ -216,7 +216,7 @@ export function PlacePanel({
           <div className="mt-4 flex flex-wrap gap-2.5 [&>button]:flex-1 [&>button]:basis-28 [&>button]:px-2">
             <Button onClick={onVisit}><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I’ve been</Button>
             <Button onClick={onPlan} className={place.planAt ? '!bg-ink !text-bg' : ''}>
-              <CalendarDays className="size-5 shrink-0" aria-hidden="true" /> {place.planAt ? sayDay(place.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Plan a day'}
+              <CalendarDays className="size-5 shrink-0" aria-hidden="true" /> {place.planAt ? sayDay(place.planAt, there()).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Plan a day'}
             </Button>
           </div>
         )}
