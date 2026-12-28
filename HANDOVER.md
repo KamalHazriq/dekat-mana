@@ -166,7 +166,7 @@ files. This is what it does not say.
 - Tags on the map: every place has one, and the nearest win where there is no room (`src/map/tags.ts`). A drive nobody has worked out shows its distance, never minutes.
 - `backdrop-filter` is worked out again for every frame that something moves over it. Only the pane and the tab bar have it, and the
   pane turns to paint once it covers the map (`data-covers`).
-- Rows use `content-visibility: auto`. In a test, `innerText` of a row off the screen is empty, so read `textContent`.
+- Rows do not use `content-visibility`: off the screen it took their names away from VoiceOver, and scrolling was not faster with it.
 - The list listens once for the mouse (`src/map/hot.ts`) and marks rows by attribute. A listener or state for each row made scrolling almost
   three times as much work.
 - Work out nothing heavy for each row on each draw. `saysFood` keeps its answers for this reason.
@@ -195,10 +195,13 @@ files. This is what it does not say.
   full run lists every screen and ends with a line like `dist: 25 scroll, 0 stuck, 7 with nothing to scroll`.
 - Changed `test/iphone/scroll.mjs`? Try it first with `NODE_PATH=$(npm root -g) node test/iphone/rehearse.cjs`. It runs the whole check in Chromium in two minutes, and shows
   mistakes in the check itself. It says nothing about Safari.
+- Looking into one fault on the iPhone? A short try takes minutes: **Actions > iPhone > Run workflow**, with `only` set to the screens, such as `Discover,Insights`, and `times` to how often each is opened and closed.
+  Its log has a line that begins with `TIME` for each opening. It is never a pass: it says so in its name and in its last line, and a pull request always runs the whole check. The rehearsal takes the same as `ONLY` and `TIMES`.
 - A run that says "the page did not answer" on screen after screen: look at "the page stood still" near the end of the log first, and at the lines that begin with `INSIDE`. They show what Safari was in the middle of when the page
   had been silent for half a minute. On 28 December 2026 the page stood still for two to ten minutes just after a screen opened (Area, Discover or Insights), in the version that was live as well, and then went on. The app's own code was not
-  it: opening Discover is 19 ms of work in Chromium. Appium looking for questions was not it either. The Mac's own tool for pictures of the screen hung too, for two to four minutes, once while the page was fine. That points to the drawing of
-  the iPhone's screen on a Mac without a graphics card, but was not proven when this was written. Since then the check takes a picture only when something went wrong, for half a minute at most.
+  it: opening Discover is 19 ms of work in Chromium. The Mac was: three times out of three `mediaanalysisd` stood at the top of its programs with 143 to 176% of a processor, and 286 to 556 programs waited for four processors.
+  That is a new iPhone going through its photo library. Since then the workflow stops it, after the iPhone has started (stopped before, the iPhone never got ready), and the log says how busy the Mac was before the first page and at the end. A few programs waiting is good. With hundreds, a page that did not
+  answer says nothing about the app. The check also takes a picture only when something went wrong.
 - It runs only when `src/`, `index.html`, `test/iphone/` or its own workflow changes. A change to text files alone skips it.
 - Tailwind looks for class names in every text file of the repo, this one too. So a change to words alone can make a new build, and people
   then see the update notice for nothing. Compare the names in `dist/assets` with the live ones before a merge.
@@ -235,8 +238,9 @@ In `test/browser`, all with made-up places. They need Python 3, curl, and Playwr
 
 ```sh
 test/browser/run.sh bash all.sh                              # everything without arguments, about six minutes. "bad" must be 0
-test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full swipe photo offer discover stage
-test/browser/run.sh node stress.cjs tap-phone 7               # broken tap-phone tap-laptop clock roads offline access policy large, and the seed for the tapping
+test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full swipe photo offer letters lands keys discover stage
+test/browser/run.sh node letters2.cjs plans                 # letters at twice the size: inbox ideas plans
+test/browser/run.sh node stress.cjs tap-phone 7               # broken tap-phone tap-laptop clock abroad roads offline access policy large, and the seed for the tapping
 test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
 test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%
 test/browser/run.sh node shapes.cjs small 320 568 light red  # one shape: name, width, height, scheme, colour, glass, size of text
@@ -286,5 +290,4 @@ because the two are never updated together: see `src/data/bridge.ts` for how an 
 Nothing here is promised. The first is worth the most.
 
 1. **Better drive times.** Collect a few real comparisons from the owner and adjust the curve in `src/lib/traffic.ts`.
-2. Shorter closing animations.
-3. Haiku's trending search is built but unproven, because it needs the owner's own key at about 5 US cents a look.
+2. Haiku's trending search is built but unproven, because it needs the owner's own key at about 5 US cents a look.

@@ -12,6 +12,7 @@ import { isKind, KindPill } from './Chooser'
 import { Deck } from './Deck'
 import { DeckCard } from './DeckCard'
 import type { Option } from './DecideSheet'
+import { there } from '../lib/visits'
 import { minutesAway, PlaceRow, type Away } from './PlaceCard'
 import { myName, NameField, useLink } from './SendSheet'
 import { Button, Pill, Sheet } from './ui'
@@ -67,7 +68,7 @@ export function TogetherSheet({ options, round, awayOf, mineOf, onAhead, onOpen,
   useEffect(() => onAhead(cards), [cards])
 
   function deal() {
-    const hour = new Date().getHours()
+    const hour = there().getHours()
     const shut = (o: Option) => (signOf(clock.of(o.place), o.minutes)?.state === 'closed' ? 1 : 0)
     // Once everything has been seen, it starts over.
     const from = left.length >= 3 ? left : inReach

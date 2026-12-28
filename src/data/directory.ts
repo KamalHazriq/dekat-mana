@@ -13,11 +13,16 @@ interface Directory {
   plain: string[]
   rows: string[][]
   towns: string[]
+  /** The lines with a page of their own, by where they are, so that looking around a place does not go through all of them. */
+  squares: Map<number, number[]>
 }
 
 const FILE = './places/klang-valley.txt'
 let loading: Promise<Directory> | null = null
 const n36 = (s: string) => parseInt(s, 36)
+/** The side of a square, in the file's own steps of 0.00001 degrees. It has to be wider than anybody looks. */
+const SIDE = 500
+const square = (lat: number, lng: number) => Math.floor(lat / SIDE) * 100_000 + Math.floor(lng / SIDE)
 /** Base 36 numbers longer than 10 digits do not fit in a plain number. */
 const big36 = (s: string) => [...s].reduce((t, c) => t * 36n + BigInt(parseInt(c, 36)), 0n).toString()
 
@@ -39,12 +44,18 @@ const plainOf = (name: string) => ` ${fold(name).replace(/[^\p{L}\p{N}]+/gu, ' '
 
 function* reading(text: string): Generator<undefined, Directory> {
   const lines = text.split('\n')
-  const d: Directory = { towns: lines[0].split('\x1f'), rows: [], names: [], plain: [] }
+  const d: Directory = { towns: lines[0].split('\x1f'), rows: [], names: [], plain: [], squares: new Map() }
   for (let i = 1; i < lines.length; i++) {
     const row = lines[i].split('\t')
     d.rows.push(row)
     d.names.push(row[0])
     d.plain.push(plainOf(row[0]))
+    if (row[4]) {
+      const k = square(n36(row[1]), n36(row[2]))
+      const there = d.squares.get(k)
+      if (there) there.push(i - 1)
+      else d.squares.set(k, [i - 1])
+    }
     if (i % 200 === 0) yield
   }
   return d
@@ -211,11 +222,14 @@ function pageUnder(d: Directory, p: Point, name: string): string {
   if (!mine.length) return ''
   const whole = squash(name)
   let best = { score: 0, page: '' }
-  for (let i = 0; i < d.rows.length; i++) {
+  const [lat, lng] = [(p.lat - 2.6) * 1e5, (p.lng - 101.2) * 1e5]
+  const around: number[] = []
+  for (const dy of [-SIDE, 0, SIDE]) for (const dx of [-SIDE, 0, SIDE]) around.push(...(d.squares.get(square(lat + dy, lng + dx)) ?? []))
+  // Of two that fit as well, the first in the file is taken.
+  for (const i of around.sort((a, b) => a - b)) {
     const r = d.rows[i]
-    if (!r[4]) continue
     const from = at(r)
-    // About 250 m either way. Cheaper than the true distance, for 78,000 lines.
+    // About 250 m either way. Cheaper than the true distance.
     if (Math.abs(from.lat - p.lat) > 0.0023 || Math.abs(from.lng - p.lng) > 0.0023) continue
     const m = distance(p, from)
     if (m > 250) continue

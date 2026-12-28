@@ -2,7 +2,7 @@ import { Camera, CalendarDays, Star, Trash2 } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type { Patch } from '../data/backend'
 import type { Place } from '../lib/places'
-import { dayKey, daysAgo, sayDay, soon, WORDS, visitAgain } from '../lib/visits'
+import { dayKey, daysAgo, sayDay, soon, there, WORDS, visitAgain } from '../lib/visits'
 import { Button, Field, field, LinkButton, Sheet } from './ui'
 
 /** Five stars, big enough to hit while walking out of the shop. Tapping the same one again takes it off. */
@@ -47,9 +47,9 @@ export function DayPick({ label, value, quick, max, min, unsure, onChange }: {
   onChange: (day: string) => void
 }) {
   const other = value !== '' && !quick.some((q) => q.day === value)
-  const look = (on: boolean) => `relative inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-3 font-bold max-[359px]:gap-1.5 max-[359px]:px-1.5 last:odd:col-span-2 ${on ? 'bg-ink text-bg' : 'bg-panel hover:bg-press active:bg-press'}`
+  const look = (on: boolean) => `relative inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-3 font-bold max-[359px]:gap-1.5 max-[359px]:px-1.5 last:odd:col-span-2 @max-[9.5rem]:last:odd:col-span-1 ${on ? 'bg-ink text-bg' : 'bg-panel hover:bg-press active:bg-press'}`
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-2 gap-2">
+    <div className="@container"><div role="group" aria-label={label} className="grid grid-cols-2 gap-2 @max-[9.5rem]:grid-cols-1">
       {quick.map((q) => (
         <button key={q.day} type="button" aria-pressed={value === q.day} onClick={() => onChange(q.day)} className={look(value === q.day)}>{q.label}</button>
       ))}
@@ -57,7 +57,7 @@ export function DayPick({ label, value, quick, max, min, unsure, onChange }: {
         {other ? sayDay(value).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Another day'}
       </DayButton>
       {unsure && <button type="button" aria-pressed={value === ''} onClick={() => onChange('')} className={look(value === '')}>{unsure}</button>}
-    </div>
+    </div></div>
   )
 }
 
@@ -166,9 +166,9 @@ export function PlanSheet({ place, onSave, onClose }: { place: Place; onSave: (d
   return (
     <Sheet
       title={`Plan ${place.name}`} onClose={onClose}
-      footer={<Button look="main" disabled={!day || day === place.planAt} onClick={() => { onSave(day); onClose() }} className="w-full text-[1.1875rem]">{day ? `Go ${sayDay(day)}` : 'Pick a day'}</Button>}
+      footer={<Button look="main" disabled={!day || day === place.planAt} onClick={() => { onSave(day); onClose() }} className="w-full text-[1.1875rem]">{day ? `Go ${sayDay(day, there())}` : 'Pick a day'}</Button>}
     >
-      <DayPick label="When are you going?" value={day} min={dayKey()} quick={soon()} onChange={setDay} />
+      <DayPick label="When are you going?" value={day} min={dayKey(there())} quick={soon()} onChange={setDay} />
       <div className="mt-4 flex flex-wrap gap-2.5 empty:hidden">
         {day && <LinkButton href={calendar()} look="quiet" className="-ml-4">Add to Google Calendar</LinkButton>}
         {place.planAt && <Button look="quiet" className="-ml-4" onClick={() => { onSave(''); onClose() }}>No plan</Button>}

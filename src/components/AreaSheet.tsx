@@ -43,8 +43,8 @@ export function AreaSheet({
           </li>
         )}
         {shown.map((a) => (
-          <li key={a.name}>
-            <button type="button" className="flex min-h-12 w-full items-center justify-between gap-4 text-left active:bg-press" onClick={() => onPick({ name: a.name, lat: a.lat, lng: a.lng, rough: true })}>
+          <li key={a.name} className="@container">
+            <button type="button" className="flex min-h-12 w-full items-center justify-between gap-4 text-left @max-[15rem]:flex-wrap @max-[15rem]:gap-y-0 @max-[15rem]:py-2 active:bg-press" onClick={() => onPick({ name: a.name, lat: a.lat, lng: a.lng, rough: true })}>
               <span>{a.name}</span>
               <span className="tnum text-muted">{a.count} {a.count === 1 ? 'place' : 'places'}</span>
             </button>

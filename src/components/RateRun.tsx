@@ -57,11 +57,11 @@ export function RateRun({ places, onRate, onClose }: { places: Place[]; onRate: 
             <Head place={place} day={days[id] ?? place.visitedAt} onDay={(day) => { setDays((d) => ({ ...d, [id]: day })); onRate(place, { visited_at: day }) }} />
             <div className="mt-6"><BigStars value={given[id] ?? 0} onChange={rate} /></div>
           </div>
-          <div className="mt-3 flex items-center justify-between pb-2">
-            <Button look="quiet" className={`-ml-4 ${at ? '' : 'invisible'}`} onClick={() => go(-1)}>Back</Button>
+          <div className="@container mt-3"><div className="flex items-center justify-between pb-2 @max-[15rem]:flex-wrap">
+            <Button look="quiet" className={`-ml-4 ${at ? '' : 'invisible @max-[15rem]:hidden'}`} onClick={() => go(-1)}>Back</Button>
             <Button look="quiet" onClick={never}>I have not been here</Button>
             <Button look="quiet" className="-mr-4" onClick={() => go(1)}>Skip</Button>
-          </div>
+          </div></div>
         </div>
       ) : (
         <div className="pb-3">

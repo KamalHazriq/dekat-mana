@@ -36,11 +36,11 @@ export function Run({ title, places, done, middle, ask, onClose }: {
     <Sheet
       title={title} onClose={onClose}
       footer={
-        <div className="flex items-center justify-between">
-          <Button look="quiet" className={`-ml-4 ${at ? '' : 'invisible'}`} onClick={() => setAt((n) => n - 1)}>Back</Button>
+        <div className="@container"><div className="flex items-center justify-between @max-[15rem]:flex-wrap">
+          <Button look="quiet" className={`-ml-4 ${at ? '' : 'invisible @max-[15rem]:hidden'}`} onClick={() => setAt((n) => n - 1)}>Back</Button>
           {middle && <Button look="quiet" onClick={() => { middle.onClick(place); next(place) }}>{middle.label}</Button>}
           <Button look="quiet" className="-mr-4" onClick={() => setAt((n) => n + 1)}>Skip</Button>
-        </div>
+        </div></div>
       }
     >
       <div className="flex items-center gap-3">

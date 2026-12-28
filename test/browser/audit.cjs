@@ -1,5 +1,5 @@
 // audit.cjs [part] : what the audit of December 2026 found on the screen, each checked on its own, and the map when it is zoomed out.
-// Parts: removed typing offline guess sheets first far full swipe photo offer discover stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
+// Parts: removed typing offline guess sheets first far full swipe photo offer letters lands discover stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -445,6 +445,8 @@ const parts = {
     await p.evaluate(() => { window.slow = 1500 })
     await been('Warung Dua')
     await slowly()
+    await p.waitForTimeout(200)
+    ok('no other photo can be chosen while one is saved', await undo.count() === 1 && await add.count() === 0)
     await back()
     await been('Warung Satu', () => d.locator('input[type=file]').setInputFiles(png))
     await p.waitForTimeout(1800)
@@ -470,6 +472,163 @@ const parts = {
     await p.waitForTimeout(500)
     await been('Kedai Empat', () => d.locator('input[type=file]').setInputFiles(png))
     ok('no button when the form took a photo already', await undo.count() === 1 && await add.count() === 0)
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+  },
+  /** No word is broken in two or runs out of its page, however large the letters are. */
+  async letters(ok) {
+    const broken = (p) => p.evaluate(() => {
+      const top = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body, out = new Set()
+      for (const e of top.querySelectorAll('*')) {
+        // Names of other sites can be one word that is wider than the page.
+        if (e.closest('.sr-only,svg,[inert],.maplibregl-map,ul a[target]') || !e.checkVisibility()) continue
+        for (const t of e.childNodes) for (const m of t.nodeType === 3 ? t.data.matchAll(/\p{L}{3,}/gu) : []) {
+          const g = document.createRange()
+          g.setStart(t, m.index)
+          g.setEnd(t, m.index + m[0].length)
+          const at = [...g.getClientRects()].filter((r) => r.width)
+          if (new Set(at.map((r) => Math.round(r.top))).size > 1) out.add(m[0])
+          const page = e.closest('dialog,.stage,.sheet-scroll')?.getBoundingClientRect()
+          if (page && !e.closest('.no-bar:not(.sheet-grip)') && at.some((r) => r.right > page.right + 1)) out.add(`${m[0]} (cut)`)
+        }
+      }
+      return [...out].join(', ')
+    })
+    const sizes = [[320, 568, 100], [320, 568, 130], [320, 568, 200], [390, 844, 115], [390, 844, 130], [390, 844, 150], [390, 844, 200], [844, 390, 200]]
+    await Promise.all([0, 1].map(async () => {
+      for (let one = sizes.shift(); one; one = sizes.shift()) {
+        const [width, height, much] = one, p = await open({ ...PHONE, viewport: { width, height } }, 'few'), found = []
+        await p.addStyleTag({ content: `html{font-size:${much}%!important}` })
+        const look = async (name) => { await p.waitForTimeout(600); const w = await broken(p); if (w) found.push(`${name}: ${w}`) }
+        for (const tab of ['Been', 'Discover', 'Insights', 'Nearby']) { await p.getByRole('button', { name: tab, exact: true }).click(); await look(tab) }
+        await p.getByRole('button', { name: 'Settings', exact: true }).click()
+        await look('Settings')
+        await p.keyboard.press('Escape')
+        await p.waitForTimeout(500)
+        await p.locator('.sheet-body li button', { hasText: 'Kedai Tiga' }).first().click()
+        await look('a place')
+        await p.getByRole('button', { name: /^Edit/ }).first().click()
+        await look('its form')
+        await p.keyboard.press('Escape')
+        await p.waitForTimeout(500)
+        await p.getByRole('button', { name: 'Back to the list' }).click()
+        await p.getByRole('button', { name: 'Discover', exact: true }).click()
+        await p.waitForTimeout(900)
+        await p.locator('.sheet-body li button').first().click()
+        await look('a place that is not on the list yet')
+        ok(`${width} x ${height} at ${much}%`, !found.length, found.join('; '))
+        await p.context().close()
+      }
+    }))
+  },
+  /** The photo offered after a visit lands on the place that was visited, whatever happens while it is chosen. */
+  async lands(ok) {
+    const png = { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }
+    let p
+    const own = () => p.evaluate(async () => {
+      const db = await new Promise((k) => { const r = indexedDB.open('dekat'); r.onsuccess = () => k(r.result) })
+      const all = await new Promise((k) => { const r = db.transaction('pictures').objectStore('pictures').getAll(); r.onsuccess = () => k(r.result) })
+      db.close()
+      return all.filter((x) => x.own).map((x) => x.id).join()
+    })
+    const visit = async (name, button) => {
+      const back = p.getByRole('button', { name: 'Back to the list' })
+      if (await back.count()) await back.click()
+      await p.waitForTimeout(500)
+      await p.locator('.sheet-body li button', { hasText: name }).first().click()
+      await p.waitForTimeout(500)
+      await p.getByRole('button', { name: button }).first().click()
+      await p.waitForTimeout(500)
+      await p.locator('dialog[open]').getByRole('button', { name: 'Save', exact: true }).click()
+      await p.waitForTimeout(500)
+    }
+    const choose = async () => (await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Add photo', exact: true }).click()]))[0]
+    // Chromium makes the picture in a quiet moment, which can take it a second to find.
+    const put = async (chooser) => {
+      const had = await own()
+      await chooser.setFiles(png)
+      for (let i = 0; i < 50 && await own() === had; i++) await p.waitForTimeout(100)
+      await p.waitForTimeout(300)
+    }
+
+    p = await open(PHONE, 'few')
+    await visit('Kedai Tiga', 'I’ve been')
+    const slow = await choose()
+    await visit('Kedai Empat', 'I’ve been')
+    await put(slow)
+    ok('on the first place, when a second visit is written down meanwhile', await own() === 'fo-00000004', await own())
+    await p.context().setOffline(true)
+    await p.getByRole('button', { name: 'Back to the list' }).click()
+    await p.getByRole('button', { name: 'Been', exact: true }).click()
+    await visit('Kedai Empat', /^You went/)
+    await put(await choose())
+    ok('with no signal, and for a visit that is changed later', (await own()).split(',').includes('fo-00000005'), await own())
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+
+    p = await open(PHONE, 'few')
+    await p.getByRole('button', { name: 'Discover', exact: true }).click()
+    await p.waitForTimeout(1500)
+    const name = await p.locator('.sheet-body li .font-bold.line-clamp-2').first().innerText()
+    await visit(name, /been/i)
+    await put(await choose())
+    const row = await p.evaluate(() => JSON.parse(localStorage.getItem('dekat.list')).queue.find((o) => o.type === 'add')?.row.id)
+    ok('on a place from Discover, under the name it has on the list', row && await own() === row && await p.locator('article img[src^="blob:"]').count() === 1, `${row} ${await own()}`)
+    ok('no errors there', !p.errs.length, p.errs[0])
+    await p.context().close()
+  },
+  /** With keys alone: the line you are on can be seen, focus is never lost, and a message waits for you. */
+  async keys(ok) {
+    const on = (p) => p.evaluate(() => {
+      const e = document.activeElement, r = e.getBoundingClientRect()
+      const at = document.elementFromPoint(r.x + r.width / 2, r.bottom - 3), top = document.elementFromPoint(r.x + r.width / 2, r.top + 3)
+      return { body: e === document.body, line: !!e.closest('.sheet-body li')?.querySelector('[data-place]'), seen: e.contains(at) && e.contains(top), map: !!e.closest('.maplibregl-map'), name: (e.getAttribute('aria-label') || e.textContent).slice(0, 40) }
+    })
+    for (const [what, size] of [['laptop', LAPTOP], ['phone', PHONE]]) {
+      const p = await open(size, 'many')
+      await p.locator('.sheet-body li [data-place]').first().focus()
+      const hidden = []
+      let lines = 0
+      for (let i = 0; i < 24; i++) {
+        await p.keyboard.press('Tab')
+        await p.waitForTimeout(60)
+        const f = await on(p)
+        if (f.line) { lines++; if (!f.seen) hidden.push(f.name) }
+      }
+      ok(`${what}: every line reached by key is in view`, lines > 15 && !hidden.length, `${lines} lines, ${hidden.length} hidden ${hidden.slice(0, 2).join('; ')}`)
+      await p.context().close()
+    }
+
+    const p = await open(LAPTOP, 'few')
+    await p.locator('.sheet-body li button').first().focus()
+    await p.keyboard.press('Enter')
+    await p.waitForTimeout(500)
+    await p.getByRole('button', { name: 'I’ve been' }).first().focus()
+    await p.keyboard.press('Enter')
+    await p.waitForTimeout(500)
+    await p.locator('dialog[open]').getByRole('button', { name: 'Save', exact: true }).focus()
+    await p.keyboard.press('Enter')
+    await p.waitForTimeout(700)
+    const after = await on(p)
+    ok('after Save in a form, focus is on the page it came from', !after.body, after.name)
+    const undo = p.getByRole('button', { name: 'Undo' })
+    await undo.focus()
+    await p.keyboard.press('Shift')
+    await p.waitForTimeout(8500)
+    ok('the message stays while Undo has focus', await undo.count() === 1)
+    await p.evaluate(() => document.activeElement.blur())
+    await p.waitForTimeout(1500)
+    ok('and goes once focus has left it', await undo.count() === 0)
+    await p.getByRole('button', { name: 'Back to the list' }).click()
+    await p.getByRole('button', { name: 'Insights', exact: true }).click()
+    await p.waitForTimeout(1500)
+    const lost = []
+    for (let i = 0; i < 45; i++) {
+      await p.keyboard.press('Tab')
+      const f = await on(p)
+      if (f.map) lost.push(f.name)
+    }
+    ok('on Insights, keys do not go to the map behind it', !lost.length, lost.slice(0, 3).join('; '))
     ok('no errors', !p.errs.length, p.errs[0])
     await p.context().close()
   },

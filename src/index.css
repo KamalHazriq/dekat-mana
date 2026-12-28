@@ -338,6 +338,14 @@
   .on-board :focus-visible {
     outline-color: #fff;
   }
+  /* A message is dark on a light page and light on a dark one, and the blue does not show on the light one. */
+  .bg-ink :focus-visible {
+    outline-color: currentColor;
+  }
+  /* A line of a list fills its card, which cuts off what is drawn around it. So its ring lies inside. */
+  li > :is(button, a):focus-visible {
+    outline-offset: -4px;
+  }
   ::selection {
     background: var(--c-go);
     color: var(--c-go-ink);
@@ -453,6 +461,10 @@
 .over-tabs > .sheet-body {
   padding-bottom: calc(var(--tabs) + 0.5rem);
 }
+/* Whoever goes through the list by key must see the line they are on, and not have it under the header or the tab bar. */
+.over-tabs > .sheet-body :is(button, a):not(.board-head *) {
+  scroll-margin-block: 10rem calc(var(--tabs) + 1rem);
+}
 .board-head,
 .time-board {
   @apply rings;
@@ -496,6 +508,19 @@
     display: none;
   }
 }
+/* With very large letters there is no room for a name beside the minutes. It stands under them. */
+@container (max-width: 15rem) {
+  .answer {
+    flex-wrap: wrap;
+  }
+  .answer .answer-price {
+    width: auto;
+  }
+  .answer .answer-name {
+    order: 9;
+    flex: 1 1 100%;
+  }
+}
 .tab-on {
   background: var(--on);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-key) 12%, transparent);
@@ -520,6 +545,10 @@
 }
 /* With very large text the header would fill the panel, so it scrolls away with the list. */
 @container sheet (max-width: 18.5rem) {
+  /* The header scrolls away here, so nothing has to stay clear of it. */
+  .over-tabs > .sheet-body :is(button, a):not(.board-head *) {
+    scroll-margin-top: 1rem;
+  }
   .board-head {
     position: relative;
   }
@@ -539,23 +568,75 @@
     padding-inline: 0.3125rem;
   }
 }
-/* And it says the same in less room, so that some of the list is there before anything is moved. */
+/*
+ * And it says the same in less room, so that some of the list is there before anything is moved. The gaps stop growing with the
+ * letters. No letter is ever smaller than at the normal size. A long name takes a second or third line.
+ */
 @container sheet (max-width: 15rem) {
+  .board-head .px-4 {
+    position: relative;
+    padding-inline: 14px;
+  }
   .board-head h1 {
-    font-size: 1.125rem;
+    flex-basis: 100%;
+    font-size: max(23px, 0.875rem);
+  }
+  .board-head h1 button {
+    display: flex;
+    flex-direction: column;
+    min-height: 44px;
+    padding-block: 0;
+  }
+  .board-head h1 svg {
+    width: 24px;
+    height: 24px;
+  }
+  /* The name has the whole width, and the button stands beside the line under it. */
+  .board-head .px-4:has(> .bg-board-lift) h1 button {
+    min-height: calc(max(23px, 0.875rem) * 1.1 + 48px);
+  }
+  .board-head .px-4:has(> .bg-board-lift) h1 button > :last-child {
+    padding-right: calc(4.6rem + 44px);
+  }
+  .board-head .px-4 > .bg-board-lift {
+    position: absolute;
+    right: 14px;
+    bottom: 0;
+  }
+  .board-head h1 button > :first-child {
+    -webkit-line-clamp: 3;
   }
   .board-head h1 button > :last-child {
-    font-size: 0.8125rem;
-    -webkit-line-clamp: 1;
+    font-size: max(16px, 0.75rem);
+    line-height: 1.15;
+    -webkit-line-clamp: 2;
   }
   .board-head .bg-board-lift {
-    min-height: max(44px, 1.75rem);
-    font-size: 0.875rem;
+    min-height: 48px;
+    padding-inline: 10px;
+    gap: 6px;
+    font-size: max(17px, 0.8125rem);
+  }
+  .board-head .bg-board-lift > svg {
+    width: 26px;
+    height: 26px;
+  }
+  .board-head [role='group'] {
+    padding: 4px 6px 6px;
   }
   .board-head [role='group'] > button {
     min-width: 44px;
-    min-height: max(44px, 1.625rem);
-    font-size: 0.8125rem;
+    min-height: 44px;
+    padding-inline: 5px;
+    font-size: max(17px, 0.8125rem);
+    line-height: 1.2;
+  }
+  .band {
+    padding: 8px 18px 0;
+    font-size: max(20px, 1rem);
+  }
+  .band + ul {
+    margin-top: 8px;
   }
   /* "min" is still read out, and the count under it says it too. */
   .board-head [role='group'] > button > span {
@@ -564,6 +645,23 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+/* The smallest phone, with letters at twice the size. */
+@container sheet (max-width: 10.5rem) {
+  .board-head h1 {
+    font-size: max(23px, 0.8125rem);
+  }
+  .board-head .px-4:has(> .bg-board-lift) h1 button > :last-child {
+    padding-right: calc(2.75rem + 44px);
+  }
+}
+/* Without the grip above it, the name needs a little air. */
+@media (min-width: 560px) and (max-height: 500px) {
+  @container sheet (max-width: 15rem) {
+    .board-head .px-4 {
+      padding-top: 8px;
+    }
   }
 }
 .sheet-gap {
@@ -691,6 +789,7 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 }
 .stage-top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 .stage .tiles {
@@ -712,6 +811,21 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 /* The count fills the board it stands on, or there would be a hole between it and the sentence under it. */
 .stage .time-board .figure {
   font-size: clamp(8rem, 24cqw, 15rem);
+}
+/* On a small phone on its side, or with large letters there, the count takes the whole line, and what it counts stands under it. */
+@container stage (max-width: 16rem) {
+  .stage .time-board {
+    padding-inline: 0.75rem;
+  }
+  .stage .time-board .figure {
+    font-size: 40cqw;
+  }
+  .stage .time-board .figure + p {
+    flex-basis: 100%;
+  }
+  .stage .time-board > :first-child {
+    flex-wrap: wrap;
+  }
 }
 @container stage (min-width: 42rem) {
   /* Two columns that each fill from the top, because no two of these cards are the same height. */
@@ -773,6 +887,9 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 }
 /* On its side the red header would leave one line of the list, so it scrolls away with it. */
 @media (min-width: 560px) and (max-height: 500px) {
+  .over-tabs > .sheet-body :is(button, a):not(.board-head *) {
+    scroll-margin-top: 1rem;
+  }
   .board-head {
     position: relative;
   }
@@ -1124,4 +1241,79 @@ dialog.settling {
   .comes-late { animation-duration: 1ms; }
   .deck-card, dialog.settling { transition: none; }
   .deck-card.nudge { animation: none; }
+}
+
+/*
+ * A small phone on its side. The list is hardly wider than a hand, and the screen as low as one is broad, so the button goes
+ * beside the line under the name, and the nearest place is there without a heading over it.
+ */
+@media (min-width: 560px) and (max-width: 650px) and (max-height: 500px) {
+  @container sheet (min-width: 15.01rem) and (max-width: 20.5rem) {
+    .board-head .px-4 {
+      position: relative;
+      padding-top: 0.5rem;
+    }
+    .board-head h1 {
+      flex-basis: 100%;
+    }
+    .board-head .px-4:has(> .bg-board-lift) h1 button {
+      min-height: 4.625rem;
+    }
+    .board-head .px-4:has(> .bg-board-lift) h1 button > :last-child {
+      padding-right: 9rem;
+      -webkit-line-clamp: 3;
+    }
+    .board-head h1 button {
+      display: flex;
+      flex-direction: column;
+    }
+    .board-head .px-4 > .bg-board-lift {
+      position: absolute;
+      right: 0.75rem;
+      bottom: 0;
+      min-height: 2.75rem;
+    }
+    .board-head [role='group'] > button {
+      padding-inline: 0.25rem;
+      font-size: 0.9375rem;
+    }
+    /* Its own words say that it is on foot. The heading is still read out. */
+    section:has(.answer) > h2 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+  /* With letters at twice the size there is no room beside that line, and the button goes under it. */
+  @container sheet (max-width: 10.5rem) {
+    .board-head .px-4:has(> .bg-board-lift) h1 button {
+      min-height: 44px;
+    }
+    .board-head .px-4:has(> .bg-board-lift) h1 button > :last-child {
+      padding-right: 0;
+    }
+    .board-head .px-4 > .bg-board-lift {
+      position: static;
+    }
+  }
+  /* Four names need the room of the word Add, as on a narrow phone held upright. */
+  .tabs > button {
+    padding-inline: 0;
+  }
+  .tabs > button > span {
+    display: none;
+  }
+  .tabs > button > svg {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .lift.arrive {
+    padding-inline: 1rem 0.25rem;
+  }
+  .lift.arrive > button {
+    padding-inline: 0.375rem;
+  }
 }

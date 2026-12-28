@@ -15,7 +15,7 @@ import { INK, sortOf, type Sort } from '../lib/kinds'
 import { astray, describe, type Place } from '../lib/places'
 import { useHot } from '../map/hot'
 import { trafficAt } from '../lib/traffic'
-import { dayKey, parseDay, soon } from '../lib/visits'
+import { dayKey, parseDay, plus, soon } from '../lib/visits'
 import { DayCurve } from './DayCurve'
 import { Mark } from './Mark'
 import { PlaceRow, type Away } from './PlaceCard'
@@ -85,7 +85,7 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
   const minutes = useMemo(() => (only ? minutesAt(shown, when) : every), [only, shown, every, when])
   const shut = useMemo(() => new Set(shown.flatMap((s, i) => {
     const hours = of(s.place)
-    return hours && openAt(hours, new Date(when.getTime() + minutes[i] * 60_000)) === false ? [s.place.ids[0]] : []
+    return hours && openAt(hours, plus(when, minutes[i])) === false ? [s.place.ids[0]] : []
   })), [shown, minutes, when, of])
   const curve = useMemo(() => dayCurve(shown, limit, date, from), [shown, limit, date, from])
   const n = minutes.filter((m) => m <= limit).length
@@ -131,7 +131,7 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
       <div className="mt-2">
         <DayCurve curve={curve} at={minute} n={n} high={beside ? 184 : 104} now={isToday ? clock : null} onAt={(t) => setAt(isToday && t <= clock ? null : t)} />
       </div>
-      <div role="group" aria-label="Which day" className="mt-2 -mx-1 flex">
+      <div role="group" aria-label="Which day" className="mt-2 -mx-1 flex flex-wrap">
         {soon(now).map((s) => (
           <button
             key={s.day} type="button" aria-pressed={s.day === day} onClick={() => { setDay(s.day); setAt(null) }}
@@ -349,9 +349,9 @@ function Saved({ habit: h, most, onKind }: { habit: Habit; most: number; onKind:
 }
 
 const Fix = ({ what, onClick, children }: { what: string; onClick: () => void; children: ReactNode }) => (
-  <li>
+  <li className="@container">
     <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-3 rounded-thumb px-2 py-1.5 text-left hover:bg-panel active:bg-press">
-      <span className="min-w-0 flex-1 leading-tight"><b className="line-clamp-1">{what}</b><span className="mt-0.5 line-clamp-2 text-[0.9375rem] text-muted">{children}</span></span>
+      <span className="min-w-0 flex-1 leading-tight"><b className="line-clamp-1 @max-[15rem]:line-clamp-none">{what}</b><span className="mt-0.5 line-clamp-2 @max-[15rem]:line-clamp-none text-[0.9375rem] text-muted">{children}</span></span>
       <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
     </button>
   </li>

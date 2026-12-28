@@ -54,11 +54,11 @@ function Where({ place, backend, here, near, onChoose }: { place: Place; backend
           {found && found.length > 0 && (
             <ul className="mt-5 divide-y divide-rule overflow-hidden rounded-ui border-2 border-rule" aria-label={`Places for ${place.name}`}>
               {found.map((c, i) => (
-                <li key={i}>
-                  <button type="button" onClick={() => onChoose(c)} className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left hover:bg-panel active:bg-press">
-                    <span className="min-w-0 flex-1 leading-tight">
-                      <span className="line-clamp-2 font-bold">{c.name}</span>
-                      <span className="line-clamp-1 text-[0.9375rem] text-muted">{c.address}</span>
+                <li key={i} className="@container">
+                  <button type="button" onClick={() => onChoose(c)} className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left @max-[15rem]:flex-wrap @max-[15rem]:gap-y-0 hover:bg-panel active:bg-press">
+                    <span className="min-w-0 flex-1 leading-tight @max-[15rem]:basis-full">
+                      <span className="line-clamp-2 @max-[15rem]:line-clamp-3 font-bold">{c.name}</span>
+                      <span className="line-clamp-1 @max-[15rem]:line-clamp-3 text-[0.9375rem] text-muted">{c.address}</span>
                     </span>
                     {near && <span className="tnum shrink-0 text-muted">{formatDistance(distance(near, c))}</span>}
                   </button>

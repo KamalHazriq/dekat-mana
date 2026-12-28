@@ -12,16 +12,30 @@ on:
         type: choice
         options: [macos-26-intel, macos-latest]
         default: macos-26-intel
+      only:
+        description: 'A short try: only these screens, such as Discover,Insights. Empty is the whole check'
+        type: string
+        default: ''
+      times:
+        description: 'With a short try: open and close each of them this many times'
+        type: string
+        default: ''
+
+# A short try is called one wherever it is listed. Without this GitHub gives the run its usual name.
+run-name: ${{ inputs.only && format('Short try, not the whole check ({0})', inputs.only) || '' }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: iphone-${{ github.ref }}
+  # A short try does not push a whole check aside.
+  group: iphone-${{ github.ref }}${{ inputs.only && '-short' || '' }}
   cancel-in-progress: true
 
 jobs:
   scroll:
+    # It is listed with the checks of the same commit, where it must not pass for the whole one.
+    name: ${{ inputs.only && 'short try, not the whole check' || 'scroll' }}
     # GitHub is often short of its newer Macs (macos-latest). This older kind has the same iPhones, is free as well, and is slower.
     runs-on: ${{ inputs.mac || 'macos-26-intel' }}
     timeout-minutes: 90
@@ -39,13 +53,15 @@ jobs:
           npm run build
       # The last version an iPhone could not scroll, to show that this test would notice.
       - name: Build an old version
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && !inputs.only
         run: |
           git worktree add ../old 6a7e94a
           ln -s "$PWD/node_modules" ../old/node_modules
           (cd ../old && npm run build)
           cp -r ../old/dist old
       - name: Start an iPhone
+        # It takes about seven.
+        timeout-minutes: 20
         run: |
           xcodebuild -version
           UDID=$(xcrun simctl list devices available --json | python3 -c "
@@ -59,6 +75,17 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID"
           xcrun simctl location "$UDID" set 3.0733,101.6067
+          # A new iPhone goes through its photos. In a run that froze for minutes this took one and a half processors for half an hour, with 286 to 556
+          # programs waiting, and no page of the app has anything to do with it. So the iPhone is told to leave it, and what still runs is frozen: an ended
+          # one would be started again. Only now, because the iPhone waits for it while it starts.
+          for area in system "user/$(id -u)" "gui/$(id -u)" user/foreground; do
+            for name in mediaanalysisd photoanalysisd; do
+              xcrun simctl spawn "$UDID" launchctl disable "$area/com.apple.$name" > /dev/null 2>&1 || true
+              xcrun simctl spawn "$UDID" launchctl bootout "$area/com.apple.$name" > /dev/null 2>&1 || true
+            done
+          done
+          pgrep -l 'mediaanalysisd|photoanalysisd' || echo "no photo analysis is running"
+          nohup bash -c 'while true; do sudo pkill -STOP -x "mediaanalysisd|photoanalysisd"; sleep 2; done' > /dev/null 2>&1 &
       - name: Start Appium
         run: |
           # Each of these fetches something, and a Mac now and then loses its connection for a moment.
@@ -72,6 +99,10 @@ jobs:
           nohup appium --port 4723 --log-level info:info --log-no-colors --log-timestamp > appium.log 2>&1 &
           for i in $(seq 40); do curl -sf http://127.0.0.1:4723/status && break; sleep 1; done
       - name: Drag a finger over every screen
+        # Handed on as values, because what is typed in by hand must not become part of a command.
+        env:
+          ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.only || '' }}
+          TIMES: ${{ github.event_name == 'workflow_dispatch' && inputs.times || '' }}
         run: node test/iphone/scroll.mjs dist $([ -d old ] && echo old)
       - name: Last lines of the log
         if: failure()

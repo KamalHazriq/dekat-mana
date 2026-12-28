@@ -7,6 +7,8 @@ import { dropSecondTap } from '../lib/taps'
 function aboveKeyboard(el: HTMLElement) {
   const view = window.visualViewport
   if (!view) return
+  // With large letters on a phone held sideways, a title and a button that stay put can leave less than six lines or so for the form.
+  let cramped = false
   const fit = () => {
     const covered = Math.round(window.innerHeight - view.height - view.offsetTop)
     // Zooming in with two fingers also makes the view smaller, and is not a keyboard.
@@ -14,15 +16,34 @@ function aboveKeyboard(el: HTMLElement) {
     const rose = up && !el.hasAttribute('data-keyboard')
     el.toggleAttribute('data-keyboard', up)
     // Too little is left for a title and a button that stay put, so they scroll along with the form.
-    el.toggleAttribute('data-tight', up && view.height < 300)
+    el.toggleAttribute('data-tight', up ? view.height < 300 : cramped)
     el.style.setProperty('--keyboard', up ? `${covered}px` : '0px')
     // Only as it comes up. The view also moves while a finger scrolls the form, and that must not pull it back.
     if (rose && el.contains(document.activeElement)) document.activeElement?.scrollIntoView({ block: 'nearest' })
   }
-  view.addEventListener('resize', fit)
+  const measure = () => {
+    const [head, foot] = ['.form-head', '.form-foot'].map((part) => el.querySelector<HTMLElement>(part)?.offsetHeight ?? 0)
+    // Once cramped it stays so until the phone is turned. Its parts may change size a little when they scroll along, and it must not go to and fro.
+    cramped = foot > 0 && (cramped || window.innerHeight * 0.94 - head - foot < 6 * parseFloat(getComputedStyle(document.documentElement).fontSize))
+    fit()
+  }
+  const turned = () => {
+    cramped = false
+    measure()
+  }
+  measure()
+  view.addEventListener('resize', turned)
   view.addEventListener('scroll', fit)
+  // The button comes later in some forms, and its words change.
+  const parts = new ResizeObserver(measure)
+  const watch = () => el.querySelectorAll('.form-head, .form-foot').forEach((part) => parts.observe(part))
+  watch()
+  const changes = new MutationObserver(watch)
+  changes.observe(el.querySelector('.sheet-in')!, { childList: true })
   return () => {
-    view.removeEventListener('resize', fit)
+    parts.disconnect()
+    changes.disconnect()
+    view.removeEventListener('resize', turned)
     view.removeEventListener('scroll', fit)
   }
 }
@@ -98,12 +119,30 @@ function pullToClose(d: HTMLDialogElement, close: () => void) {
   d.addEventListener('change', chosen)
 }
 
+/** Where the keys were before the first form opened. A form that turns into another one hands this on. */
+let origin: Element | null = null
+/**
+ * A form that closes by its cross gives focus back by itself. One that is taken away after Save does not, and whoever uses keys
+ * would start again at the top of the page. The button may be gone by then, and the place it was on is the next best.
+ */
+function giveBack() {
+  setTimeout(() => {
+    if (document.querySelector('dialog[open]')) return
+    const to = origin
+    origin = null
+    if (document.activeElement !== document.body || !to) return
+    const back = to.isConnected && !to.closest('[inert]') ? to : document.querySelector('.sheet-body article h2[tabindex]')
+    if (back instanceof HTMLElement && !back.matches('input, textarea')) back.focus({ preventScroll: true })
+  })
+}
+
 /** A form that slides up over everything. The browser's own dialog handles focus, Escape and screen readers. */
 export function Sheet({ title, onClose, footer, tall = false, children }: { title: string; onClose: () => void; footer?: ReactNode; /** Holds a pile of cards, which may lean out of the sides. */ tall?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
     if (!d) return
+    if (document.activeElement && document.activeElement !== document.body && !document.activeElement.closest('dialog')) origin = document.activeElement
     if (!d.open) d.showModal()
     // Reading starts at the title. Without this the browser puts a ring around Close when nothing was tapped.
     if (document.activeElement?.getAttribute('aria-label') === 'Close') d.querySelector('h2')?.focus({ preventScroll: true })
@@ -113,6 +152,7 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
       rest?.()
       // What was behind it is under the finger now.
       dropSecondTap()
+      giveBack()
     }
   }, [])
   useBack(true, () => ref.current?.close())
@@ -127,9 +167,9 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
       <div className={`sheet-in flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-clip' : ''}`}>
         <div className="form-head relative flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
           <span aria-hidden="true" className="form-grip absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-current opacity-25 sm:hidden" />
-          <h2 tabIndex={-1} className="form-title line-clamp-2 text-[1.625rem] leading-tight font-extrabold text-balance outline-none">{title}</h2>
-          <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel active:bg-press">
-            <X className="size-5" />
+          <h2 tabIndex={-1} className="form-title line-clamp-2 @max-[18rem]:line-clamp-3 text-[1.625rem] leading-tight font-extrabold text-balance outline-none">{title}</h2>
+          <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 size-[min(2.75rem,50px)]! bg-panel active:bg-press">
+            <X className="size-[min(1.25rem,26px)]" />
           </RoundButton>
         </div>
         <div className={`sheet-words no-bar relative min-h-0 flex-1 overscroll-contain px-5 pt-2 ${tall ? 'overflow-x-hidden overflow-y-auto' : 'overflow-y-auto'} ${footer ? 'pb-5' : 'pb-safe'}`}>{children}</div>
@@ -155,7 +195,7 @@ const LOOK = {
   plain: 'bg-panel text-ink font-bold hover:bg-press active:bg-press',
   quiet: 'font-bold underline decoration-2 underline-offset-4 decoration-current/35 hover:decoration-current active:opacity-60',
 }
-const BASE = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-4 text-center active:scale-[0.985] motion-safe:transition-transform'
+const BASE = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-4 text-center [overflow-wrap:normal] [&>svg]:shrink-0 active:scale-[0.985] motion-safe:transition-transform'
 
 export function Button({
   look = 'plain', className = '', ...props
@@ -198,7 +238,7 @@ export function Choice<T extends string>({
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] px-1 ${o.value === value ? 'bg-ink font-bold text-bg' : 'text-muted hover:text-ink'}`}
+          className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] px-1 [overflow-wrap:normal] ${o.value === value ? 'bg-ink font-bold text-bg' : 'text-muted hover:text-ink'}`}
         >
           {o.icon}
           {o.label}
@@ -240,7 +280,7 @@ export const heading = 'text-[1.25rem] leading-tight font-extrabold'
 /** The heading over a stretch of the list, with how many are in it. */
 export function Band({ label, count }: { label: string; count: number }) {
   return (
-    <h2 className={`flex items-baseline justify-between px-5 pt-4 pb-0.5 ${heading}`}>
+    <h2 className={`band flex items-baseline justify-between px-5 pt-4 pb-0.5 ${heading}`}>
       {label} <span className="tnum text-[0.9375rem] font-normal text-muted">{count}</span>
     </h2>
   )

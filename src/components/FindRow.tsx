@@ -16,11 +16,11 @@ export function FindRow({ find, away, saved, onOpen, onSave }: {
 }) {
   const price = away && priceOf(away)
   return (
-    <li className="flex items-stretch border-b border-rule last:border-0">
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-3 py-3 pl-4 text-left hover:bg-panel active:bg-panel">
+    <li className="@container relative flex items-stretch border-b border-rule last:border-0">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 gap-3 py-3 pl-4 text-left @max-[15rem]:flex-wrap hover:bg-panel active:bg-panel">
         {/* With no starting point there is nothing to measure from, so the words take the room. */}
         {price ? <Cost price={price} /> : !hasLocation(find) && <span className="w-18 shrink-0 pt-1 text-[0.875rem] leading-tight text-muted">No pin yet</span>}
-        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere] @max-[15rem]:basis-full">
           <span className="line-clamp-2 text-[1.1875rem] leading-[1.15] font-bold">{find.name}</span>
           <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
             <Mark place={find} className="mr-1.5" />
@@ -37,7 +37,7 @@ export function FindRow({ find, away, saved, onOpen, onSave }: {
       </button>
       <button
         type="button" onClick={saved ? onOpen : onSave} aria-label={saved ? `${find.name} is on your list` : `Save ${find.name} to your list`}
-        className="grid w-16 shrink-0 place-items-center active:scale-90 motion-safe:transition-transform"
+        className={`grid w-16 shrink-0 place-items-center @max-[15rem]:w-[min(4rem,88px)] active:scale-90 motion-safe:transition-transform ${price ? '@max-[12rem]:absolute @max-[12rem]:top-2 @max-[12rem]:right-0' : ''}`}
       >
         <span className={`grid size-11 place-items-center rounded-full ${saved ? 'pop bg-ink text-bg' : 'bg-panel'}`}>
           {saved ? <BookmarkCheck className="size-5.5" aria-hidden="true" /> : <Bookmark className="size-5.5" aria-hidden="true" />}

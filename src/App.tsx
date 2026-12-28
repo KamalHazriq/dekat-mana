@@ -56,7 +56,7 @@ import { useTheme } from './lib/theme'
 import { busyAt } from './lib/traffic'
 import { endTrip, tripsToAsk } from './lib/trips'
 import { keepSearch } from './lib/searches'
-import { byMonth, byStars, dayKey, sayDay, soon, taste, trendedIn } from './lib/visits'
+import { byMonth, byStars, dayKey, sayDay, soon, taste, there, trendedIn } from './lib/visits'
 
 const MapView = lazy(() => styled().then(() => import('./map/MapView')))
 /** The map has a stylesheet of its own. Asked for before the app's is in use, Safari uses neither until both are there, so the map waits for it: up to a minute, in case it never comes. */
@@ -105,8 +105,8 @@ interface Toast {
   photo?: string
   /** Which visit it is about, for what is said about its photo later. */
   visit?: symbol
-  /** A photo is being chosen or saved, so it waits. */
-  hold?: boolean
+  /** A photo for it is being chosen or saved, so it waits. While one is saved, no other can be chosen. */
+  hold?: 'choosing' | 'saving'
 }
 
 type Filter = 'all' | 'food' | 'cafe' | 'activity' | 'date'
@@ -184,6 +184,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** For the photo that can be added from the message after a visit. */
   const photoFile = useRef<HTMLInputElement>(null)
   const pictured = useRef<Toast | null>(null)
+  const message = useRef<HTMLDivElement>(null)
   const lastVisit = useRef<symbol>(undefined)
   const [allPlans, setAllPlans] = useState(false)
   /** Places planned for the same day, to be put in order. */
@@ -227,7 +228,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), toast.hold ? 60_000 : toast.undo ? 7000 : 4000)
+    // Whoever has reached Undo by key keeps the message until they move on.
+    const away = () => { if (message.current?.querySelector(':focus-visible')) t = setTimeout(away, 1000); else setToast(null) }
+    let t = setTimeout(away, toast.hold ? 60_000 : toast.undo ? 7000 : 4000)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -389,7 +392,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** Up to four that lie close together, for today or, once the evening is well on, for tomorrow. */
   const seeDayOut = useCallback((places: Place[]) => {
     const [today, tomorrow] = soon()
-    setOuting({ day: (new Date().getHours() >= 20 ? tomorrow : today).day, ids: places.slice(0, 4).map((p) => p.ids[0]) })
+    setOuting({ day: (there().getHours() >= 20 ? tomorrow : today).day, ids: places.slice(0, 4).map((p) => p.ids[0]) })
     setForm('dayout')
   }, [])
   const seeRates = useCallback(() => setForm('rate'), [])
@@ -535,7 +538,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       {map && (
         <MapGuard onFail={() => setMap(false)}>
           <Suspense fallback={null}>
-            <MapView
+            {/* Insights covers the map on a laptop, and keys should not go where nobody can see them. */}
+            <div className="contents" inert={staged}><MapView
               dark={dark}
               colour={look.colour}
               places={onMap}
@@ -554,7 +558,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               onPick={openId}
               onFail={dropMap}
               zoomer={zoomer}
-            />
+            /></div>
           </Suspense>
         </MapGuard>
       )}
@@ -756,7 +760,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onSave={(places, day) => {
             const old = places.map((p) => ({ ids: p.ids, plan: p.planAt }))
             store.changeAll(places.map((p) => ({ type: 'update', ids: p.ids, patch: { plan_at: day } })))
-            setToast({ text: `Planned for ${sayDay(day).replace(/^on /, '')}`, undo: () => store.changeAll(old.map((o) => ({ type: 'update', ids: o.ids, patch: { plan_at: o.plan } }))) })
+            setToast({ text: `Planned for ${sayDay(day, there()).replace(/^on /, '')}`, undo: () => store.changeAll(old.map((o) => ({ type: 'update', ids: o.ids, patch: { plan_at: o.plan } }))) })
             closeForm()
           }}
           onSay={(text) => setToast({ text })}
@@ -775,7 +779,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       {byId(planning) && (
         <PlanSheet
           place={byId(planning)!}
-          onSave={(day) => patch(byId(planning)!, { plan_at: day }, day ? `Planned for ${sayDay(day).replace(/^on /, '')}` : 'Plan removed', { plan_at: byId(planning)!.planAt })}
+          onSave={(day) => patch(byId(planning)!, { plan_at: day }, day ? `Planned for ${sayDay(day, there()).replace(/^on /, '')}` : 'Plan removed', { plan_at: byId(planning)!.planAt })}
           onClose={() => setPlanning(null)}
         />
       )}
@@ -868,21 +872,23 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           const f = e.target.files?.[0]
           e.target.value = ''
           const about = pictured.current
-          if (f && about?.photo) keepPhoto(about.photo, f, about.visit)
+          if (!f || !about?.photo) return
+          setToast((now) => (now && now.visit === about.visit ? { ...now, hold: 'saving' } : now))
+          keepPhoto(about.photo, f, about.visit)
         }}
       />
-      <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 beside:right-auto beside:left-(--side) beside:w-(--side-width) ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
+      <div ref={message} aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 beside:right-auto beside:left-(--side) beside:w-(--side-width) ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
         {toast && (
           <div className="lift arrive mx-auto flex min-h-[min(3.5rem,60px)] max-w-[28rem] flex-wrap items-center justify-end gap-x-1 rounded-ui bg-ink py-1 pr-2 pl-5 text-bg">
             <span className="mr-2 line-clamp-2 min-w-24 flex-1 font-bold">{toast.text}</span>
-            {toast.photo && (
+            {toast.photo && toast.hold !== 'saving' && (
               <button
                 type="button"
                 className="pointer-events-auto min-h-[max(44px,2rem)] shrink-0 rounded-ui px-2.5 font-extrabold underline underline-offset-4"
                 onClick={() => {
                   pictured.current = toast
-                  setToast({ ...toast, hold: true })
-                  photoFile.current!.oncancel = () => setToast((now) => (now && now.visit === toast.visit ? { ...now, hold: false } : now))
+                  setToast({ ...toast, hold: 'choosing' })
+                  photoFile.current!.oncancel = () => setToast((now) => (now && now.visit === toast.visit ? { ...now, hold: undefined } : now))
                   photoFile.current!.click()
                 }}
               >
@@ -998,7 +1004,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function nearby() {
     return (
       <>
-        {notice()}
+        {/* The box is there before its words, or a screen reader does not say them. */}
+        <div role="status">{notice()}</div>
         {plans()}
         {kinds()}
         {near.length > 0 && origin && groups()}
@@ -1118,7 +1125,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   /** What is planned, and once the day has passed, how it was. */
   function plans() {
-    const today = dayKey()
+    const today = dayKey(there())
     // Directions were opened a while ago, so they have probably been.
     const trips = tripsToAsk().flatMap((t) => {
       const p = byId(t.id)
@@ -1140,29 +1147,29 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       return origin && ids.length > 1 && ids.length <= 4 ? [[day, ids]] : []
     })
     return (
-      <section aria-label="Your plans" className="card mx-2 mt-2 py-1.5">
+      <section aria-label="Your plans" className="@container card mx-2 mt-2 py-1.5">
         {asks.map(({ p, day }) => (
           <div key={p.ids[0]} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
             <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {p.visited ? 'again ' : ''}{sayDay(day)}?</p>
-            <span className="flex gap-2">
-              <Button className="min-h-11 !bg-ink !text-bg" onClick={() => { setAgain(p.visited); setVisiting(p.ids[0]) }}>Yes</Button>
-              <Button className="min-h-11 !bg-press" onClick={() => { endTrip(p.ids); if (p.planAt === day) patch(p, { plan_at: '' }, 'Back on your wishlist', { plan_at: p.planAt }); else wakeUp((n) => n + 1) }}>No</Button>
+            <span className="flex gap-2 @max-[15rem]:w-full">
+              <Button className="min-h-11 !bg-ink !text-bg @max-[15rem]:flex-1 @max-[15rem]:px-2" onClick={() => { setAgain(p.visited); setVisiting(p.ids[0]) }}>Yes</Button>
+              <Button className="min-h-11 !bg-press @max-[15rem]:flex-1 @max-[15rem]:px-2" onClick={() => { endTrip(p.ids); if (p.planAt === day) patch(p, { plan_at: '' }, 'Back on your wishlist', { plan_at: p.planAt }); else wakeUp((n) => n + 1) }}>No</Button>
             </span>
           </div>
         ))}
         {shown.map((p) => (
-          <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full items-center gap-3 px-4 text-left active:opacity-60">
-            <b className="shrink-0">{sayDay(p.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}</b>
-            <span className="line-clamp-1 min-w-0">{p.name}</span>
+          <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 px-4 py-1 text-left active:opacity-60">
+            <b>{sayDay(p.planAt, there()).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}</b>
+            <span className="line-clamp-1 min-w-0 flex-1 basis-32 @max-[15rem]:line-clamp-5 @max-[15rem]:basis-full">{p.name}</span>
           </button>
         ))}
         {outings.map(([day, ids]) => (
-          <button key={day} type="button" onClick={() => { setOuting({ day, ids }); setForm('dayout') }} className="min-h-11 px-4 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
-            Put {sayDay(day).replace(/^on /, '')} in order
+          <button key={day} type="button" onClick={() => { setOuting({ day, ids }); setForm('dayout') }} className="min-h-11 px-4 text-left font-bold underline decoration-muted underline-offset-4 active:opacity-60">
+            Put {sayDay(day, there()).replace(/^on /, '')} in order
           </button>
         ))}
         {next.length > room + 1 && (
-          <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)} className="min-h-11 px-4 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
+          <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)} className="min-h-11 px-4 text-left font-bold underline decoration-muted underline-offset-4 active:opacity-60">
             {allPlans ? 'Show fewer plans' : `${next.length - room} more plans`}
           </button>
         )}
@@ -1250,7 +1257,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (!lines.length && !ask) return null
     const out = guestOf !== null && problem?.code === 'bad_key'
     return (
-      <div role="status" className="space-y-1 border-b border-rule bg-panel px-5 py-1.5">
+      <div className="space-y-1 border-b border-rule bg-panel px-5 py-1.5">
         {lines.map((l) => <p key={l} className="py-1.5">{l}</p>)}
         {out && <Button className="mb-2 !bg-ink !text-bg" onClick={onHome}>Back to my own list</Button>}
         {ask > 0 && mode === 'sheet' && (

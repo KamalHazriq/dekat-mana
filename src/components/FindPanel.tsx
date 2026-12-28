@@ -34,11 +34,12 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
   const area = located && find.confidence === 'low'
   return (
     <article className="pb-safe [overflow-wrap:anywhere]">
-      <div data-first className="px-5 pt-5">
-        <div className="flex items-start gap-3.5">
+      <div data-first className="@container px-5 pt-5">
+        {/* As on the page of a place on the list: with large letters the name goes under the button. */}
+        <div className="flex items-start gap-3.5 @max-[15rem]:flex-wrap @max-[15rem]:justify-end">
           {pic && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
-          <div className="min-w-0 flex-1">
-            <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance ${find.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{find.name}</h2>
+          <div className="min-w-0 flex-1 @max-[15rem]:order-last @max-[15rem]:basis-full">
+            <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance @max-[15rem]:text-[1.4375rem] ${find.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{find.name}</h2>
             <p className="mt-1.5 text-muted">
               <Mark place={find} className="mr-1.5" /><Words of={describe(find)} />
             </p>
@@ -46,24 +47,24 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
           <RoundButton label="Back to the list" onClick={onClose} className="bg-panel active:bg-press"><X className="size-5" /></RoundButton>
         </div>
         {(price || find.price) && (
-          <div className="mt-4 flex items-end justify-between gap-4">
+          <div className="mt-4 flex items-end justify-between gap-4 @max-[12rem]:flex-wrap">
             {price && (
               <p>
-                <span className="tnum flex items-end gap-1.5">
+                <span className="tnum flex items-end gap-1.5 @max-[12rem]:flex-wrap @max-[12rem]:gap-y-3">
                   {price.figure && <b className="figure text-[4.5rem] leading-[0.76]">{price.figure}</b>}
                   <Beside price={price} />
                 </span>
                 {area && <span className="mt-2 block text-[0.9375rem] text-muted">To {find.area || find.city}, not the exact door</span>}
               </p>
             )}
-            {find.price && <b className="ml-auto text-right">{find.price}</b>}
+            {find.price && <b className="ml-auto text-right @max-[12rem]:ml-0 @max-[12rem]:text-left">{find.price}</b>}
           </div>
         )}
-        <div className="mt-4 flex flex-wrap gap-2.5">
+        <div className="mt-4 flex flex-wrap gap-2.5 @max-[12rem]:[&>*]:px-2 @max-[8rem]:[&>*>svg]:hidden">
           <Button look="main" onClick={onSave} className="flex-1 basis-44 text-[1.1875rem]"><Bookmark className="size-5 fill-current" aria-hidden="true" /> Save to my list</Button>
           {located && !area && <LinkButton href={directionsUrl(find)} className="px-5"><Navigation className="size-5" aria-hidden="true" /> Directions</LinkButton>}
         </div>
-        <div className="mt-2.5 flex gap-2.5">
+        <div className="mt-2.5 flex flex-wrap gap-2.5 [&>*]:basis-28">
           <Button onClick={onVisit} className="flex-1"><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I’ve been</Button>
           {onPass && <Button onClick={onPass} className="flex-1">Not for me</Button>}
         </div>

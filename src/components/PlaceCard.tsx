@@ -141,16 +141,16 @@ export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOp
   const shut = door?.state === 'closed'
   const friend = place.others.filter((o) => o.stars > 0)
   return (
-    <li className="border-b border-rule last:border-0" style={lead ? undefined : { contentVisibility: 'auto', containIntrinsicSize: 'auto 76px' }}>
+    <li className="@container border-b border-rule last:border-0">
       <button
         type="button"
         data-first={lead || undefined}
         onClick={() => onOpen(place)}
         data-place={place.ids[0]}
-        className={`flex w-full px-4 text-left hover:bg-panel active:bg-panel data-hot:bg-panel ${lead ? 'answer flex-wrap items-end justify-between gap-x-4 gap-y-3 py-4' : 'gap-3 py-3'}`}
+        className={`flex w-full px-4 text-left hover:bg-panel active:bg-panel data-hot:bg-panel ${lead ? 'answer flex-wrap items-end justify-between gap-x-4 gap-y-3 py-4' : 'gap-3 py-3 @max-[15rem]:flex-wrap @max-[15rem]:justify-between'}`}
       >
         {price && (lead ? <Answer price={price} quiet={shut} /> : <Cost price={price} quiet={shut} />)}
-        <span className={lead && price ? 'answer-name order-last min-w-0 basis-full' : 'min-w-0 flex-1 self-center'}>
+        <span className={lead && price ? 'answer-name order-last min-w-0 basis-full' : 'min-w-0 flex-1 self-center @max-[15rem]:order-last @max-[15rem]:basis-full'}>
           <span className={`${lead ? 'line-clamp-3' : 'line-clamp-2'} ${lead ? 'text-[1.6875rem] leading-[1.05] font-extrabold text-balance' : 'text-[1.1875rem] leading-[1.15] font-bold'}`}>{place.name}</span>
           {/* Runs on as one sentence, so a short one takes one line and a long one never loses its rating. */}
           <span className="mt-1 line-clamp-3 text-[0.9375rem] leading-snug text-muted">

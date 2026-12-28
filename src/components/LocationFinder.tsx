@@ -62,14 +62,14 @@ export function LocationFinder({
     return (
       <div>
         <p className="mb-1.5 font-bold">Where it is</p>
-        <div className="flex items-center gap-3 rounded-ui bg-panel py-2 pr-1 pl-3">
-          <p className="min-w-0 flex-1 leading-snug">
+        <div className="flex items-center gap-3 rounded-ui bg-panel py-2 pr-1 pl-3 @max-[17.5rem]:flex-wrap @max-[17.5rem]:gap-y-0">
+          <p className="min-w-0 flex-1 leading-snug @max-[17.5rem]:basis-full">
             <span className="block font-bold">{chosen.name || 'Location set'}{near && <span className="tnum font-normal text-muted">, {formatDistance(distance(near, chosen))} away</span>}</span>
             <span className="line-clamp-2 text-[0.9375rem] text-muted">
               {chosen.address || `${chosen.lat.toFixed(5)}, ${chosen.lng.toFixed(5)}`}
             </span>
           </p>
-          <Button look="quiet" onClick={() => onChoose(null)}>Change</Button>
+          <Button look="quiet" className="@max-[17.5rem]:-ml-3" onClick={() => onChoose(null)}>Change</Button>
         </div>
       </div>
     )
@@ -78,7 +78,7 @@ export function LocationFinder({
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block font-bold">Where it is</label>
-      <div className="flex gap-2">
+      <div className="flex gap-2 @max-[17.5rem]:flex-wrap">
         <input
           id={id}
           className={field}
@@ -94,7 +94,7 @@ export function LocationFinder({
           autoComplete="off"
           enterKeyHint="search"
         />
-        <Button onClick={find} disabled={busy || !query || (!backend.lookup && !text)} className="min-h-12 shrink-0">
+        <Button onClick={find} disabled={busy || !query || (!backend.lookup && !text)} className="min-h-12 shrink-0 @max-[17.5rem]:w-full">
           {busy ? 'Finding…' : 'Find'}
         </Button>
       </div>
@@ -109,8 +109,8 @@ export function LocationFinder({
           <ul className="mt-2 divide-y divide-rule overflow-hidden rounded-ui border-2 border-rule">
             {found.map((c, i) => (
               <li key={i}>
-                <button type="button" onClick={() => onChoose(c)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-panel active:bg-press">
-                  <span className="min-w-0 flex-1 leading-snug">
+                <button type="button" onClick={() => onChoose(c)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left @max-[17.5rem]:flex-wrap @max-[17.5rem]:gap-y-0 hover:bg-panel active:bg-press">
+                  <span className="min-w-0 flex-1 leading-snug @max-[17.5rem]:basis-full">
                     <span className="block font-bold">{c.name || c.address.split(',')[0]}</span>
                     <span className="line-clamp-2 text-[0.9375rem] text-muted">{c.address}</span>
                   </span>

@@ -91,12 +91,20 @@ export interface People {
   people: string[]
 }
 
+/** What a change was made from, as this device knew it: the person's own days, words and stars, and all that anybody wrote about the place. It is not sent. */
+export interface Seen {
+  days: string[]
+  review: string
+  rating: string
+  all: string[]
+}
+
 export type Op =
   | { type: 'add'; row: NewRow; from?: { tab: string; key: string } }
   /** Says which place these names in a tab are. No id leaves them out for good. */
   | { type: 'link'; tab: string; keys: string[]; id: string }
-  | { type: 'update'; ids: string[]; patch: Patch }
-  | { type: 'remove'; id: string }
+  | { type: 'update'; ids: string[]; patch: Patch; seen?: Seen; /** As it was written, before anything of another device was put beside it. */ made?: Patch }
+  | { type: 'remove'; id: string; seen?: Seen }
 
 export interface Candidate extends Point {
   name: string
