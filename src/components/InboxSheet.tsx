@@ -100,10 +100,10 @@ function Group({ title, about, rows, on, onFlip, detail }: {
       <ul className="divide-y divide-rule border-y border-rule">
         {rows.map((r) => (
           <li key={keyOf(r)}>
-            <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2 active:opacity-70">
-              <span className="min-w-0 flex-1 leading-snug">
-                <span className="line-clamp-2 font-bold">{r.item.name}</span>
-                <span className="line-clamp-1 @max-[15rem]:line-clamp-2 text-[0.9375rem] text-muted">{detail(r)}</span>
+            <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2 @max-[9rem]:flex-wrap @max-[9rem]:gap-y-2 active:opacity-70">
+              <span className="min-w-0 flex-1 leading-snug @max-[9rem]:basis-full">
+                <span className="line-clamp-2 @max-[15rem]:line-clamp-none font-bold">{r.item.name}</span>
+                <span className="line-clamp-1 @max-[15rem]:line-clamp-none text-[0.9375rem] text-muted">{detail(r)}</span>
               </span>
               <input type="checkbox" className="tick" checked={on(r)} onChange={(e) => onFlip([r], e.target.checked)} />
             </label>

@@ -236,6 +236,7 @@ In `test/browser`, all with made-up places. They need Python 3, curl, and Playwr
 ```sh
 test/browser/run.sh bash all.sh                              # everything without arguments, about six minutes. "bad" must be 0
 test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full swipe photo offer letters lands keys discover stage
+test/browser/run.sh node letters2.cjs plans                 # letters at twice the size: inbox ideas plans
 test/browser/run.sh node stress.cjs tap-phone 7               # broken tap-phone tap-laptop clock abroad roads offline access policy large, and the seed for the tapping
 test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
 test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%

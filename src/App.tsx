@@ -1147,29 +1147,29 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       return origin && ids.length > 1 && ids.length <= 4 ? [[day, ids]] : []
     })
     return (
-      <section aria-label="Your plans" className="card mx-2 mt-2 py-1.5">
+      <section aria-label="Your plans" className="@container card mx-2 mt-2 py-1.5">
         {asks.map(({ p, day }) => (
           <div key={p.ids[0]} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
             <p className="min-w-0 flex-1 basis-48 leading-snug">Did you go to <b>{p.name}</b> {p.visited ? 'again ' : ''}{sayDay(day)}?</p>
-            <span className="flex gap-2">
-              <Button className="min-h-11 !bg-ink !text-bg" onClick={() => { setAgain(p.visited); setVisiting(p.ids[0]) }}>Yes</Button>
-              <Button className="min-h-11 !bg-press" onClick={() => { endTrip(p.ids); if (p.planAt === day) patch(p, { plan_at: '' }, 'Back on your wishlist', { plan_at: p.planAt }); else wakeUp((n) => n + 1) }}>No</Button>
+            <span className="flex gap-2 @max-[15rem]:w-full">
+              <Button className="min-h-11 !bg-ink !text-bg @max-[15rem]:flex-1 @max-[15rem]:px-2" onClick={() => { setAgain(p.visited); setVisiting(p.ids[0]) }}>Yes</Button>
+              <Button className="min-h-11 !bg-press @max-[15rem]:flex-1 @max-[15rem]:px-2" onClick={() => { endTrip(p.ids); if (p.planAt === day) patch(p, { plan_at: '' }, 'Back on your wishlist', { plan_at: p.planAt }); else wakeUp((n) => n + 1) }}>No</Button>
             </span>
           </div>
         ))}
         {shown.map((p) => (
           <button key={p.ids[0]} type="button" onClick={() => openPlace(p)} className="flex min-h-11 w-full flex-wrap items-center gap-x-3 px-4 py-1 text-left active:opacity-60">
             <b>{sayDay(p.planAt, there()).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}</b>
-            <span className="line-clamp-1 min-w-0 flex-1 basis-32">{p.name}</span>
+            <span className="line-clamp-1 min-w-0 flex-1 basis-32 @max-[15rem]:line-clamp-5 @max-[15rem]:basis-full">{p.name}</span>
           </button>
         ))}
         {outings.map(([day, ids]) => (
-          <button key={day} type="button" onClick={() => { setOuting({ day, ids }); setForm('dayout') }} className="min-h-11 px-4 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
+          <button key={day} type="button" onClick={() => { setOuting({ day, ids }); setForm('dayout') }} className="min-h-11 px-4 text-left font-bold underline decoration-muted underline-offset-4 active:opacity-60">
             Put {sayDay(day, there()).replace(/^on /, '')} in order
           </button>
         ))}
         {next.length > room + 1 && (
-          <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)} className="min-h-11 px-4 font-bold underline decoration-muted underline-offset-4 active:opacity-60">
+          <button type="button" aria-expanded={allPlans} onClick={() => setAllPlans(!allPlans)} className="min-h-11 px-4 text-left font-bold underline decoration-muted underline-offset-4 active:opacity-60">
             {allPlans ? 'Show fewer plans' : `${next.length - room} more plans`}
           </button>
         )}
