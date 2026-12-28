@@ -266,7 +266,7 @@ const parts = {
   async swipe(ok) {
     const p = await open(PHONE, 'many')
     const cdp = await p.context().newCDPSession(p)
-    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y }] })
+    const touch = (type, x, y, timestamp) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y }], ...(timestamp && { timestamp }) })
     /** Slowly, and it rests before it lifts, so only the distance counts. */
     const pull = async (x, y, by, { across = 0, end = 'touchEnd', rest = 150, gap = 16, steps = 10 } = {}) => {
       await touch('touchStart', x, y)
@@ -302,7 +302,12 @@ const parts = {
     ok('and Back has nothing left to close', await p.evaluate(() => history.state?.dekat ?? 0) === 0)
     await settings();
     [x, y] = await head()
-    await pull(x, y, 110, { rest: 0, gap: 0, steps: 3 })
+    // As on a phone, each touch has its own time. On a busy machine the last one is handed over late, and would look like a finger that stopped.
+    const from = Date.now() / 1000
+    await touch('touchStart', x, y, from)
+    for (const i of [1, 2, 3]) await touch('touchMove', x, y + (110 * i) / 3, from + i * 0.016)
+    await touch('touchEnd', x, y, from + 0.064)
+    await p.waitForTimeout(550)
     ok('a throw closes it too', await d.count() === 0)
     // The visit form, with words, a star and a photo.
     await p.evaluate(() => { [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert).scrollTop = 0 })
