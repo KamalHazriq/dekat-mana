@@ -17,7 +17,7 @@ import { HoursSheet } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
 import { Mark } from './Mark'
 import { useSeen } from './Picture'
-import { minutesAway, priceOf, Rating, Words } from './PlaceCard'
+import { Beside, minutesAway, priceOf, Rating, Words } from './PlaceCard'
 import { OwnStars } from './BeenRow'
 import { EditSheet } from './PlaceForm'
 import { Button, heading, LinkButton, RoundButton } from './ui'
@@ -133,8 +133,7 @@ export function PlacePanel({
               <p className="min-w-0 flex-1">
                 <span className="tnum flex items-baseline gap-1.5">
                   {price.figure && metres >= 30 && <b className="figure text-[4.5rem] leading-[0.76]">{price.figure}</b>}
-                  <b className="text-[1.25rem] leading-none whitespace-nowrap">{price.unit}</b>
-                  {price.far && <b className="ml-3 text-[1.25rem] leading-none whitespace-nowrap">{price.far}</b>}
+                  <Beside price={price} />
                 </span>
                 <span className="mt-2 block text-[0.9375rem] text-muted empty:hidden">
                   {walks(metres, rough)

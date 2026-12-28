@@ -50,7 +50,7 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
       aria-label={title}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && ref.current?.close()}
-      className="m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-clip rounded-t-sheet sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet"
+      className={`m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-clip rounded-t-sheet sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet ${tall ? 'sheet-cards' : ''}`}
     >
       <div className={`sheet-in flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-clip' : ''}`}>
         <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
@@ -103,7 +103,7 @@ export function Pill<T extends string>({ label, value, options, onChange }: { la
   const line = (o: { value: T; label: string }) => <option key={o.value} value={o.value}>{o.label}</option>
   const groups = [...new Set(options.flatMap((o) => (o.group ? [o.group] : [])))]
   return (
-    <span className="relative inline-flex min-h-12 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-ui bg-panel pr-3 pl-4 font-bold hover:bg-press has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me">
+    <span className="relative inline-flex min-h-12 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-ui bg-panel pr-3 pl-4 max-[359px]:flex-auto max-[359px]:pr-2 max-[359px]:pl-3 font-bold hover:bg-press has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me">
       <span className="truncate" aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
       <ChevronDown className="size-5 shrink-0 text-muted" strokeWidth={2.5} aria-hidden="true" />
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="absolute inset-0 size-full cursor-pointer appearance-none bg-bg text-ink opacity-0">

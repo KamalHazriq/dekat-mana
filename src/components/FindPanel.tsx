@@ -8,7 +8,7 @@ import { Mark } from './Mark'
 import { GoogleCard, hostOf, Line } from './PlacePanel'
 import { sayUntil } from '../lib/visits'
 import { tell } from '../lib/tell'
-import { priceOf, Words } from './PlaceCard'
+import { Beside, priceOf, Words } from './PlaceCard'
 import { useSeen } from './Picture'
 import { Button, LinkButton, RoundButton } from './ui'
 
@@ -51,8 +51,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
               <p>
                 <span className="tnum flex items-baseline gap-1.5">
                   {price.figure && <b className="figure text-[4.5rem] leading-[0.76]">{price.figure}</b>}
-                  <b className="text-[1.25rem] leading-none whitespace-nowrap">{price.unit}</b>
-                  {price.far && <b className="ml-3 text-[1.25rem] leading-none whitespace-nowrap">{price.far}</b>}
+                  <Beside price={price} />
                 </span>
                 {area && <span className="mt-2 block text-[0.9375rem] text-muted">To {find.area || find.city}, not the exact door</span>}
               </p>
@@ -84,7 +83,6 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
           <Line icon={<Send className="size-5" />} onClick={() => void tell(find.name, find.source || mapsSearchUrl(where)).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}>Send to a friend</Line>
           <Line icon={<Play className="size-5" />} href={`https://www.tiktok.com/search?${new URLSearchParams({ q: `${find.name} ${find.area || find.city}`.trim() })}`}>Videos on TikTok</Line>
         </ul>
-        {onPass && located && !area && <Button look="quiet" className="mt-1 -ml-4" onClick={onPass}>Not for me</Button>}
       </div>
     </article>
   )

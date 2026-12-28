@@ -87,6 +87,14 @@ function Answer({ price, quiet }: { price: Price; quiet: boolean }) {
   )
 }
 
+/** What the large figure on a page counts, and how far that is. On the narrowest phones one stands on the other, to leave room for the rating. */
+export const Beside = ({ price }: { price: Price }) => (
+  <span className="flex gap-x-4.5 gap-y-1.5 text-[1.25rem] leading-none font-bold whitespace-nowrap max-[359px]:flex-col max-[359px]:text-[1.125rem]">
+    <span>{price.unit}</span>
+    {price.far && <span>{price.far}</span>}
+  </span>
+)
+
 /** Which way the nearest one is, on a small dial with north at the top. It stands where a photo would, and only when the way is known. */
 function Bearing({ to }: { to: number }) {
   return (
@@ -145,7 +153,7 @@ export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOp
         <span className={lead && price ? 'answer-name order-last min-w-0 basis-full' : 'min-w-0 flex-1 self-center'}>
           <span className={`${lead ? 'line-clamp-3' : 'line-clamp-2'} ${lead ? 'text-[1.6875rem] leading-[1.05] font-extrabold text-balance' : 'text-[1.1875rem] leading-[1.15] font-bold'}`}>{place.name}</span>
           {/* Runs on as one sentence, so a short one takes one line and a long one never loses its rating. */}
-          <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
+          <span className="mt-1 line-clamp-3 text-[0.9375rem] leading-snug text-muted">
             <Mark place={place} className="mr-1.5" />
             <span className="mr-2.5"><Words of={describe(place)} /></span>{' '}
             {place.visited && (

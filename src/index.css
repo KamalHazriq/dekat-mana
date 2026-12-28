@@ -217,7 +217,7 @@
     --c-ink: #2f1020;
     --c-muted: #6a4656;
     --c-rule: #efd5e0;
-    --c-board: #a62561;
+    --c-board: #9f215c;
     --c-board-soft: #ffe6ef;
     --c-board-lift: rgb(0 0 0 / 0.24);
     --c-key: #99205a;
@@ -386,6 +386,9 @@
   font-weight: 860;
   font-feature-settings: 'tnum';
   letter-spacing: -0.005em;
+  /* A number is one word. A long name may break anywhere, and what holds it says so to the figures in it too. */
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 @utility lift {
   box-shadow: var(--lift);
@@ -443,16 +446,20 @@
 .time-board {
   @apply rings;
 }
-/* The nearest place, on a short phone. Half open there is room for one line of it above the tab bar, so the name stands beside the minutes. */
-@media (max-height: 640px) and (max-width: 559.98px) {
+/*
+ * The nearest place, on a short phone or one on its side. There is room for one line of it above the tab bar, so the name stands
+ * beside the minutes, and both begin at the top, where they are seen first.
+ */
+@media (max-height: 640px) and (max-width: 559.98px), (min-width: 560px) and (max-height: 500px) {
   .answer {
     flex-wrap: nowrap;
-    align-items: center;
+    align-items: flex-start;
+    padding-block: 0.875rem;
   }
   .answer .answer-price {
     width: 4.75rem;
     flex-shrink: 0;
-    align-self: center;
+    align-self: flex-start;
   }
   .answer .answer-figure {
     font-size: 3.25rem;
@@ -466,7 +473,13 @@
     flex: 1 1 0;
   }
   .answer .answer-name > :first-child {
-    font-size: 1.4375rem;
+    font-size: 1.375rem;
+  }
+  /* No larger than in the lines under it, or the name beside it is cut to its first letters. */
+  .answer > img {
+    width: 3.75rem;
+    height: 3.75rem;
+    align-self: flex-start;
   }
   .answer-dial {
     display: none;
@@ -498,6 +511,12 @@
 @container sheet (max-width: 17rem) {
   .board-head {
     position: relative;
+  }
+}
+/* On the narrowest phones the choices in the header stand closer, so the last one is not out of sight. */
+@container sheet (max-width: 20rem) {
+  .board-head [role='group'] > button {
+    padding-inline: 0.3125rem;
   }
 }
 .sheet-gap {
@@ -619,7 +638,7 @@ dialog[data-tight] > .sheet-in > .sheet-words {
   scrollbar-width: thin;
   scrollbar-color: var(--c-rule) transparent;
   /* It is painted behind the list too, or the map would show through the glass there and nowhere else. */
-  padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(var(--side, 0.75rem) + var(--side-width, 28rem) + 0.75rem);
+  padding: 0.75rem max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) calc(var(--side, 0.75rem) + var(--side-width, 28rem) + 0.75rem);
   background: var(--c-page);
   container: stage / inline-size;
 }
@@ -632,6 +651,10 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 }
 .stage .tiles > section {
   margin-bottom: 0.75rem;
+}
+/* The stage has the same room at its foot as at its head. */
+.stage .tiles > section:last-child {
+  margin-bottom: 0;
 }
 .stage .time-board {
   margin-inline: 0;
@@ -706,6 +729,10 @@ dialog[data-tight] > .sheet-in > .sheet-words {
   .board-head {
     position: relative;
   }
+  /* Low enough to leave Directions on the screen. */
+  .landed.deck {
+    height: 9.5rem;
+  }
   /* The two choices stand beside the cards. */
   .deck-row {
     flex-direction: row;
@@ -716,6 +743,9 @@ dialog[data-tight] > .sheet-in > .sheet-words {
     flex: 1;
     min-width: 0;
     height: clamp(9rem, calc(94dvh - 9.5rem), 26rem);
+  }
+  .sheet-cards {
+    max-width: 40rem;
   }
   .deck-row > .deck-choices {
     grid-template-columns: 1fr;
@@ -870,6 +900,9 @@ dialog[open] {
 }
 @container deck (max-height: 20rem) {
   .card-board { min-height: 5.5rem; }
+  /* What is left of the board on a small phone. Any taller and the minutes lose their heads. */
+  .card-figure { font-size: 3.25rem; line-height: 0.78; }
+  .card-unit { font-size: 1.25rem; }
   .card-facts { -webkit-line-clamp: 1; }
   .card-try { display: none; }
 }
@@ -881,7 +914,11 @@ dialog[open] {
   .card { flex-direction: row; }
   .card-board { flex: 0 0 40%; min-height: 0; padding: 0.75rem 1rem; }
   .card-board > img:not(.absolute) { display: none; }
-  .card-figure { font-size: 3.5rem; line-height: 0.9; white-space: nowrap; }
+  /* Its board is narrow, so the minutes, what they are and how far stand under each other along one edge. */
+  .card-figure { font-size: 4rem; }
+  .card-figure, .card-unit { flex: 0 0 100%; white-space: nowrap; }
+  .card-unit { margin: 0.5rem 0 0; }
+  .card-far { margin-top: 0.25rem; font-weight: 400; }
   .card-text { flex: 1; min-width: 0; align-self: center; padding: 0.75rem 1rem; }
   .card-text h3 { font-size: 1.375rem; line-height: 1.1; }
 }
