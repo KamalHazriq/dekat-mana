@@ -78,6 +78,7 @@ export function Panel({
     const cover = () => {
       const top = was.current?.full ?? 0
       el.toggleAttribute('data-covers', top > 0 && el.scrollTop >= top - 1)
+      el.toggleAttribute('data-under', el.scrollTop > top + 2)
     }
     cover()
     el.addEventListener('scroll', cover, { passive: true })

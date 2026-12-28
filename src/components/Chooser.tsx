@@ -49,7 +49,7 @@ export function TickRow({ item, on, disabled = false, note, onChange }: { item: 
             <Words of={describe(place)} />
           </span>
         </span>
-        <span className="tnum shrink-0 text-[0.9375rem] text-muted">{note ?? (price ? [price.figure, price.unit].filter(Boolean).join(' ') : '')}</span>
+        <span className="tnum shrink-0 text-[0.9375rem] text-muted">{note ?? (price ? [[price.figure, price.unit].filter(Boolean).join(' '), price.far].filter(Boolean).join(', ') : '')}</span>
       </label>
     </li>
   )

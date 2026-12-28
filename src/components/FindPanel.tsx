@@ -52,6 +52,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
                 <span className="tnum flex items-baseline gap-1.5">
                   {price.figure && <b className="text-[2.75rem] leading-[0.86] font-extrabold tracking-[-0.02em]">{price.figure}</b>}
                   <b className="text-[1.25rem] leading-none whitespace-nowrap">{price.unit}</b>
+                  {price.far && <b className="ml-3 text-[1.25rem] leading-none whitespace-nowrap">{price.far}</b>}
                 </span>
                 {area && <span className="mt-2 block text-[0.9375rem] text-muted">To {find.area || find.city}, not the exact door</span>}
               </p>

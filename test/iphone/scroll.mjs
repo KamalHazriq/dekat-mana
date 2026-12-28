@@ -88,16 +88,23 @@ const send = (method, path, body) => new Promise((ok, no) => {
   })
   call.on('error', no).end(text)
 })
-const { sessionId, capabilities } = await send('POST', '/session', {
+const begin = () => send('POST', '/session', {
   capabilities: {
     alwaysMatch: {
       platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': UDID, 'appium:noReset': true,
+      // On a busy day a new iPhone takes far longer to start than the two minutes it is given otherwise.
+      'appium:simulatorStartupTimeout': 480000,
       'appium:autoAcceptAlerts': true, 'appium:newCommandTimeout': 600, 'appium:wdaLaunchTimeout': 420000, 'appium:wdaConnectionTimeout': 420000,
       // A page that is always moving a little never counts as idle.
       'appium:waitForIdleTimeout': 0, 'appium:skipLogCapture': true,
       ...(WDA ? { 'appium:usePreinstalledWDA': true, 'appium:prebuiltWDAPath': WDA } : {}),
     },
   },
+})
+// Nothing of the app is open yet, so a second try hides nothing about it.
+const { sessionId, capabilities } = await begin().catch((e) => {
+  console.log(`the iPhone was not ready, trying once more: ${e.message.slice(0, 160)}`)
+  return begin()
 })
 const at = `/session/${sessionId}`
 console.log(`iPhone: ${capabilities.deviceName ?? ''} iOS ${capabilities.platformVersion ?? ''}`)
@@ -142,9 +149,19 @@ async function finger(x1, y1, x2, y2) {
   return js(function () { return window.__felt })
 }
 
+/** Now and then a busy simulator does not answer in time. That says nothing about the page, so it is asked again, and the log says so. */
 const openUrl = async (path) => {
-  // Not in one go: the page is served from here, and could not be while this waits.
-  await new Promise((ok, no) => execFile('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180${path}`], (e) => (e ? no(e) : ok())))
+  for (let i = 1; ; i++) {
+    try {
+      // Not in one go: the page is served from here, and could not be while this waits.
+      await new Promise((ok, no) => execFile('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180${path}`], (e) => (e ? no(e) : ok())))
+      break
+    } catch (e) {
+      if (i === 3 || !/timed out/i.test(String(e))) throw e
+      console.log(`the simulator did not open the page in time, asking again (${i})`)
+      await wait(10_000)
+    }
+  }
   await wait(5000)
 }
 /** Presses the page until it feels it, and learns where on the glass it lies. */

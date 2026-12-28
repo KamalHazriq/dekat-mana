@@ -203,24 +203,37 @@ export const COMMON = new Set(
     'kuala lumpur kl shah alam petaling jaya bangi putrajaya cyberjaya mall').split(' '),
 )
 
-/** The Facebook page number of the same business: the same distinctive word in its name, within a short walk. */
-export function pageOf(d: Directory, p: Place): string {
-  if (!hasLocation(p)) return ''
-  const words = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter((w) => w.length > 1 && !COMMON.has(w))
-  const mine = words(p.name)
+const tellingWords = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter((w) => w.length > 1 && !COMMON.has(w))
+
+/** The page found under one name: the same distinctive word in it, within a short walk. */
+function pageUnder(d: Directory, p: Point, name: string): string {
+  const mine = tellingWords(name)
   if (!mine.length) return ''
+  const whole = squash(name)
   let best = { score: 0, page: '' }
   for (let i = 0; i < d.rows.length; i++) {
     const r = d.rows[i]
-    if (!r[4] || !d.plain[i].includes(` ${mine[0]}`)) continue
-    const m = distance(p, at(r))
+    if (!r[4]) continue
+    const from = at(r)
+    // About 250 m either way. Cheaper than the true distance, for 78,000 lines.
+    if (Math.abs(from.lat - p.lat) > 0.0023 || Math.abs(from.lng - p.lng) > 0.0023) continue
+    const m = distance(p, from)
     if (m > 250) continue
-    const theirs = words(r[0])
+    // "Kotak Riang88" and "KotakRiang 88" are one name.
+    const same = whole.length > 5 && squash(r[0]) === whole
+    if (!same && !d.plain[i].includes(` ${mine[0]}`)) continue
+    const theirs = tellingWords(r[0])
     const shared = mine.filter((w) => theirs.includes(w)).length
-    const score = shared / Math.max(mine.length, theirs.length) + shared / Math.min(mine.length, theirs.length || 1) - m / 500
-    if (shared && score > 1.05 && score > best.score) best = { score, page: big36(r[4]) }
+    const score = (same ? 2 : shared / Math.max(mine.length, theirs.length) + shared / Math.min(mine.length, theirs.length || 1)) - m / 500
+    if ((same || shared) && score > 1.05 && score > best.score) best = { score, page: big36(r[4]) }
   }
   return best.page
+}
+
+/** The Facebook page number of the same business, by the person's own name for it, or by the one it was matched to when that match is sure. */
+export function pageOf(d: Directory, p: Place): string {
+  if (!hasLocation(p)) return ''
+  return pageUnder(d, p, p.name) || (p.confidence === 'high' && p.matchedName ? pageUnder(d, p, p.matchedName) : '')
 }
 
 /** For names written without spaces, such as #monographdining or @cowboysbarbecuengrill. Built the first time it is needed. */

@@ -18,12 +18,15 @@ export interface Stop {
 
 const later = (d: Date, minutes: number) => new Date(d.getTime() + minutes * 60_000)
 
-/** Walks through the day in the order given. `minutes[0]` is where the day starts, and place i is row and column i + 1. */
-export function walkThrough(order: number[], minutes: number[][], stays: number[], start: Date, isOpen: (i: number, at: Date) => boolean | null): Stop[] {
+/** How many minutes from row `from` to column `to` when leaving at that time. */
+export type Ride = (from: number, to: number, at: Date) => number
+
+/** Walks through the day in the order given. Row 0 is where the day starts, and place i is row and column i + 1. */
+export function walkThrough(order: number[], minutes: Ride, stays: number[], start: Date, isOpen: (i: number, at: Date) => boolean | null): Stop[] {
   let now = start
   let from = 0
   return order.map((i) => {
-    const ride = Math.max(1, Math.round(minutes[from][i + 1]))
+    const ride = Math.max(1, Math.round(minutes(from, i + 1, now)))
     const arrive = later(now, ride)
     now = later(arrive, stays[i])
     from = i + 1
@@ -37,7 +40,7 @@ function* orders(rest: number[], done: number[] = []): Generator<number[]> {
 }
 
 /** Every order is tried, which is quick for a handful of places. The least driving wins, but arriving at a closed door counts as an hour and a half. */
-export function bestOrder(minutes: number[][], stays: number[], start: Date, isOpen: (i: number, at: Date) => boolean | null): number[] {
+export function bestOrder(minutes: Ride, stays: number[], start: Date, isOpen: (i: number, at: Date) => boolean | null): number[] {
   let best: { order: number[]; cost: number } | null = null
   for (const order of orders(stays.map((_, i) => i))) {
     const cost = walkThrough(order, minutes, stays, start, isOpen).reduce((n, s) => n + s.ride + (s.open === false ? 90 : 0), 0)

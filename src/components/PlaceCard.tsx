@@ -1,9 +1,9 @@
 import { Fragment, memo } from 'react'
-import { Check, Star } from 'lucide-react'
+import { Check, Footprints, Star } from 'lucide-react'
 import { formatDrive, guessMinutes, type Drive } from '../data/routes'
 import { useSign } from '../hooks/useHours'
 import { formatDistance } from '../lib/geo'
-import { describe, type Place } from '../lib/places'
+import { astray, describe, type Place } from '../lib/places'
 import { Mark } from './Mark'
 import { Thumb, useSeen } from './Picture'
 
@@ -22,25 +22,62 @@ export const walkMinutes = (metres: number) => Math.max(1, Math.round((metres * 
 /** How long it takes to get there, for sorting and for whether it will still be open. */
 export const minutesAway = (a: Away) => (walks(a.metres, a.rough) ? walkMinutes(a.metres) : a.drive ? Math.round(a.drive.seconds / 60) : Math.round(guessMinutes(a.metres)))
 
+export interface Price {
+  figure: string
+  unit: string
+  /** How far that is, by road for a drive. '' when the figure is the distance itself. */
+  far: string
+  walk: boolean
+  spoken: string
+}
+
 /** The figure that stands where a menu has its price: minutes when they are known, distance when not. */
-export function priceOf(away: Away): { figure: string; unit: string; spoken: string } {
+export function priceOf(away: Away): Price {
   if (walks(away.metres, away.rough)) {
-    if (away.metres < 30) return { figure: '0', unit: 'You are here', spoken: 'You are here' }
+    if (away.metres < 30) return { figure: '0', unit: 'You are here', far: '', walk: true, spoken: 'You are here' }
     const n = walkMinutes(away.metres)
-    return { figure: String(n), unit: 'min walk', spoken: `${n} minute walk` }
+    const far = formatDistance(away.metres)
+    return { figure: String(n), unit: 'min walk', far, walk: true, spoken: `${n} minute walk, ${far}` }
   }
   if (away.drive) {
     const text = formatDrive(away.drive)
     const m = text.match(/^(\d+) min$/)
-    return m ? { figure: m[1], unit: 'min drive', spoken: `${m[1]} minute drive` } : { figure: text.replace(/\s*min$/, '').replace(' h ', 'h'), unit: 'drive', spoken: `${text} drive` }
+    const far = formatDistance(away.drive.metres)
+    return m
+      ? { figure: m[1], unit: 'min drive', far, walk: false, spoken: `${m[1]} minute drive, ${far}` }
+      : { figure: text.replace(/\s*min$/, '').replace(' h ', 'h'), unit: 'drive', far, walk: false, spoken: `${text} drive, ${far}` }
   }
   const text = formatDistance(away.metres, away.rough)
   const m = text.match(/^([\d.]+) (k?m)$/)
-  return m ? { figure: m[1], unit: m[2], spoken: text } : { figure: '', unit: text, spoken: text }
+  return m ? { figure: m[1], unit: m[2], far: '', walk: false, spoken: text } : { figure: '', unit: text, far: '', walk: false, spoken: text }
+}
+
+/** The column at the start of a line: the minutes, and under them the distance. */
+export function Cost({ price, lead = false, quiet = false }: { price: Price; lead?: boolean; quiet?: boolean }) {
+  const { figure, far } = price
+  // "min" is short enough to stand beside the figure. A drive needs no word of its own, and a walk has a mark.
+  const unit = far ? (price.unit.startsWith('min') ? 'min' : '') : price.unit
+  const small = figure.length > 3
+  return (
+    <span className="tnum w-18 shrink-0">
+      <span className={quiet ? 'text-muted' : ''} aria-hidden="true">
+        <span className="flex items-baseline gap-1">
+          {figure && <span className={`font-extrabold tracking-[-0.02em] ${small ? 'text-[1.5rem] leading-[1.07]' : lead ? 'text-[2.375rem] leading-[0.86]' : 'text-[1.875rem] leading-[0.86]'}`}>{figure}</span>}
+          {unit && <span className={`text-[0.9375rem] leading-tight ${figure ? 'text-muted' : 'font-bold'}`}>{unit}</span>}
+        </span>
+        {far && (
+          <span className="mt-1.5 flex items-center gap-1 text-[0.9375rem] leading-tight font-bold whitespace-nowrap">
+            {price.walk && <Footprints className="size-3.5 shrink-0 text-muted" />}{far}
+          </span>
+        )}
+      </span>
+      <span className="sr-only">{price.spoken}. </span>
+    </span>
+  )
 }
 
 export function Rating({ place, count = false }: { place: Place; count?: boolean }) {
-  if (place.googleRating === null) return null
+  if (place.googleRating === null || astray(place)) return null
   return (
     <span className="tnum whitespace-nowrap">
       <Star className="mr-1 inline-block size-[0.9em] fill-star align-[-0.08em] text-star" aria-hidden="true" />
@@ -79,19 +116,10 @@ export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOp
         type="button"
         data-first={lead || undefined}
         onClick={() => onOpen(place)}
-        className={`flex w-full gap-3 px-4 text-left hover:bg-panel active:bg-panel ${lead ? 'py-4' : 'py-3'}`}
+        data-place={place.ids[0]}
+        className={`flex w-full gap-3 px-4 text-left hover:bg-panel active:bg-panel data-hot:bg-panel ${lead ? 'py-4' : 'py-3'}`}
       >
-        {price && (
-          <span className="tnum w-15 shrink-0">
-            <span className={shut ? 'text-muted' : ''} aria-hidden="true">
-              {price.figure && (
-                <span className={`block leading-[0.86] font-extrabold tracking-[-0.02em] ${price.figure.length > 3 ? 'text-[1.375rem] leading-[1.2]' : lead ? 'text-[2.75rem]' : 'text-[1.875rem]'}`}>{price.figure}</span>
-              )}
-              <span className={`block text-[0.875rem] leading-tight ${price.figure ? 'mt-1 text-muted' : 'pt-1 font-bold'}`}>{price.unit}</span>
-            </span>
-            <span className="sr-only">{price.spoken}. </span>
-          </span>
-        )}
+        {price && <Cost price={price} lead={lead} quiet={shut} />}
         <span className="min-w-0 flex-1 self-center">
           <span className={`line-clamp-2 leading-[1.15] font-bold ${lead ? 'text-[1.4375rem]' : 'text-[1.1875rem]'}`}>{place.name}</span>
           {/* Runs on as one sentence, so a short one takes one line and a long one never loses its rating. */}
@@ -106,6 +134,7 @@ export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOp
             <span className="text-ink"><Rating place={place} /></span>
             {friend.map((o) => <span key={o.name} className="ml-2.5 whitespace-nowrap text-ink">{o.name} <span aria-hidden="true">★</span><span className="sr-only">gave it</span> {o.stars}</span>)}
           </span>
+          {astray(place) && <span className="mt-0.5 block text-[0.9375rem] leading-snug font-bold text-warn">The pin may be wrong</span>}
           {/* Closed places stay where they are. They only say so. */}
           {door && door.state !== 'open' && <span className={`mt-0.5 block text-[0.9375rem] leading-snug font-bold ${shut ? 'text-warn' : ''}`}>{door.text}</span>}
         </span>

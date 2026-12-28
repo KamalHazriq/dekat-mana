@@ -1,3 +1,5 @@
+import { ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import type { Food } from '../lib/foods'
 import { Button } from './ui'
 
@@ -14,9 +16,17 @@ export function FoodRow({ kinds, unknown, value, onChange, onSort }: {
   onSort: () => void
 }) {
   const all: { value: FoodPick; label: string; count?: number }[] = [{ value: '', label: 'Every kind' }, ...kinds, ...(unknown ? [{ value: 'other' as const, label: 'Not said', count: unknown }] : [])]
+  const row = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  const look = () => {
+    const r = row.current
+    if (r) setMore(r.scrollLeft + r.clientWidth < r.scrollWidth - 8)
+  }
+  useEffect(look, [kinds.length])
   return (
     <>
-      <div role="group" aria-label="Kind of food" className="no-bar flex gap-1.5 overflow-x-auto px-3 pt-2.5">
+      <div className="relative">
+      <div ref={row} onScroll={look} role="group" aria-label="Kind of food" className={`no-bar flex gap-1.5 overflow-x-auto px-3 pt-2.5 ${more ? 'row-on' : ''}`}>
         {all.map((k) => (
           <button
             key={k.value} type="button" aria-pressed={value === k.value} onClick={() => onChange(value === k.value ? '' : k.value)}
@@ -25,6 +35,13 @@ export function FoodRow({ kinds, unknown, value, onChange, onSort }: {
             {k.label}{k.count !== undefined && <span className={`tnum ml-1.5 font-normal ${value === k.value ? '' : 'text-muted'}`}>{k.count}</span>}
           </button>
         ))}
+      </div>
+      {/* A finger pushes the row along. A mouse has nothing to push with. Keys reach every kind by themselves. */}
+      {more && (
+        <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.7, behavior: 'smooth' })} className="mouse-only absolute top-2.5 right-1.5 size-11 place-items-center rounded-full bg-ink text-bg">
+          <ChevronRight className="size-5.5" strokeWidth={2.5} />
+        </button>
+      )}
       </div>
       {value === 'other' && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 card mx-2 mt-2.5 px-4 py-3">
