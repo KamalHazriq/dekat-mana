@@ -882,8 +882,13 @@ dialog[open] {
     top: 0.75rem !important;
   }
 }
+/* Inside the edge, because the map fills the screen and a ring around it would not be seen. */
 .maplibregl-canvas:focus-visible {
-  outline: none;
+  outline-offset: -5px;
+}
+.maplibregl-ctrl-attrib-button:focus-visible {
+  outline: 3px solid var(--c-me) !important;
+  outline-offset: 1px;
 }
 
 /*
@@ -1057,7 +1062,7 @@ dialog[open] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog[open], .arrive, .me::before, .waiting, .landed, .dealt, .pop { animation: none; }
+  dialog[open], .arrive, .me::before, .waiting, .landed, .dealt, .pop, .pin-card { animation: none; }
   .deck-card { transition: none; }
   .deck-card.nudge { animation: none; }
 }
