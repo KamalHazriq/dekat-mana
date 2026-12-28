@@ -21,10 +21,15 @@ export interface Snapshot {
   owner: string
 }
 
+/** A change that waits. Its mark tells it from another one that says the same. One kept by an older version has none. */
+type Waiting = Op & { mark?: string }
+const marked = (op: Op): Waiting => ({ ...op, mark: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}` })
+const nameOf = (op: Waiting) => op.mark ?? JSON.stringify(op)
+
 interface Saved {
   values: Cell[][]
   readAt: number | null
-  queue: Op[]
+  queue: Waiting[]
   fresh?: FreshRow[]
   tabs?: Record<string, string[]>
   who?: string
@@ -92,7 +97,9 @@ export class ListStore {
   private mine = new Set<string>()
   private written = ''
   /** What a second window on the same list is still waiting to send. */
-  private others: Op[] = []
+  private others: Waiting[] = []
+  /** What stood in the queue on the phone when this window last read or wrote it. */
+  private stood = new Set<string>()
   /** Whether the last try to keep everything on the phone worked. */
   private kept = true
   private moved = false
@@ -111,6 +118,8 @@ export class ListStore {
         const s = JSON.parse(raw) as Saved
         if (Array.isArray(s.values) && Array.isArray(s.queue)) this.saved = s
         if (!this.saved.values.length) this.saved.values = starter
+        this.written = raw
+        this.stood = new Set(this.saved.queue.map(nameOf))
       }
     } catch {
       /* unreadable copy: start from the sheet */
@@ -138,15 +147,17 @@ export class ListStore {
   /** Several changes at once, sent one after another. */
   changeAll(ops: Op[]) {
     if (!ops.length) return
-    this.saved.queue.push(...ops)
-    this.own(ops)
+    const all = ops.map(marked)
+    this.saved.queue.push(...all)
+    this.own(all)
     this.persist()
     this.publish({})
     void this.sync()
   }
 
   /** Shows the change now, saves it on the phone, then sends it. */
-  change(op: Op) {
+  change(change: Op) {
+    const op = marked(change)
     // Undoing an add that was never sent needs no trip to the sheet, unless it is being sent right now.
     const pending = op.type === 'remove' && !this.busy
       ? this.saved.queue.findIndex((q) => q.type === 'add' && q.row.id === op.id)
@@ -184,8 +195,8 @@ export class ListStore {
     // A change the sheet would not take. The list is still read, so it never goes stale behind it.
     let refused: BackendError | null = null
     let together = Boolean(backend.sendMany)
-    const settle = (op: Op, why: BackendError | null) => {
-      this.saved.queue.shift()
+    const settle = (op: Waiting, why: BackendError | null) => {
+      this.saved.queue = this.saved.queue.filter((q) => q !== op)
       if (op.type === 'add') this.saved.tried = this.saved.tried?.filter((id) => id !== op.row.id)
       // It said no for good. Drop it, or it would block everything behind it.
       if (why) {
@@ -195,6 +206,7 @@ export class ListStore {
       this.saved.values = applyOps(this.saved.values, [op], this.saved.who)
       this.saved.fresh = this.saved.fresh?.filter((f) => !(op.type === 'add' && op.from?.tab === f.tab && op.from.key === f.key) && !(op.type === 'link' && op.tab === f.tab && op.keys.includes(f.key)))
     }
+    this.dropSent()
     try {
       while (this.saved.queue.length) {
         const group = this.saved.queue.slice(0, together ? 25 : 1)
@@ -247,8 +259,27 @@ export class ListStore {
     }
   }
 
-  private own(ops: Op[]) {
-    for (const op of ops) this.mine.add(JSON.stringify(op))
+  private own(ops: Waiting[]) {
+    for (const op of ops) this.mine.add(nameOf(op))
+  }
+
+  /**
+   * A second window may have sent what this one had waiting too. It is gone from the phone's queue then, and sending it
+   * again could undo something newer.
+   */
+  private dropSent() {
+    if (!this.storage || listNow(this.storage) !== this.on) return
+    const there = this.storage.getItem(KEY)
+    if (there === null || there === this.written) return
+    const theirs = waitingIn(there)
+    // A copy that cannot be read says nothing about what was sent.
+    if (!theirs) return
+    const still = new Set(theirs.map(nameOf))
+    const gone = this.saved.queue.filter((op) => this.stood.has(nameOf(op)) && !still.has(nameOf(op)))
+    if (!gone.length) return
+    this.saved.queue = this.saved.queue.filter((op) => !gone.includes(op))
+    // With no sheet nothing is ever sent, so the other window has taken it back.
+    if (this.backend) this.saved.values = applyOps(this.saved.values, gone, this.saved.who)
   }
 
   private persist() {
@@ -261,10 +292,25 @@ export class ListStore {
       if (this.moved) return
       const there = this.storage.getItem(KEY)
       // A second window on the same list may have changes of its own waiting. They stay, however often this one writes.
-      if (there !== this.written) this.others = there ? waitingIn(there).filter((op) => !this.mine.has(JSON.stringify(op))) : []
-      this.written = JSON.stringify({ ...this.saved, queue: [...this.saved.queue, ...this.others] })
-      this.storage.setItem(KEY, this.written)
-      this.kept = true
+      if (there !== this.written) this.others = there ? (waitingIn(there) ?? []).filter((op) => !this.mine.has(nameOf(op))) : []
+      this.dropSent()
+      const queue = [...this.saved.queue, ...this.others]
+      const names = queue.map(nameOf)
+      const put = (what: Saved) => {
+        const text = JSON.stringify(what)
+        this.storage!.setItem(KEY, text)
+        this.written = text
+        this.stood = new Set(names)
+        this.kept = true
+      }
+      try {
+        put({ ...this.saved, queue })
+      } catch (e) {
+        // A full phone. The copy of the list can be read from the sheet again and a change cannot, so the change stays.
+        if (!this.backend) throw e
+        if (names.length === this.stood.size && names.every((n) => this.stood.has(n))) this.kept = true
+        else put({ values: [], readAt: null, queue, who: this.saved.who, owner: this.saved.owner, tried: this.saved.tried })
+      }
     } catch {
       /* storage full or blocked: the app still works while it is open, and says that it could not keep it */
     }
@@ -307,12 +353,12 @@ export class ListStore {
   }
 }
 
-function waitingIn(text: string): Op[] {
+function waitingIn(text: string): Waiting[] | null {
   try {
     const { queue } = JSON.parse(text) as Saved
-    return Array.isArray(queue) ? queue : []
+    return Array.isArray(queue) ? queue : null
   } catch {
-    return []
+    return null
   }
 }
 
