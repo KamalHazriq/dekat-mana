@@ -1,5 +1,5 @@
 // audit.cjs [part] : what the audit of December 2026 found on the screen, each checked on its own, and the map when it is zoomed out.
-// Parts: removed typing offline guess sheets first far full swipe photo discover stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
+// Parts: removed typing offline guess sheets first far full swipe photo offer discover stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -373,6 +373,40 @@ const parts = {
         ok('and it is still there after a reload', await p.locator('article img[src^="blob:"]').evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false))
       } else { await p.getByRole('button', { name: 'Back to the list' }).click(); await p.waitForTimeout(500) }
     }
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+  },
+  /** The message after a visit takes a photo in one tap, unless there is one already. */
+  async offer(ok) {
+    const p = await open({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }, 'few')
+    const png = { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }
+    const add = p.getByRole('button', { name: 'Add photo', exact: true }), undo = p.getByRole('button', { name: 'Undo' }), d = p.locator('dialog[open]')
+    const been = async (name, before = async () => {}) => {
+      await p.locator('.sheet-body li button', { hasText: name }).first().click()
+      await p.getByRole('button', { name: 'I’ve been' }).click()
+      await p.waitForTimeout(500)
+      await before()
+      await d.getByRole('button', { name: 'Save', exact: true }).click()
+      await p.waitForTimeout(600)
+    }
+    await been('Kedai Tiga')
+    for (const size of ['', '200%']) {
+      await p.evaluate((x) => { document.documentElement.style.fontSize = x }, size)
+      await p.waitForTimeout(200)
+      const [a, u] = [await add.boundingBox(), await undo.boundingBox()], cut = await add.evaluate((e) => [e, e.previousElementSibling].some((x) => x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1))
+      ok(`the message has a photo button${size && ', whole with letters twice the size'}`, a && u && !cut && a.height >= 44 && a.x >= 0 && u.x + u.width <= 321 && a.y >= 0 && u.y + u.height <= 568 && (a.x + a.width <= u.x || a.y + a.height <= u.y), JSON.stringify([a, u].map((r) => r && Object.values(r).map(Math.round))))
+      await p.screenshot({ path: `${S}out/offer${size && '-large'}.png` })
+    }
+    await p.evaluate(() => { document.documentElement.style.fontSize = '' })
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), add.click()])
+    await p.waitForTimeout(7500)
+    await chooser.setFiles(png)
+    await p.waitForTimeout(900)
+    ok('one tap, and a photo chosen later still finds its place', await p.locator('article img[src^="blob:"]').count() === 1)
+    await p.getByRole('button', { name: 'Back to the list' }).click()
+    await p.waitForTimeout(500)
+    await been('Kedai Empat', () => d.locator('input[type=file]').setInputFiles(png))
+    ok('no button when the form took a photo already', await undo.count() === 1 && await add.count() === 0)
     ok('no errors', !p.errs.length, p.errs[0])
     await p.context().close()
   },

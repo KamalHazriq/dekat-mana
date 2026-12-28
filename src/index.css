@@ -430,11 +430,12 @@
  * stops, a short slow drag was pulled back to where it began.
  */
 .shell {
-  --top: calc(max(0.75rem, env(safe-area-inset-top)) + 4rem);
+  /* What floats over the map stops growing with the letters, so that very large ones leave room for the list. */
+  --top: calc(max(min(0.75rem, 16px), env(safe-area-inset-top)) + min(4rem, 76px));
   --peek: calc(8.5rem + env(safe-area-inset-bottom));
   /* The tab bar floats, a little lower than the line that goes home. */
-  --under: max(0.625rem, calc(env(safe-area-inset-bottom) - 0.75rem));
-  --tabs: calc(4rem + var(--under));
+  --under: max(min(0.625rem, 12px), calc(env(safe-area-inset-bottom) - 0.75rem));
+  --tabs: calc(min(4rem, 76px) + var(--under));
 }
 /* The list runs on under the tab bar. A place's own page has none. */
 .over-tabs {
@@ -492,7 +493,7 @@
 }
 .tabs {
   bottom: var(--under);
-  height: 4rem;
+  height: min(4rem, 76px);
   background: var(--dock);
   -webkit-backdrop-filter: var(--blur-bar);
   backdrop-filter: var(--blur-bar);

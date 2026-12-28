@@ -278,12 +278,8 @@ because the two are never updated together: see `src/data/bridge.ts` for how an 
 
 ## Ideas that are left
 
-Nothing here is promised. The first two are worth the most.
+Nothing here is promised. The first is worth the most.
 
-1. **More of the owner's own photos.** Free, and the best way left to more pictures: make adding one quicker right after a visit.
-2. **Better drive times.** Collect a few real comparisons from the owner and adjust the curve in `src/lib/traffic.ts`.
-3. Close a form by swiping it down.
-4. Shorter closing animations.
-5. A quiet placeholder where something takes more than a second to load.
-6. A named region and zoom buttons for the map, for people who use a screen reader or a keyboard.
-7. Haiku's trending search is built but unproven, because it needs the owner's own key at about 5 US cents a look.
+1. **Better drive times.** Collect a few real comparisons from the owner and adjust the curve in `src/lib/traffic.ts`.
+2. Shorter closing animations.
+3. Haiku's trending search is built but unproven, because it needs the owner's own key at about 5 US cents a look.

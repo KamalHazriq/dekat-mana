@@ -92,7 +92,7 @@ export function VisitSheet({ place, went, again = false, photo, onSave, onPhoto,
   again?: boolean
   /** The person's own photo of it, if there is one. */
   photo: string
-  onSave: (change: Patch, undo: Patch) => void
+  onSave: (change: Patch, undo: Patch, pictured: boolean) => void
   onPhoto: (f: File) => void
   /** Puts it back on the wishlist. */
   onNever: () => void
@@ -107,15 +107,17 @@ export function VisitSheet({ place, went, again = false, photo, onSave, onPhoto,
   const [shot, setShot] = useState<{ file: File; src: string } | null>(null)
   useEffect(() => () => void (shot && URL.revokeObjectURL(shot.src)), [shot])
 
+  const src = shot?.src ?? photo
+
   function save() {
     onSave(
       { visited: true, ...(again ? visitAgain(place, day) : { visited_at: day }), plan_at: '', rating: stars || '', ...(review.trim() !== place.review ? { review: review.trim() } : {}) },
       { visited: place.visited, visited_at: place.visitedAt, ...(again ? { earlier_visits: place.earlier.join(', ') } : {}), plan_at: place.planAt, rating: place.stars || '', ...(review.trim() !== place.review ? { review: place.review } : {}) },
+      Boolean(src),
     )
     if (shot) onPhoto(shot.file)
     onClose()
   }
-  const src = shot?.src ?? photo
 
   return (
     <Sheet title={again ? `How was ${place.name} this time?` : `How was ${place.name}?`} onClose={onClose} footer={<Button look="main" onClick={save} className="w-full text-[1.1875rem]">Save</Button>}>
