@@ -224,8 +224,9 @@ Replace the road service with a stand-in in tests, so the free one is left alone
 In `test/browser`, all with made-up places. They need Python 3, curl, and Playwright with Chromium installed globally. On Windows use WSL.
 
 ```sh
-test/browser/run.sh bash all.sh                              # everything without arguments, about four minutes. "bad" must be 0
-test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets far full stage
+test/browser/run.sh bash all.sh                              # everything without arguments, about six minutes. "bad" must be 0
+test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full stage
+test/browser/run.sh node stress.cjs tap-phone 7               # broken tap-phone tap-laptop clock roads offline access large, and the seed for the tapping
 test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
 test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%
 test/browser/run.sh node shapes.cjs small 320 568 light red  # one shape: name, width, height, scheme, colour, glass, size of text
@@ -235,6 +236,9 @@ test/browser/run.sh node perf.cjs                            # sliding the day o
 SKIP_BUILD=1 test/browser/run.sh ...                         # when the last build is still right
 NODE_PATH=$(npm root -g) node test/browser/live.cjs          # the live site after a release. Also live-glass.cjs
 ```
+
+`update.cjs` needs the build of the live version in `test/browser/out/old`: build `main` in a worktree and copy its `dist` there. `axe-core` is a test-only
+dependency (MPL-2.0) and is not in the build.
 
 `many.cjs` makes the list of 150 made-up places that Insights needs, and `shot.cjs` takes one picture of one page. The part `far` uses the real
 map, so it needs a way to `tiles.openfreemap.org`. Four cores draw about two or three pages at a time. With more, checks run out of time and it is not the app's fault.
