@@ -242,6 +242,7 @@ test/browser/run.sh node audit.cjs far                       # one part of the a
 test/browser/run.sh node letters2.cjs plans                 # letters at twice the size: inbox ideas plans
 test/browser/run.sh node stress.cjs tap-phone 7               # broken tap-phone tap-laptop clock abroad roads offline access policy large, and the seed for the tapping
 test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
+test/browser/run.sh node spots.cjs open full                 # several places on one spot of the map: open full look large beside
 test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%
 test/browser/run.sh node shapes.cjs small 320 568 light red  # one shape: name, width, height, scheme, colour, glass, size of text
 test/browser/run.sh node contrast.cjs blue-glass dark        # looks: red blue green pink black, with -glass or -solid
