@@ -90,7 +90,7 @@ let question = null
 let n = 0
 const server = createServer((req, res) => {
   const path = decodeURIComponent(req.url.split('?')[0])
-  if (path === '/ask' || path === '/told') heard = Date.now()
+  if (/^\/(ask|told|question-)/.test(path)) heard = Date.now()
   if (path === '/ask') {
     listening?.end('{}')
     listening = res
