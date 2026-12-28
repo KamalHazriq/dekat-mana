@@ -437,6 +437,15 @@
   --under: max(min(0.625rem, 12px), calc(env(safe-area-inset-bottom) - 0.75rem));
   --tabs: calc(min(4rem, 76px) + var(--under));
 }
+/* With very large letters nothing of what is typed could be seen beside the two buttons, so they make way for a search. */
+.top-bar {
+  container: bar / inline-size;
+}
+@container bar (max-width: 16rem) {
+  .top-bar > label:has(button) ~ button {
+    display: none;
+  }
+}
 /* The list runs on under the tab bar. A place's own page has none. */
 .over-tabs {
   --peek: calc(8.75rem + var(--tabs));
