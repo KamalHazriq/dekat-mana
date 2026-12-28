@@ -11,6 +11,8 @@ export interface Snapshot {
   problem: BackendError | null
   /** The phone could not keep these changes, because it is full or lets nothing be kept. They are lost when the app is closed before they are sent. */
   unkept: boolean
+  /** They could not be kept because a second window has opened another list. */
+  moved: boolean
   /** Names in the person's own tabs that are not on the list yet. */
   fresh: FreshRow[]
   tabs: Record<string, string[]>
@@ -81,7 +83,7 @@ export function applyOps(values: Cell[][], ops: Op[], who = ''): Cell[][] {
 
 export class ListStore {
   private saved: Saved = { values: [], readAt: null, queue: [] }
-  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null, unkept: false, fresh: [], tabs: {}, who: '', owner: '' }
+  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null, unkept: false, moved: false, fresh: [], tabs: {}, who: '', owner: '' }
   private listeners = new Set<() => void>()
   private busy: Promise<void> | null = null
   private again = false
@@ -89,8 +91,11 @@ export class ListStore {
   /** Every change this window has had, so those of a second window can be told apart. */
   private mine = new Set<string>()
   private written = ''
+  /** What a second window on the same list is still waiting to send. */
+  private others: Op[] = []
   /** Whether the last try to keep everything on the phone worked. */
   private kept = true
+  private moved = false
   private on = ''
 
   constructor(
@@ -252,12 +257,12 @@ export class ListStore {
     if (!this.storage) return
     try {
       // A second window has moved on to another list, and this one must not be written over it.
-      if (listNow(this.storage) !== this.on) return
+      this.moved = listNow(this.storage) !== this.on
+      if (this.moved) return
       const there = this.storage.getItem(KEY)
-      let queue = this.saved.queue
-      // A second window on the same list may have changes of its own waiting. They stay.
-      if (there && there !== this.written) queue = [...queue, ...waitingIn(there).filter((op) => !this.mine.has(JSON.stringify(op)))]
-      this.written = JSON.stringify({ ...this.saved, queue })
+      // A second window on the same list may have changes of its own waiting. They stay, however often this one writes.
+      if (there !== this.written) this.others = there ? waitingIn(there).filter((op) => !this.mine.has(JSON.stringify(op))) : []
+      this.written = JSON.stringify({ ...this.saved, queue: [...this.saved.queue, ...this.others] })
       this.storage.setItem(KEY, this.written)
       this.kept = true
     } catch {
@@ -276,7 +281,7 @@ export class ListStore {
       this.saved.queue.flatMap((q) => (q.type === 'add' && q.from ? [`${q.from.tab}|${q.from.key}`] : q.type === 'link' ? q.keys.map((k) => `${q.tab}|${k}`) : [])),
     )
     const fresh = (this.saved.fresh ?? []).filter((f) => !settled.has(`${f.tab}|${f.key}`))
-    this.snap = { ...this.snap, fresh, tabs: this.saved.tabs ?? {}, who: this.saved.who ?? '', owner: this.saved.owner ?? '', places, readAt: this.saved.readAt, waiting: this.saved.queue.length, unkept: !this.kept && this.saved.queue.length > 0, ...part }
+    this.snap = { ...this.snap, fresh, tabs: this.saved.tabs ?? {}, who: this.saved.who ?? '', owner: this.saved.owner ?? '', places, readAt: this.saved.readAt, waiting: this.saved.queue.length, unkept: !this.kept && this.saved.queue.length > 0, moved: this.moved, ...part }
     this.tell()
   }
 

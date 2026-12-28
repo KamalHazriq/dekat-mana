@@ -127,6 +127,10 @@ const TOO_FAR = 400_000
 const NO_ROOM = 'This phone has no room to keep your last changes.'
 const NO_ROOM_ALONE = `${NO_ROOM} Make room on the phone, or they are gone once Dekat is closed.`
 const NO_ROOM_SENDING = `${NO_ROOM} Leave Dekat open until they are sent, or make room on the phone.`
+/** The same when nothing is full, but a second window shows another list. */
+const MOVED = 'Dekat shows another list in a second window, so your last changes here are not kept.'
+const MOVED_ALONE = `${MOVED} They are gone once this window is closed.`
+const MOVED_SENDING = `${MOVED} Leave this window open until they are sent.`
 
 export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello, start, arrival, onArrived, onLink, onBegin, linkFor, guestOf, onHome }: Props) {
   const snap = useSyncExternalStore(store.subscribe, store.get)
@@ -1163,13 +1167,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }
 
   function notice() {
-    const { problem, waiting, readAt, unkept } = snap
+    const { problem, waiting, readAt, unkept, moved } = snap
     if (mode === 'sample') {
       const mine = snap.places.filter((p) => p.addedInApp).length
       return (
         <div className="border-b border-rule bg-panel px-5 py-4">
           <p className="text-[1.25rem] leading-tight font-extrabold">These are sample places</p>
-          <p className="mt-1 mb-3 text-muted">Connect your Google Sheet to see your own.{unkept ? <b className="mt-1 block text-ink">{NO_ROOM_ALONE}</b> : mine > 0 && ` The ${mine === 1 ? 'place' : `${mine} places`} you saved ${mine === 1 ? 'is' : 'are'} kept on this phone, and will go to your sheet.`}</p>
+          <p className="mt-1 mb-3 text-muted">Connect your Google Sheet to see your own.{unkept ? <b className="mt-1 block text-ink">{moved ? MOVED_ALONE : NO_ROOM_ALONE}</b> : mine > 0 && ` The ${mine === 1 ? 'place' : `${mine} places`} you saved ${mine === 1 ? 'is' : 'are'} kept on this phone, and will go to your sheet.`}</p>
           <div className="flex flex-wrap gap-2.5">
             <Button className="!bg-ink !text-bg" onClick={() => setForm('connect')}>Connect my Google Sheet</Button>
             <ImportButton quiet onImport={onImport} />
@@ -1178,7 +1182,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       )
     }
     const ask = inbox.length > QUIET ? inbox.length : inbox.filter((r) => r.same).length
-    const lines: string[] = unkept ? [mode === 'file' ? NO_ROOM_ALONE : NO_ROOM_SENDING] : []
+    const lines: string[] = unkept ? [mode === 'file' ? (moved ? MOVED_ALONE : NO_ROOM_ALONE) : moved ? MOVED_SENDING : NO_ROOM_SENDING] : []
     if (problem && mode === 'sheet') {
       const whose = guestOf === null ? 'your sheet' : `${guestOf || 'your friend'}’s list`
       if (problem.code === 'offline') lines.push(`Could not reach ${whose}.${readAt ? ` Last read ${ago(readAt)}.` : ''}`)
@@ -1211,7 +1215,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const total = `${n} ${n === 1 ? 'place' : 'places'}`
     if (mode === 'sample') return 'Showing sample places.'
     if (mode === 'file') {
-      if (snap.unkept) return `${total}. ${NO_ROOM}`
+      if (snap.unkept) return `${total}. ${snap.moved ? MOVED : NO_ROOM}`
       return `${total}, kept on this phone.${snap.waiting ? ` ${snap.waiting} ${snap.waiting === 1 ? 'change' : 'changes'} on this phone will go to your sheet once it is connected.` : ' Connect your sheet to keep both in step.'}`
     }
     if (guestOf !== null) return `${guestOf || 'A friend'}’s list. ${total}${snap.readAt ? `, read ${ago(snap.readAt)}` : ''}.`

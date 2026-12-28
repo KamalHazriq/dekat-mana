@@ -43,6 +43,26 @@ describe('nothing typed in the sheet is lost', () => {
     expect(food[2].slice(1, 4)).toEqual(['Warung Hijau', 'Kajang', 'Roti, and ask for the sambal'])
     expect(listed(b).map((p) => p.name)).toEqual(['Senja Grill'])
   })
+  it('leaves a tick, stars or words that were put in the row the app wrote', () => {
+    for (const [col, typed] of [[4, true], [6, '★★★★'], [7, 'after payday'], [7, '2026-12-20']] as [number, string | boolean][]) {
+      const food = foodies()
+      const b = loadBridge(table(), { tabs: { Foodies: food } })
+      b.call('add', { row: { ...roti } })
+      food[2][col] = typed
+      expect(b.call('remove', { id: roti.id }).ok).toBe(true)
+      expect([food[2][1], food[2][col]]).toEqual(['Warung Hijau', typed])
+      expect(listed(b).map((p) => p.name)).toEqual(['Senja Grill'])
+    }
+  })
+  it('empties a row that says only what the app wrote, with a visit on it too', () => {
+    const food = foodies()
+    const b = loadBridge(table(), { tabs: { Foodies: food } })
+    b.call('add', { row: { ...roti } })
+    b.call('update', { ids: [roti.id], patch: { visited: true, visited_at: '2026-12-20', rating: 4 } })
+    expect(food[2].slice(4)).toEqual([true, '', '★★★★☆', '2026-12-20'])
+    b.call('remove', { id: roti.id })
+    expect(food[2].slice(1)).toEqual(['', '', '', false, '', '', ''])
+  })
   it('does not write a new place over words under the list', () => {
     const food = [...foodies(), ['', '', 'Ask Mak about the one in Kuantan', '', '', '', '', '']]
     const b = loadBridge(table(), { tabs: { Foodies: food } })
@@ -154,6 +174,22 @@ describe('changes on their way to the sheet', () => {
     two.change(add('fo-4', 'Kopi'))
     expect(names()).toEqual(['Kopi', 'Teh'])
   })
+  it('keeps them however often this window writes', async () => {
+    const disk = memory()
+    const two = new ListStore(null, disk)
+    const one = new ListStore({ canRemove: true, list: async () => [['id', 'name']], send: async () => {} }, disk)
+    const names = () => (JSON.parse(disk.getItem('dekat.list')!) as { queue: { row: { name: string } }[] }).queue.map((q) => q.row.name).sort()
+    two.change(add('fo-3', 'Teh'))
+    one.change(add('fo-2', 'Roti'))
+    one.change(add('fo-4', 'Kopi'))
+    await one.sync()
+    await one.sync()
+    expect(names()).toEqual(['Teh'])
+    // And what the other one has taken back in the meantime does not return.
+    two.change({ type: 'remove', id: 'fo-3' })
+    await one.sync()
+    expect(names()).toEqual([])
+  })
   it('says so while a change could not be kept on the phone', async () => {
     const disk = memory()
     let full = true
@@ -187,6 +223,8 @@ describe('changes on their way to the sheet', () => {
     old.change(add('fo-2', 'Roti'))
     expect(disk.getItem('dekat.list')).toContain('Teh')
     expect(disk.getItem('dekat.list')).not.toContain('Roti')
+    // It says why, and does not blame a full phone.
+    expect(old.get()).toMatchObject({ unkept: true, moved: true })
   })
 })
 

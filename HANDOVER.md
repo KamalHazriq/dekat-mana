@@ -1,7 +1,7 @@
 # Handover
 
-For the next person or AI that works on Dekat. Written 28 December 2026. The live version is `main` at `e2cacd4` (#20).
-The Insights page, the refreshed look and the fixes from an audit are on the branch `claude/trusting-ritchie-u34ih2` until the owner says to release.
+For the next person or AI that works on Dekat. Written 28 December 2026. The live version is `main`.
+The Insights page, the refreshed look and the fixes from an audit came with #21, which the owner asked to release on 28 December 2026.
 
 **This repo is public, and holds everything needed to carry on.** The one thing it leaves out is the owner's own data: the
 link to their sheet and the places in it. The owner gives the link in the prompt below.
@@ -47,14 +47,14 @@ Start by telling me, in a few lines, what state the app is in and what you sugge
 
 ## Where things stand
 
-Everything up to #20 is merged and live. What is new is on the branch above and **not live yet**.
+Everything up to #21 is merged, and every merge to `main` goes live by itself.
 
 | Thing | State |
 | --- | --- |
-| App on `main` | `40d7d6d`, live on GitHub Pages, checked on the live site on 28 December 2026 |
-| Unit tests | 303 pass on the branch |
-| iPhone check (Safari on a simulator) | Passed on #18. **Not run for the branch.** `scroll.mjs` was changed for the new first card and for Insights, and only its way of finding things was tried, in Chromium |
-| Script in the owner's sheet | Last published 27 December 2026, the same as on `main`. **The branch changes it**, so it has to be published again after the release: see "Changing the script in the sheet" |
+| App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
+| Unit tests | 307 pass |
+| iPhone check (Safari on a simulator) | Passed on `9ff8b88`, before forms could be pulled down and before the page had rules of its own. It runs again on #21, and its result stands there |
+| Script in the owner's sheet | Last published 27 December 2026, **before #21 changed it**, so it has to be published again: see "Changing the script in the sheet" |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
 | Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
 
@@ -64,7 +64,7 @@ Everything up to #20 is merged and live. What is new is on the branch above and 
 2. Connect the phone: in the sheet on a computer, **Dekat > Connect a phone > Open Dekat and connect**, scan with the
    iPhone, copy the connect code, **Share > Add to Home Screen**, open the new icon, **Connect my Google Sheet**, paste.
    Until this is done, **Share this list** does not appear, and TikTok links cannot fill in the form or bring a cover.
-3. After the release of the branch: publish the script again from the laptop, with `node connect.mjs`. The app works without it, but the faults in the script stay until then.
+3. Publish the script again from the laptop, with `node connect.mjs`. The app works without it, but the faults in the script stay until then.
 4. Fix the pin of a cave that was matched to a temple nearby. The owner knows which: open it, tap **Fix it**.
 5. Compare a drive time with Google Maps now and then, and say if it is far off.
 
@@ -90,6 +90,7 @@ All of it between 26 and 28 December 2026. The pull requests hold the details.
 | #15 | Kinds of food, opening hours, sending places, choosing together, sharing the list, planning a day |
 | #17 | The glass look in five colours, and a much faster app |
 | #18 | Times with usual traffic, km on every place, bigger pins, cards that rise under a mouse, a solid header while scrolling |
+| #21 | Insights, a calmer look, minutes on far places too, the fixes of the audit, forms that can be pulled down, and rules for which code may run |
 
 ## The audit of December 2026
 
@@ -267,7 +268,7 @@ A larger set of checks ran on the owner's real list, so it is not here. Until it
 
 ### Changing the script in the sheet
 
-**The script on the branch differs from the one in the owner's sheet** (see the audit above). A merge does **not** update the sheet. After changing `apps-script/Code.gs`, put the new `Code.gs` in the folder where the owner's
+**Since #21 the script here differs from the one in the owner's sheet**, until the owner has published it again (see the audit above). A merge does **not** update the sheet. After changing `apps-script/Code.gs`, put the new `Code.gs` in the folder where the owner's
 laptop has the connector and run `node connect.mjs` there. It uses a `Code.gs` beside it before the one in the repo. The address and the connect code stay the same. The app must keep working with an older script,
 because the two are never updated together: see `src/data/bridge.ts` for how an action the script does not have is handled.
 
