@@ -543,7 +543,13 @@ const parts = {
       await p.waitForTimeout(500)
     }
     const choose = async () => (await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Add photo', exact: true }).click()]))[0]
-    const put = async (chooser) => { await chooser.setFiles(png); await p.waitForTimeout(900) }
+    // Chromium makes the picture in a quiet moment, which can take it a second to find.
+    const put = async (chooser) => {
+      const had = await own()
+      await chooser.setFiles(png)
+      for (let i = 0; i < 50 && await own() === had; i++) await p.waitForTimeout(100)
+      await p.waitForTimeout(300)
+    }
 
     p = await open(PHONE, 'few')
     await visit('Kedai Tiga', 'I’ve been')
