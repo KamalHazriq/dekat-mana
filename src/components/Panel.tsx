@@ -20,6 +20,15 @@ function heights(el: HTMLElement) {
   return { gap, half: Math.max(0, Math.min(gap, open - peek)), peek }
 }
 
+/**
+ * A phone on its side with very large letters. Between the search and the pages there is no room left for a place, so they stand
+ * over the map instead, and the list has the whole height. See [data-low] in index.css. Only the letters tell, so CSS cannot ask.
+ */
+function low() {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  document.documentElement.toggleAttribute('data-low', matchMedia('(min-width: 560px) and (max-height: 500px)').matches && window.innerHeight < 13 * rem)
+}
+
 /** Pixels of map hidden at the bottom, never counting more than half open. */
 export function hiddenBelow(el: HTMLElement | null): number {
   if (!el) return 0
@@ -67,6 +76,7 @@ export function Panel({
     const el = panel.ref.current
     if (!el) return
     const measure = () => {
+      low()
       el.style.setProperty('--port', `${el.clientHeight}px`)
       const { gap, half } = heights(el)
       const before = was.current
@@ -107,7 +117,7 @@ export function Panel({
       </section>
     </div>
     {/* With the panel at the side there is no gap above it, so these stand on the map itself. */}
-    {floating && <div className="fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 hidden flex-col gap-2 beside:flex">{floating}</div>}
+    {floating && <div className="beside-map fixed right-[max(0.75rem,env(safe-area-inset-right))] bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-10 hidden flex-col gap-2 beside:flex">{floating}</div>}
     </>
   )
 }

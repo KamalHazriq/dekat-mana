@@ -512,7 +512,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const covered = useCallback(() => {
     const box = bar.current?.getBoundingClientRect()
-    if (matchMedia(BESIDE).matches) return { top: 0, right: 0, bottom: 0, left: (box?.right ?? 0) + 12 }
+    if (matchMedia(BESIDE).matches) {
+      // With very large letters the search, with the credits under it, and the pages stand over the map. See [data-low] in index.css.
+      const over = document.documentElement.hasAttribute('data-low')
+      const tabs = over && document.querySelector('.tabs')?.getBoundingClientRect()
+      return { top: over ? (bar.current?.firstElementChild?.getBoundingClientRect().bottom ?? 0) + 32 : 0, right: 0, bottom: tabs ? window.innerHeight - tabs.top : 0, left: (box?.right ?? 0) + 12 }
+    }
     const open = detail.ref.current ?? list.ref.current
     return { top: box?.bottom ?? 0, right: 0, bottom: hiddenBelow(open), left: 0 }
   }, [])
