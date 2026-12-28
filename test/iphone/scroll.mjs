@@ -72,6 +72,10 @@ const server = createServer((req, res) => {
     res.setHeader('cache-control', 'no-store')
     return res.end(path === '/probe.js' ? PROBE_FILE : `window.__answer = (async () => ${question.js})()`)
   }
+  if (path === '/worker.js') {
+    res.setHeader('content-type', 'text/javascript')
+    return res.end('postMessage(1)')
+  }
   if (path === '/warm') {
     res.setHeader('content-type', 'text/html')
     return res.end(`<!doctype html><meta name="viewport" content="width=device-width">${PROBE}<body style="margin:0;height:300vh;background:#cde;font:20px sans-serif;-webkit-user-select:none">Getting ready`)
@@ -345,6 +349,23 @@ async function run(build) {
   // Whether the page's own rules stood in the way of the page.
   const rules = await js(function () { return { set: !!document.querySelector('meta[http-equiv="Content-Security-Policy" i]'), refused: [...new Set(window.__refused)] } })
   rows.push({ screen: 'The page’s own rules', on: rules.set ? 'nothing is refused' : 'it has none', ok: rules.refused.length ? false : null, note: rules.refused.slice(0, 4).join('; ') })
+
+  // What those rules have to let through: the font of the figures, pictures kept on the phone, and the kinds of worker a map uses.
+  const lets = await js(async function () {
+    const soon = (p) => Promise.race([p, new Promise((k) => setTimeout(k, 5000, false))])
+    const picture = (src) => soon(new Promise((k) => { const i = new Image(); i.onload = () => k(true); i.onerror = () => k(false); i.src = src }))
+    const worker = (src) => soon(new Promise((k) => { try { const w = new Worker(src); w.onmessage = () => k(true); w.onerror = () => k(false) } catch { k(false) } }))
+    const g = document.createElement('canvas')
+    g.width = g.height = 4
+    const blob = await new Promise((k) => g.toBlob(k))
+    return {
+      'the font of the figures': [...document.fonts].some((f) => /Figure|Extra Condensed/i.test(f.family) && f.status === 'loaded'),
+      'a picture kept here': await picture(URL.createObjectURL(blob)), 'a picture in the page': await picture(g.toDataURL()),
+      'a worker of its own': await worker('/worker.js'), 'a worker made here': await worker(URL.createObjectURL(new Blob(['postMessage(1)'], { type: 'text/javascript' }))),
+    }
+  }).catch((e) => ({ [String(e).slice(0, 80)]: false }))
+  // The old version is only there for its scrolling.
+  for (const [on, ok] of Object.entries(lets)) rows.push({ screen: 'What the rules allow', on, ok: ok || !rules.set ? null : false, note: ok ? 'it works' : 'it does not work' })
 
   for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
   writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))

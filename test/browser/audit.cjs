@@ -1,5 +1,5 @@
 // audit.cjs [part] : what the audit of December 2026 found on the screen, each checked on its own, and the map when it is zoomed out.
-// Parts: removed typing offline guess sheets first far full swipe photo stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
+// Parts: removed typing offline guess sheets first far full swipe photo discover stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -367,6 +367,29 @@ const parts = {
     }
     ok('no errors', !p.errs.length, p.errs[0])
     await p.context().close()
+  },
+  /** On Discover the map and the list say the same, and a mouse has buttons to come closer. */
+  async discover(ok) {
+    const p = await open(LAPTOP, 'few')
+    await p.getByRole('button', { name: 'Discover', exact: true }).click()
+    await p.waitForTimeout(5000)
+    const list = await p.locator('.sheet-body li').evaluateAll((r) => Object.fromEntries(r.map((x) => [x.querySelector('.font-bold.line-clamp-2')?.textContent, x.textContent.match(/(\d+) minute (?:drive|walk)/)?.[1]]).filter((x) => x[1])))
+    const map = await p.evaluate(() => Object.fromEntries(window.dekatMap.queryRenderedFeatures({ layers: ['tag'] }).map((f) => [f.properties.name, f.properties.tag])))
+    const both = Object.keys(map).filter((k) => list[k]), off = both.filter((k) => map[k] !== `${list[k]} min`)
+    ok('the pins say the minutes of the list', both.length > 2 && !off.length, `${both.length} the same${off.length ? `, ${map[off[0]]} against ${list[off[0]]} min` : ''}`)
+    const zoom = () => p.evaluate(() => window.dekatMap.getZoom()), was = await zoom()
+    await p.getByRole('button', { name: 'Zoom in' }).click()
+    await p.waitForTimeout(900)
+    const closer = await zoom()
+    await p.getByRole('button', { name: 'Zoom out' }).focus()
+    await p.keyboard.press('Enter')
+    await p.waitForTimeout(900)
+    ok('Zoom in and Zoom out work, by mouse and by key', closer > was + 0.5 && await zoom() < closer - 0.5, [was, closer, await zoom()].map((z) => z.toFixed(1)).join(' '))
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+    const q = await open(PHONE, 'few')
+    ok('a phone has no such buttons', await q.getByRole('button', { name: 'Zoom in' }).count() === 0)
+    await q.context().close()
   },
   async stage(ok) {
     const p = await open(LAPTOP, 'many')

@@ -1,5 +1,5 @@
 // stress.cjs [part] [seed] : things that ought never to happen, and do. Broken data, random tapping, the clock, a bad connection, access rules and large text.
-// Parts: broken tap-phone tap-laptop clock roads offline access large. The tapping is the same for the same seed, 1 unless another is given.
+// Parts: broken tap-phone tap-laptop clock roads offline access policy large. The tapping is the same for the same seed, 1 unless another is given.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -176,7 +176,8 @@ const parts = {
   },
   async access(ok) {
     for (const [shape, what] of [[PHONE, 'phone'], [LAPTOP, 'laptop']]) {
-      const p = await open(shape, many())
+      // The page's own rules refuse a script from outside, as they should. This one is only for looking.
+      const p = await open(shape, many(), { more: { bypassCSP: true } })
       await p.addScriptTag({ path: AXE })
       const look = async () => (await p.evaluate(async () => (await window.axe.run(document, { resultTypes: ['violations'], rules: { 'color-contrast': { enabled: false } } })).violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length}, ${v.nodes[0].html.slice(0, 110)}`)))
       const found = []
@@ -195,6 +196,74 @@ const parts = {
       ok(`${what}: a button without a name would be noticed`, (await look()).some((v) => v.startsWith('button-name')))
       await p.context().close()
     }
+  },
+  /** The page's own rules for what may run and load: nothing of the app is refused, and what somebody slips in is. */
+  async policy(ok) {
+    const c = await b.newContext({ timezoneId: 'Asia/Kuala_Lumpur', ...HERE, ...LAPTOP })
+    c.setDefaultTimeout(20000)
+    await require('./roads.cjs')(c)
+    const rows = table([{ ...good, id: 'fo-00000001', name: 'Dari Helaian' }, { ...good, id: 'fo-00000002', name: 'Dua', lat: 3.08, source_link: 'https://www.tiktok.com/@x/video/7000000000000000001' }])
+    const heard = []
+    // Google really answers by sending the page on to script.googleusercontent.com. Playwright cannot stand in for that, and connect-src allows any https address.
+    await c.route('https://script.google.com/**', (r) => { const m = r.request().postDataJSON(); heard.push(m.action); return r.fulfill({ json: { ok: true, data: m.action === 'sync' ? { rows, fresh: [], tabs: {}, who: '', owner: '' } : m.action === 'lookup' ? [] : {} }, headers: { 'access-control-allow-origin': '*' } }) })
+    await c.route('https://nominatim.openstreetmap.org/**', (r) => r.fulfill({ json: [{ lat: '3.1', lon: '101.6', name: 'Zzq Jauh', display_name: 'Zzq Jauh', category: 'amenity' }], headers: { 'access-control-allow-origin': '*' } }))
+    await c.route('https://www.tiktok.com/**', (r) => r.fulfill({ contentType: 'text/html', body: 'player' }))
+    const p = await c.newPage(), errs = []
+    p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)))
+    await p.addInitScript(() => { window.refused = []; addEventListener('securitypolicyviolation', (e) => window.refused.push(`${e.effectiveDirective}: ${e.blockedURI}`)) })
+    const all = []
+    const note = async () => all.push(...(await p.evaluate(() => window.refused.splice(0))))
+    await p.goto('http://localhost:4173/#connect=dekat:' + Buffer.from(JSON.stringify({ u: 'https://script.google.com/macros/s/ONE/exec', k: 'a'.repeat(64) })).toString('base64url'))
+    await p.waitForTimeout(3000)
+    await p.keyboard.press('Escape')
+    ok('the page has rules', await p.locator('meta[http-equiv="Content-Security-Policy"]').count() === 1)
+    ok('the sheet connects and is read', (await p.locator('.sheet-body li [data-place]').count()) === 2, heard.join())
+    ok('the figures have their own font', await p.evaluate(() => [...document.fonts].some((f) => /Figure|Extra Condensed/i.test(f.family) && f.status === 'loaded')))
+    ok('the map is drawn, with its tags', await p.evaluate(() => window.dekatMap?.isStyleLoaded() && window.dekatMap.queryRenderedFeatures({ layers: ['tag'] }).length > 0 && window.dekatMap.queryRenderedFeatures().length > 50))
+    await p.locator('.sheet-body li button', { hasText: 'Dua' }).first().click()
+    await p.waitForTimeout(700)
+    await p.getByRole('button', { name: 'Play the TikTok' }).click()
+    await p.waitForTimeout(700)
+    ok('a TikTok plays in the page', (await p.frames().find((f) => /tiktok/.test(f.url()))?.locator('body').innerText().catch(() => '')) === 'player')
+    await p.locator('article input[type=file]').first().setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') })
+    await p.waitForTimeout(900)
+    ok('a photo of one’s own shows', await p.locator('article img[src^="blob:"]').first().evaluate((i) => i.naturalWidth > 0).catch(() => false))
+    await p.getByRole('button', { name: 'I’ve been' }).click()
+    await p.waitForTimeout(500)
+    await p.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+    await p.waitForTimeout(900)
+    ok('a change reaches the sheet', heard.includes('update'), heard.join())
+    await p.getByRole('button', { name: 'Back to the list' }).click()
+    await p.getByRole('searchbox').fill('zzqjauh')
+    await p.waitForTimeout(700)
+    await p.getByRole('searchbox').press('Enter')
+    await p.getByText('Zzq Jauh').first().waitFor().catch(() => {})
+    ok('searching further finds a place', (await p.getByText('Zzq Jauh').count()) > 0)
+    await p.getByRole('button', { name: 'Clear the search' }).click()
+    for (const t of TABS) { await go(p, t); await note() }
+    await p.evaluate(() => navigator.serviceWorker.ready)
+    await p.waitForTimeout(1000)
+    await p.reload()
+    await p.waitForTimeout(2500)
+    ok('the service worker has the page', await p.evaluate(() => !!navigator.serviceWorker.controller))
+    await note()
+    ok('nothing of the app is refused', !all.length && !errs.length, all.slice(0, 5).join('; ') || errs[0])
+    // Everything somebody might slip in.
+    const slip = await p.evaluate(async () => {
+      window.hurt = []
+      window.refused.length = 0
+      const s = document.createElement('script'); s.textContent = 'window.hurt.push("inline")'; document.body.append(s)
+      const o = document.createElement('script'); o.src = 'https://example.com/x.js'; document.body.append(o)
+      const d = document.createElement('div'); d.innerHTML = '<img src="data:x" onerror="window.hurt.push(\'handler\')">'; document.body.append(d)
+      // A moment later, because what a check runs directly is let through.
+      setTimeout(() => { try { (0, eval)('window.hurt.push("eval")') } catch { window.evalRefused = true } }, 50)
+      const f = document.createElement('iframe'); f.src = 'https://example.com/'; document.body.append(f)
+      const base = document.createElement('base'); base.href = 'https://example.com/'; document.head.append(base)
+      await new Promise((k) => setTimeout(k, 800))
+      return { evalRefused: window.evalRefused, hurt: window.hurt, refused: [...new Set(window.refused.map((r) => r.split(':')[0]))].sort(), base: document.baseURI }
+    })
+    ok('code that somebody slips in does not run', !slip.hurt.length && slip.evalRefused && /localhost/.test(slip.base) && ['script-src-elem', 'script-src-attr', 'frame-src', 'base-uri'].every((d) => slip.refused.includes(d)), `${slip.hurt.join()} refused: ${slip.refused.join(', ')}`)
+    await c.close()
   },
   /** With letters twice their size the list still needs room to be read. */
   async large(ok) {
