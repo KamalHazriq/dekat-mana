@@ -1,5 +1,5 @@
 import { PERSONAL, parseSheet, readPeople, type Cell, type Place } from '../lib/places'
-import { bringBack, seenIn, together as withOthers } from './merge'
+import { bringBack, gone as goneFrom, seenIn, together as withOthers } from './merge'
 import { BackendError, type Backend, type FreshRow, type NewRow, type Op, type Reading } from './backend'
 
 export interface Snapshot {
@@ -158,6 +158,8 @@ export class ListStore {
 
   /** Shows the change now, saves it on the phone, then sends it. */
   change(change: Op) {
+    // A second window may have sent the very thing that is taken back here.
+    this.dropSent()
     const op = marked(this.knowing(change))
     // Undoing an add that was never sent needs no trip to the sheet, unless it is being sent right now.
     const pending = op.type === 'remove' && !this.busy
@@ -198,17 +200,19 @@ export class ListStore {
     let together = Boolean(backend.sendMany)
     /** Places that were put back already, so that it never goes round. */
     const back = new Set<string>()
+    /** The place was taken off on another device. What was written about it brings it back. */
+    const putBack = (op: Waiting): boolean => {
+      const row = op.type === 'update' && !back.has(op.ids[0]) ? bringBack(op, this.saved.values, this.saved.who ?? '') : null
+      if (!row) return false
+      back.add(row.id)
+      const again = marked({ type: 'add', row })
+      this.saved.queue = this.saved.queue.flatMap((q) => (q === op ? [again, op] : [q]))
+      this.own([again])
+      refused = new BackendError('back', `${row.name} was taken off the list on another phone. It is back, because of what you wrote about it here.`, false)
+      return true
+    }
     const settle = (op: Waiting, why: BackendError | null) => {
-      // The place was taken off on another device. What was written about it brings it back.
-      const row = why?.code === 'not_found' && op.type === 'update' && !back.has(op.ids[0]) ? bringBack(op, this.saved.values, this.saved.who ?? '') : null
-      if (row) {
-        back.add(row.id)
-        const again = marked({ type: 'add', row })
-        this.saved.queue = this.saved.queue.flatMap((q) => (q === op ? [again, op] : [q]))
-        this.own([again])
-        refused = new BackendError('back', `${row.name} was taken off the list on another phone. It is back, because of what you wrote about it here.`, false)
-        return
-      }
+      if (why?.code === 'not_found' && putBack(op)) return
       this.saved.queue = this.saved.queue.filter((q) => q !== op)
       if (op.type === 'add') this.saved.tried = this.saved.tried?.filter((id) => id !== op.row.id)
       // It said no for good. Drop it, or it would block everything behind it.
@@ -261,6 +265,11 @@ export class ListStore {
       }
       const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
       parseSheet(got.rows)
+      // Something still waits for a place that is not in there any more. Its row is only known here, and not after this.
+      for (const op of [...this.saved.queue]) {
+        const id = op.type === 'update' ? op.ids[0] : ''
+        if (id && goneFrom(op, got.rows) && !this.saved.queue.some((q) => (q.type === 'add' && q.row.id === id) || (q.type === 'remove' && q.id === id))) putBack(op)
+      }
       this.saved.values = got.rows
       this.saved.fresh = got.fresh
       this.saved.tabs = got.tabs
@@ -276,7 +285,7 @@ export class ListStore {
 
   /** A change to a visit remembers what it was made from. */
   private knowing(op: Op): Op {
-    if (!this.backend || op.type !== 'update' || (op.patch.visited_at === undefined && op.patch.review === undefined)) return op
+    if (!this.backend || op.type !== 'update' || !PERSONAL.some((k) => op.patch[k] !== undefined)) return op
     const seen = seenIn(applyOps(this.saved.values, this.saved.queue, this.saved.who), op.ids[0], this.saved.who ?? '', Date.now())
     return seen ? { ...op, seen } : op
   }
@@ -291,7 +300,7 @@ export class ListStore {
   private async meet(backend: Backend) {
     const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
     parseSheet(got.rows)
-    this.saved.queue = this.saved.queue.map((op) => withOthers(op, got.rows, got.who ?? ''))
+    this.saved.queue = this.saved.queue.map((op, _, queue) => withOthers(op, got.rows, got.who ?? '', queue))
     this.own(this.saved.queue)
     this.persist()
   }

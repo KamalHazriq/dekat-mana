@@ -91,18 +91,19 @@ export interface People {
   people: string[]
 }
 
-/** What a change to a visit was made from: the days and words this device knew, and when. It is not sent. */
+/** What a change to a visit was made from: the days, words and stars this device knew, and when. It is not sent. */
 export interface Seen {
   at: number
   days: string[]
   review: string
+  rating: string
 }
 
 export type Op =
   | { type: 'add'; row: NewRow; from?: { tab: string; key: string } }
   /** Says which place these names in a tab are. No id leaves them out for good. */
   | { type: 'link'; tab: string; keys: string[]; id: string }
-  | { type: 'update'; ids: string[]; patch: Patch; seen?: Seen }
+  | { type: 'update'; ids: string[]; patch: Patch; seen?: Seen; /** As it was written, before anything of another device was put beside it. */ made?: Patch }
   | { type: 'remove'; id: string }
 
 export interface Candidate extends Point {
