@@ -337,7 +337,8 @@ function Details({ id, category, what, price, notes, hours, onChange }: {
 }) {
   return (
     <>
-      <div className="grid grid-cols-[3fr_2fr] gap-3">
+      {/* With large letters the two stand under each other, or there is no room to see a price. */}
+      <div className="@container"><div className="grid grid-cols-[3fr_2fr] gap-3 @max-[15rem]:grid-cols-1">
         <Field label={isFood(category) ? 'Kind of food' : 'What it is'} htmlFor={`${id}-what`}>
           <input id={`${id}-what`} className={field} value={what} maxLength={60} autoCapitalize="sentences" list={isFood(category) ? `${id}-kinds` : undefined} onChange={(e) => onChange({ what: e.target.value })} />
           <datalist id={`${id}-kinds`}>{FOODS.map((f) => <option key={f.value} value={f.label} />)}</datalist>
@@ -345,7 +346,7 @@ function Details({ id, category, what, price, notes, hours, onChange }: {
         <Field label="Price" htmlFor={`${id}-price`}>
           <input id={`${id}-price`} className={field} value={price} maxLength={60} placeholder="RM" onChange={(e) => onChange({ price: e.target.value })} />
         </Field>
-      </div>
+      </div></div>
       <HoursField value={hours} onChange={(v) => onChange({ hours: v })} />
       <Field label="Notes" htmlFor={`${id}-notes`}>
         <textarea id={`${id}-notes`} rows={3} maxLength={900} className={`${field} grows block min-h-24 resize-none py-2.5`} value={notes} onChange={(e) => onChange({ notes: e.target.value })} />

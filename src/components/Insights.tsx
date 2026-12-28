@@ -349,9 +349,9 @@ function Saved({ habit: h, most, onKind }: { habit: Habit; most: number; onKind:
 }
 
 const Fix = ({ what, onClick, children }: { what: string; onClick: () => void; children: ReactNode }) => (
-  <li>
+  <li className="@container">
     <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-3 rounded-thumb px-2 py-1.5 text-left hover:bg-panel active:bg-press">
-      <span className="min-w-0 flex-1 leading-tight"><b className="line-clamp-1">{what}</b><span className="mt-0.5 line-clamp-2 text-[0.9375rem] text-muted">{children}</span></span>
+      <span className="min-w-0 flex-1 leading-tight"><b className="line-clamp-1 @max-[15rem]:line-clamp-none">{what}</b><span className="mt-0.5 line-clamp-2 @max-[15rem]:line-clamp-none text-[0.9375rem] text-muted">{children}</span></span>
       <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden="true" />
     </button>
   </li>

@@ -1,5 +1,5 @@
 // audit.cjs [part] : what the audit of December 2026 found on the screen, each checked on its own, and the map when it is zoomed out.
-// Parts: removed typing offline guess sheets first far full swipe photo offer discover stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
+// Parts: removed typing offline guess sheets first far full swipe photo offer lands discover stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -471,6 +471,56 @@ const parts = {
     await been('Kedai Empat', () => d.locator('input[type=file]').setInputFiles(png))
     ok('no button when the form took a photo already', await undo.count() === 1 && await add.count() === 0)
     ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+  },
+  /** The photo offered after a visit lands on the place that was visited, whatever happens while it is chosen. */
+  async lands(ok) {
+    const png = { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }
+    let p
+    const own = () => p.evaluate(async () => {
+      const db = await new Promise((k) => { const r = indexedDB.open('dekat'); r.onsuccess = () => k(r.result) })
+      const all = await new Promise((k) => { const r = db.transaction('pictures').objectStore('pictures').getAll(); r.onsuccess = () => k(r.result) })
+      db.close()
+      return all.filter((x) => x.own).map((x) => x.id).join()
+    })
+    const visit = async (name, button) => {
+      const back = p.getByRole('button', { name: 'Back to the list' })
+      if (await back.count()) await back.click()
+      await p.waitForTimeout(500)
+      await p.locator('.sheet-body li button', { hasText: name }).first().click()
+      await p.waitForTimeout(500)
+      await p.getByRole('button', { name: button }).first().click()
+      await p.waitForTimeout(500)
+      await p.locator('dialog[open]').getByRole('button', { name: 'Save', exact: true }).click()
+      await p.waitForTimeout(500)
+    }
+    const choose = async () => (await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Add photo', exact: true }).click()]))[0]
+    const put = async (chooser) => { await chooser.setFiles(png); await p.waitForTimeout(900) }
+
+    p = await open(PHONE, 'few')
+    await visit('Kedai Tiga', 'I’ve been')
+    const slow = await choose()
+    await visit('Kedai Empat', 'I’ve been')
+    await put(slow)
+    ok('on the first place, when a second visit is written down meanwhile', await own() === 'fo-00000004', await own())
+    await p.context().setOffline(true)
+    await p.getByRole('button', { name: 'Back to the list' }).click()
+    await p.getByRole('button', { name: 'Been', exact: true }).click()
+    await visit('Kedai Empat', /^You went/)
+    await put(await choose())
+    ok('with no signal, and for a visit that is changed later', (await own()).split(',').includes('fo-00000005'), await own())
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+
+    p = await open(PHONE, 'few')
+    await p.getByRole('button', { name: 'Discover', exact: true }).click()
+    await p.waitForTimeout(1500)
+    const name = await p.locator('.sheet-body li .font-bold.line-clamp-2').first().innerText()
+    await visit(name, /been/i)
+    await put(await choose())
+    const row = await p.evaluate(() => JSON.parse(localStorage.getItem('dekat.list')).queue.find((o) => o.type === 'add')?.row.id)
+    ok('on a place from Discover, under the name it has on the list', row && await own() === row && await p.locator('article img[src^="blob:"]').count() === 1, `${row} ${await own()}`)
+    ok('no errors there', !p.errs.length, p.errs[0])
     await p.context().close()
   },
   /** On Discover the map and the list say the same, and a mouse has buttons to come closer. */

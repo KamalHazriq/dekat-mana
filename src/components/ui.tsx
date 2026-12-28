@@ -240,7 +240,7 @@ export const heading = 'text-[1.25rem] leading-tight font-extrabold'
 /** The heading over a stretch of the list, with how many are in it. */
 export function Band({ label, count }: { label: string; count: number }) {
   return (
-    <h2 className={`flex items-baseline justify-between px-5 pt-4 pb-0.5 ${heading}`}>
+    <h2 className={`band flex items-baseline justify-between px-5 pt-4 pb-0.5 ${heading}`}>
       {label} <span className="tnum text-[0.9375rem] font-normal text-muted">{count}</span>
     </h2>
   )

@@ -36,8 +36,8 @@ export function TickRow({ item, on, disabled = false, note, onChange }: { item: 
   const { place, away } = item
   const price = away && priceOf(away)
   return (
-    <li>
-      <label className={`flex min-h-14 items-center gap-3.5 py-2.5 ${disabled ? 'text-muted' : 'cursor-pointer active:opacity-60'}`}>
+    <li className="@container">
+      <label className={`flex min-h-14 items-center gap-3.5 py-2.5 @max-[15rem]:flex-wrap @max-[15rem]:gap-y-1 ${disabled ? 'text-muted' : 'cursor-pointer active:opacity-60'}`}>
         <input type="checkbox" className="peer sr-only" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
         <span aria-hidden="true" className={`grid size-7 shrink-0 place-items-center rounded-[8px] border-2 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-me ${on ? 'border-ink bg-ink text-bg' : disabled ? 'border-rule' : 'border-muted'}`}>
           {on && <Check className="size-5" strokeWidth={3.5} />}
@@ -49,7 +49,7 @@ export function TickRow({ item, on, disabled = false, note, onChange }: { item: 
             <Words of={describe(place)} />
           </span>
         </span>
-        <span className="tnum shrink-0 text-right text-[0.9375rem] leading-snug text-muted max-[359px]:max-w-20">{note ?? (price ? [[price.figure, price.unit].filter(Boolean).join(' '), price.far].filter(Boolean).join(', ') : '')}</span>
+        <span className="tnum shrink-0 text-right text-[0.9375rem] leading-snug text-muted max-[359px]:max-w-20 @max-[15rem]:max-w-none @max-[15rem]:basis-full @max-[15rem]:pl-10.5 @max-[15rem]:text-left">{note ?? (price ? [[price.figure, price.unit].filter(Boolean).join(' '), price.far].filter(Boolean).join(', ') : '')}</span>
       </label>
     </li>
   )

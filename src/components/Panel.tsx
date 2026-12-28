@@ -4,6 +4,8 @@ export type Stop = 'peek' | 'half' | 'full'
 /** Half open shows a few places, and the whole top of a place page, but always leaves a good part of the map. */
 const LEAST = 0.57
 const MOST = 0.72
+/** With very large letters the header alone would fill that, so it opens further, until the first place is seen. */
+const MOST_LARGE = 0.88
 
 function heights(el: HTMLElement) {
   const gap = el.querySelector<HTMLElement>('.sheet-gap')?.offsetHeight ?? 0
@@ -14,7 +16,7 @@ function heights(el: HTMLElement) {
   const under = body ? parseFloat(getComputedStyle(body).paddingBottom) : 0
   const room = el.clientHeight - under
   const want = first && body ? first.getBoundingClientRect().bottom - body.getBoundingClientRect().top + 18 : 0
-  const open = under + Math.min(room * MOST, Math.max(room * LEAST, want))
+  const open = under + Math.min(room * (room < 22 * parseFloat(getComputedStyle(document.documentElement).fontSize) ? MOST_LARGE : MOST), Math.max(room * LEAST, want))
   return { gap, half: Math.max(0, Math.min(gap, open - peek)), peek }
 }
 

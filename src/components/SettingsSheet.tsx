@@ -174,11 +174,11 @@ function GooglePhotos() {
             Add your own Google Maps key to see photos, opening hours and reviews on each place, and Google’s live results with ratings when you search. The first 10,000 a month are free, then about US$1 for each 1,000. The key stays on this phone.
           </p>
           <label htmlFor={id} className="sr-only">Google Maps key</label>
-          <div className="mt-3 flex gap-2">
+          <div className="@container mt-3"><div className="flex gap-2 @max-[15rem]:flex-wrap">
             <input id={id} className={field} value={text} placeholder="AIza…" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-invalid={wrong}
               onChange={(e) => { setText(e.target.value); setWrong(false) }} />
             <Button onClick={keep} disabled={!text.trim()}>Save</Button>
-          </div>
+          </div></div>
           {wrong && <p role="alert" className="mt-2 text-[0.9375rem] text-warn">That is not a Google Maps key. It starts with “AIza” and is 39 characters long.</p>}
           <a className="mt-1 inline-flex min-h-11 items-center font-bold underline decoration-2 decoration-current/35 underline-offset-4" href="https://github.com/KamalHazriq/dekat-mana#google-photos-and-live-search" target="_blank" rel="noopener noreferrer">How to get a key</a>
         </>
