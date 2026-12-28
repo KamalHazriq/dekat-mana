@@ -36,7 +36,13 @@ export const connectLink = (c: Connection) => `${location.origin}${location.path
 /** Takes the code out of a connect link, and out of the address bar and history with it. */
 export function takeConnectLink(): Connection | null {
   if (!location.hash.startsWith('#connect=')) return null
-  const c = readConnectCode(decodeURIComponent(location.hash.slice(9)))
+  let text = location.hash.slice(9)
+  try {
+    text = decodeURIComponent(text)
+  } catch {
+    /* a stray % is fine */
+  }
+  const c = readConnectCode(text)
   history.replaceState(null, '', location.pathname + location.search)
   return c
 }
@@ -60,7 +66,7 @@ export function bridge({ url, key }: Connection): Backend {
         signal: AbortSignal.timeout(patience),
       })
     } catch {
-      throw new BackendError('offline', 'Could not reach your sheet.', true)
+      throw new BackendError('offline', 'Could not reach your sheet.', true, navigator.onLine !== false)
     }
     try {
       body = await res.json()

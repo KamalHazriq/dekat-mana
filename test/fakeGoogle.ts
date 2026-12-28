@@ -4,7 +4,7 @@ import vm from 'node:vm'
 type V = string | number | boolean | Date
 
 /** Just enough of Google Apps Script to run Code.gs. It checks behaviour, not Google itself. */
-export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<string, V[][]>; web?: Record<string, FakePage>; geo?: unknown; claude?: (body: any, headers: Record<string, string>) => FakePage } = {}) {
+export function loadBridge(grid: V[][], opts: { tab?: string; /** How many rows and columns the app's table has room for. */ size?: [rows: number, cols: number]; tabs?: Record<string, V[][]>; web?: Record<string, FakePage>; geo?: unknown; claude?: (body: any, headers: Record<string, string>) => FakePage } = {}) {
   const props = new Map<string, string>()
   const mine = new Map<string, string>()
   const cache = new Map<string, string>()
@@ -20,9 +20,18 @@ export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<stri
     }
   }
   const formulas: string[] = []
-  const store = (v: V): V => (typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v)
+  /** As Google does: an apostrophe keeps words as words, and without one "10-15" or "24/7" turns into a day. */
+  const store = (v: V): V => {
+    if (typeof v !== 'string') return v
+    if (v.startsWith("'")) return v.slice(1)
+    const m = v.match(/^(\d{1,2})\s*[-/]\s*(\d{1,2})$/)
+    if (!m) return v
+    const [a, b] = [Number(m[1]), Number(m[2])]
+    return b >= 1 && b <= 31 && a >= 1 && a <= 12 ? new Date(Date.UTC(2026, a - 1, b)) : a <= 31 && b >= 1 && b <= 12 ? new Date(Date.UTC(2026, b - 1, a)) : v
+  }
   const copied: string[] = []
-  const sheetOf = (grid: V[][]) => {
+  const sheetOf = (grid: V[][], size?: [number, number]) => {
+    let [rows, cols] = size ?? [Infinity, Infinity]
     const width = () => Math.max(0, ...grid.map((r) => r.length))
     const put = (r: number, c: number, v: V) => {
       if (typeof v === 'string' && /^[=+]/.test(v)) formulas.push(v)
@@ -30,7 +39,11 @@ export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<stri
       while (grid[r - 1].length < c) grid[r - 1].push('')
       grid[r - 1][c - 1] = store(v)
     }
-    const range = (r: number, c: number, h = 1, w = 1) => ({
+    const range = (r: number, c: number, h = 1, w = 1) => {
+      if (r + h - 1 > rows || c + w - 1 > cols) throw new Error('The coordinates of the range are outside the dimensions of the sheet.')
+      return cellsAt(r, c, h, w)
+    }
+    const cellsAt = (r: number, c: number, h: number, w: number) => ({
       getValues: () =>
         Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => grid[r - 1 + i]?.[c - 1 + j] ?? '')),
       getValue: () => grid[r - 1]?.[c - 1] ?? '',
@@ -43,13 +56,20 @@ export function loadBridge(grid: V[][], opts: { tab?: string; tabs?: Record<stri
       getRange: range,
       getLastRow: () => grid.length,
       getLastColumn: width,
-      getMaxRows: () => grid.length + 50,
-      insertRowAfter() {},
+      getMaxRows: () => (size ? rows : grid.length + 50),
+      getMaxColumns: () => (size ? cols : width() + 20),
+      insertRowAfter(r: number) {
+        rows++
+        if (r < grid.length) grid.splice(r, 0, Array(width()).fill(''))
+      },
+      insertColumnAfter() {
+        cols++
+      },
       getDataRange: () => range(1, 1, grid.length, width()),
       deleteRow: (r: number) => grid.splice(r - 1, 1),
     }
   }
-  const sheets: Record<string, ReturnType<typeof sheetOf>> = { [opts.tab ?? 'places (1)']: sheetOf(grid) }
+  const sheets: Record<string, ReturnType<typeof sheetOf>> = { [opts.tab ?? 'places (1)']: sheetOf(grid, opts.size) }
   for (const [name, rows] of Object.entries(opts.tabs ?? {})) sheets[name] = sheetOf(rows)
   const book = {
     getId: () => 'SHEET-ID',
