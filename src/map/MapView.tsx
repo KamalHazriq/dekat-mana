@@ -5,9 +5,10 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { GeoJSON as Geo, Point as GeoPoint } from 'geojson'
-import { memo, useEffect, useRef, useState, type RefObject } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { Price } from '../components/PlaceCard'
+import { Sheet } from '../components/ui'
 import { headingNow, onHeading } from '../hooks/useCompass'
 import { distance, type Point } from '../lib/geo'
 import { sortOf, type Sort } from '../lib/kinds'
@@ -15,7 +16,7 @@ import type { Colour } from '../lib/theme'
 import { hasLocation, type Place } from '../lib/places'
 import { setHot, useHot } from './hot'
 import { PinCard } from './PinCard'
-import { SpotCard } from './SpotCard'
+import { SpotCard, SpotList } from './SpotCard'
 import { sharing } from './spots'
 import { INKS, mapStyle } from './style'
 import { ALL_FROM, firstZooms, type Tag, type Tags } from './tags'
@@ -131,6 +132,8 @@ export default memo(function MapView(props: MapProps) {
   const [ready, setReady] = useState(0)
   /** Places that share one spot, once it was tapped. */
   const [group, setGroup] = useState<Place[] | null>(null)
+  /** The map has no room for their list, so it opens as a form does. */
+  const [tight, setTight] = useState(false)
   const framed = useRef('')
   /** What the tags on the map say, and whether some that cannot be seen should say something else by now. */
   const drawnTags = useRef<Tags>(NO_TAGS)
@@ -259,9 +262,11 @@ export default memo(function MapView(props: MapProps) {
       setGroup(null)
       if (!id) return
       setHot('')
-      const all = sharing(latest.current.places).get(id)
-      if (all) setGroup(all)
-      else latest.current.onPick(id)
+      // One that is open already has its page. The others on its spot are what is meant.
+      const open = latest.current.picked
+      const all = sharing(latest.current.places).get(id)?.filter((p) => p.ids[0] !== open?.ids[0]) ?? []
+      if (all.length > 1) setGroup(all)
+      else latest.current.onPick(all[0]?.ids[0] ?? id)
     })
     m.on('movestart', () => setGroup(null))
     if (matchMedia('(hover: hover)').matches) {
@@ -460,7 +465,7 @@ export default memo(function MapView(props: MapProps) {
     for (const x of ['click', 'dblclick', 'mousedown', 'mousemove', 'touchstart', 'touchmove', 'wheel']) el.addEventListener(x, (e) => e.stopPropagation(), { passive: true })
     return el
   })
-  useEffect(() => {
+  useLayoutEffect(() => {
     const m = map.current
     const p = group?.[0]
     if (!m || !p || !hasLocation(p)) return
@@ -469,6 +474,9 @@ export default memo(function MapView(props: MapProps) {
     const c = latest.current.covered()
     // Under the credits, clear of the panel, and beside the round buttons.
     const [top, bottom] = [c.top + CREDITS, h - c.bottom - 8]
+    const room = bottom - top < LEAST * parseFloat(getComputedStyle(document.documentElement).fontSize)
+    setTight(room)
+    if (room) return
     stand.style.setProperty('--most', `${Math.min(360, bottom - top)}px`)
     const mark = new Marker({ element: stand, anchor: 'top' }).setLngLat([p.lng, p.lat]).addTo(m)
     const [wide, tall] = [stand.offsetWidth, stand.offsetHeight]
@@ -485,12 +493,18 @@ export default memo(function MapView(props: MapProps) {
   }, [group, stand])
   useEffect(() => setGroup(null), [props.places, props.picked])
 
+  const choose = (id: string) => {
+    setGroup(null)
+    props.onPick(id)
+  }
+
   // The library sets its own position on this box, so its size is given directly.
   return (
     <>
       <div ref={box} className="size-full" aria-label="Map of your places" role="region" />
       {hot && createPortal(<PinCard place={hot} price={props.costOf(hot)} />, card)}
-      {group && createPortal(<SpotCard places={group} costOf={props.costOf} onOpen={(id) => { setGroup(null); props.onPick(id) }} />, stand)}
+      {group && !tight && createPortal(<SpotCard places={group} costOf={props.costOf} onOpen={choose} />, stand)}
+      {group && tight && <Sheet title={`${group.length} places here`} onClose={() => setGroup(null)}><SpotList places={group} onOpen={choose} /></Sheet>}
     </>
   )
 })
@@ -509,6 +523,8 @@ const REST = 700
 const QUESTIONS = 3
 /** The map's credits, in its top corner, are this tall with the air around them. */
 const CREDITS = 36
+/** What the list of a spot needs, in letters: its heading and two places. */
+const LEAST = 11
 /** The dot that is you, with a little air, in pixels. */
 const ROOM = 20
 /** A map this wide has room to show more than the three nearest. */
