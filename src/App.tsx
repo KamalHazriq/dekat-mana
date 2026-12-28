@@ -20,6 +20,7 @@ import { PlanSheet, VisitSheet } from './components/VisitSheet'
 import { ConnectForm } from './components/ConnectForm'
 import { minutesAway, PlaceRow, priceOf, type Away } from './components/PlaceCard'
 import { pointing } from './map/hot'
+import type { MapProps } from './map/MapView'
 import { sameTags, tagOf, type Tags } from './map/tags'
 import { AddSheet, hasDraft } from './components/PlaceForm'
 import { PeopleSheet } from './components/PeopleSheet'
@@ -445,22 +446,23 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const pickedTag = useMemo(() => (pickedPrice?.figure ? tagOf(pickedPrice) : null), [pickedPrice?.figure, pickedPrice?.unit, pickedPrice?.far])
 
   /** The map has come to rest and shows a tag for these. Those whose drive nobody has worked out are asked for, in one question. */
-  const askSeen = useRef<(ids: string[]) => Promise<boolean> | null>(() => null)
-  askSeen.current = (ids) => {
+  const askSeen = useRef<MapProps['onSeen']>(() => null)
+  askSeen.current = (on, tagged) => {
     if (!origin || diaryMap || mode === 'preview' || !navigator.onLine) return null
-    const places = new Map(onMap.map((p) => [p.ids[0], p]))
-    const ask = ids.map((id) => places.get(id)).filter((p): p is Place & Point => {
-      if (!p || !hasLocation(p)) return false
+    const wanting = new Map(onMap.flatMap((p) => {
+      if (!hasLocation(p) || !on(p) || knownDrive(origin, p) || hasNoRoad(origin, p)) return []
       const metres = distance(origin, p)
-      return !walks(metres, rough && metres < 500) && metres < TOO_FAR && !knownDrive(origin, p) && !hasNoRoad(origin, p)
-    })
+      return walks(metres, rough && metres < 500) || metres >= TOO_FAR ? [] : [[p.ids[0], p] as const]
+    }))
+    if (!wanting.size) return null
+    const ask = tagged().flatMap((id) => wanting.get(id) ?? [])
     if (!ask.length) return null
     return fetchDrives(origin, ask.slice(0, ASKED)).then(() => {
       setTimes((n) => n + 1)
       return true
     }, () => false)
   }
-  const onSeen = useCallback((ids: string[]) => askSeen.current(ids), [])
+  const onSeen = useCallback<MapProps['onSeen']>((on, tagged) => askSeen.current(on, tagged), [])
 
   const measure = useRef(awayOf)
   measure.current = awayOf

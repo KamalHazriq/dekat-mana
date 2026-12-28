@@ -34,6 +34,11 @@ export interface Stand {
   lng: number
   under: boolean
 }
+interface Spot {
+  x: number
+  y: number
+  off: number
+}
 let last: { spots: Stand[]; from: number[] } = { spots: [], from: [] }
 /** Answers from the road service change what tags say and not where they stand, so the last result is kept. */
 export function firstZooms(spots: Stand[]): number[] {
@@ -47,21 +52,34 @@ export function firstZooms(spots: Stand[]): number[] {
  * would only lose to a nearer one beside them, and the map would work that out again for every frame it moves.
  */
 function workOut(spots: Stand[]): number[] {
-  const at = spots.map((s) => ({ x: (s.lng + 180) / 360, y: 0.5 - Math.log(Math.tan(Math.PI / 4 + (s.lat * Math.PI) / 360)) / (2 * Math.PI), off: s.under ? OFF : -OFF }))
+  const at = spots.map((s): Spot => ({ x: (s.lng + 180) / 360, y: 0.5 - Math.log(Math.tan(Math.PI / 4 + (s.lat * Math.PI) / 360)) / (2 * Math.PI), off: s.under ? OFF : -OFF }))
   const from = spots.map(() => ALL_FROM)
   const kept: number[] = []
   for (let zoom = FIRST; zoom < ALL_FROM; zoom++) {
     // As large as the map gets before the next whole zoom: what runs into each other even then does so all the way.
     const size = 512 * 2 ** (zoom + 1)
+    // The map in boxes as large as a tag, so each one is held against its neighbours only.
+    const boxes = new Map<number, number[]>()
+    const column = (p: Spot) => Math.floor((p.x * size) / WIDE)
+    const row = (p: Spot) => Math.floor((p.y * size + p.off) / TALL)
+    const box = (c: number, r: number) => c * 2 ** 24 + r
+    const put = (i: number) => {
+      const k = box(column(at[i]), row(at[i]))
+      const there = boxes.get(k)
+      if (there) there.push(i)
+      else boxes.set(k, [i])
+    }
+    kept.forEach(put)
     at.forEach((p, i) => {
       if (from[i] < ALL_FROM) return
-      const lost = kept.some((j) => {
+      const [c, r] = [column(p), row(p)]
+      for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) for (const j of boxes.get(box(c + dc, r + dr)) ?? []) {
         const q = at[j]
-        return Math.abs(p.x - q.x) * size < WIDE && Math.abs((p.y - q.y) * size + p.off - q.off) < TALL
-      })
-      if (lost) return
+        if (Math.abs(p.x - q.x) * size < WIDE && Math.abs((p.y - q.y) * size + p.off - q.off) < TALL) return
+      }
       from[i] = zoom
       kept.push(i)
+      put(i)
     })
   }
   return from

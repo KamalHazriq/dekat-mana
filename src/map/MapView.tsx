@@ -16,7 +16,7 @@ import { hasLocation, type Place } from '../lib/places'
 import { setHot, useHot } from './hot'
 import { PinCard } from './PinCard'
 import { INKS, mapStyle } from './style'
-import { firstZooms, type Tag, type Tags } from './tags'
+import { ALL_FROM, firstZooms, type Tag, type Tags } from './tags'
 
 setWorkerUrl(workerUrl)
 
@@ -27,8 +27,8 @@ export interface MapProps {
   /** What the tag of a place says: its minutes and distance as in the list, or their own stars. The first ones win where there is no room. */
   tags: Tags
   pickedTag: Tag | null
-  /** Told once the map has come to rest: whose tags can be seen, those clear of the panel first. When that leads to a question, it gives back whether an answer came. */
-  onSeen: (ids: string[]) => Promise<boolean> | null
+  /** Told once the map has come to rest: what lies on it, and whose tags can be seen, those clear of the panel first. Finding the tags is work, so it is only done when asked. When that leads to a question, it gives back whether an answer came. */
+  onSeen: (on: (p: Point) => boolean, tagged: () => string[]) => Promise<boolean> | null
   /** What it takes to get to any place. The same function always, so the map is not redrawn for it. */
   costOf: (p: Place) => Price | null
   /** Shows all the places at once, not only the nearest few. */
@@ -80,10 +80,11 @@ const FIT_UNDER = { ...FIT, stretchY: [px(18, 24)] as [number, number][], conten
 /** A tag this close to the person would lie under their dot when its place is to the south, so it hangs below its place instead. */
 const BESIDE_ME = 400
 const cut = (name: string) => (name.length > 44 ? `${name.slice(0, 42).trimEnd()}…` : name)
-function features(places: Place[], tags: Tags, me: Point | null) {
+function features(places: Place[], tags: Tags, me: Point | null, afar = false) {
   const rank = new Map([...tags.keys()].map((id, i) => [id, i]))
   const all = places.filter(hasLocation).map((p) => ({ p, order: rank.get(p.ids[0]) ?? Infinity, under: Boolean(me && p.lat < me.lat && distance(me, p) < BESIDE_ME) })).sort((a, b) => a.order - b.order)
-  const from = firstZooms(all.filter((x) => x.order < Infinity).map(({ p, under }) => ({ lat: p.lat, lng: p.lng, under })))
+  // Close by, every tag is tried anyway.
+  const from = !afar ? [] : firstZooms(all.filter((x) => x.order < Infinity).map(({ p, under }) => ({ lat: p.lat, lng: p.lng, under })))
   return {
     type: 'FeatureCollection' as const,
     features: all.map(({ p, under }, i) => {
@@ -91,7 +92,7 @@ function features(places: Place[], tags: Tags, me: Point | null) {
       return {
         type: 'Feature' as const,
         geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
-        properties: { id: p.ids[0], name: cut(p.name), sort: sortOf(p), been: p.visited, tag: tag?.says ?? '', far: tag?.far ?? '', order: i, from: from[i] ?? 0, under },
+        properties: { id: p.ids[0], name: cut(p.name), sort: sortOf(p), been: p.visited, tag: tag?.says ?? '', far: tag?.far ?? '', order: i, from: from[i] ?? ALL_FROM, under },
       }
     }),
   }
@@ -123,6 +124,11 @@ export default memo(function MapView(props: MapProps) {
   /** Goes up when a style has been drawn and its sources can be filled. */
   const [ready, setReady] = useState(0)
   const framed = useRef('')
+  /** What the tags on the map say, and whether some that cannot be seen should say something else by now. */
+  const drawnTags = useRef<Tags>(NO_TAGS)
+  const behind = useRef(false)
+  /** The map has been far enough away for tags to be thinned out. Working that out can wait until then. */
+  const [afar, setAfar] = useState(false)
   /** How often the road service was asked about what is seen since the map last moved, and whether an answer is still to come. */
   const asked = useRef({ times: 0, busy: false })
 
@@ -153,10 +159,15 @@ export default memo(function MapView(props: MapProps) {
     m.addControl(new AttributionControl({ compact: true }), 'top-right')
     if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { dekatMap: m })
 
+    const distant = () => {
+      if (m.getZoom() < ALL_FROM + 0.5) setAfar(true)
+    }
+    m.on('zoom', distant)
     const dress = async () => {
       const c = paint()
       const drawn = await Promise.all([...SORTS.map((x) => drawTag(c[x], c.ring)), drawTag(c.go, c.case), ...SORTS.map((x) => drawTag(c[x], c.ring, true))])
       if (map.current !== m || m.getSource('places')) return
+      distant()
       ;[...SORTS, 'go'].forEach((x, i) => m.addImage(`tag-${x}`, drawn[i], FIT))
       SORTS.forEach((x, i) => m.addImage(`tag-${x}-under`, drawn[SORTS.length + 1 + i], FIT_UNDER))
       m.addImage('room', new ImageData(ROOM * RATIO, ROOM * RATIO), { pixelRatio: RATIO })
@@ -258,6 +269,7 @@ export default memo(function MapView(props: MapProps) {
     m.on('movestart', () => {
       clearTimeout(soon)
       asked.current = { times: 0, busy: false }
+      if (behind.current) refill.current()
     })
     const look = () => {
       clearTimeout(soon)
@@ -267,9 +279,15 @@ export default memo(function MapView(props: MapProps) {
         if (map.current !== m || m.isMoving() || !m.getLayer('tag')) return
         const { clientWidth: w, clientHeight: h } = m.getContainer()
         const c = latest.current.covered()
-        const ids = (box: [[number, number], [number, number]]) => m.queryRenderedFeatures(box, { layers: ['tag'] }).map((f) => String(f.properties.id))
-        const open = c.left < w - c.right && c.top < h - c.bottom ? ids([[c.left, c.top], [w - c.right, h - c.bottom]]) : []
-        const answer = latest.current.onSeen([...new Set([...open, ...ids([[0, 0], [w, h]])])])
+        const bounds = m.getBounds()
+        const answer = latest.current.onSeen((p) => bounds.contains([p.lng, p.lat]), () => {
+          const [open, under]: string[][] = [[], []]
+          for (const f of m.queryRenderedFeatures({ layers: ['tag'] })) {
+            const at = m.project((f.geometry as GeoPoint).coordinates as [number, number])
+            ;(at.x > c.left && at.x < w - c.right && at.y > c.top && at.y < h - c.bottom ? open : under).push(String(f.properties.id))
+          }
+          return [...new Set([...open, ...under])]
+        })
         if (!answer) return
         now.times++
         now.busy = true
@@ -311,7 +329,25 @@ export default memo(function MapView(props: MapProps) {
   const spot = props.me && `${props.me.lat.toFixed(4)},${props.me.lng.toFixed(4)}`
   const tags = props.picked ? NO_TAGS : props.tags
   useEffect(() => { asked.current = { times: 0, busy: false } }, [props.places, spot])
-  useEffect(() => fill('places', features(props.picked ? props.places.filter((p) => p !== props.picked) : props.places, tags, props.me)), [ready, props.places, tags, props.picked, spot])
+  const refill = useRef(() => {})
+  refill.current = () => {
+    behind.current = false
+    drawnTags.current = tags
+    fill('places', features(props.picked ? props.places.filter((p) => p !== props.picked) : props.places, tags, props.me, afar))
+  }
+  useEffect(() => refill.current(), [ready, props.places, props.picked, spot, afar])
+  // Most answers about drives are for places that cannot be seen. Those tags are drawn when the map next moves.
+  useEffect(() => {
+    if (tags === drawnTags.current) return
+    const seen = map.current?.getBounds()
+    const old = drawnTags.current
+    const plain = tags.size === old.size && !props.places.some((p) => {
+      const [a, b] = [tags.get(p.ids[0]), old.get(p.ids[0])]
+      return (a?.says !== b?.says || a?.far !== b?.far) && (!seen || !a || !b || (hasLocation(p) && seen.contains([p.lng, p.lat])))
+    })
+    if (plain && !map.current?.isMoving()) behind.current = true
+    else refill.current()
+  }, [tags])
   useEffect(() => fill('picked', features(props.picked ? [props.picked] : [], props.picked && props.pickedTag ? new Map([[props.picked.ids[0], props.pickedTag]]) : NO_TAGS, null)), [ready, props.picked, props.pickedTag])
   useEffect(() => fill('me', props.me ? { type: 'Point', coordinates: [props.me.lng, props.me.lat] } : NOTHING), [ready, spot])
   useEffect(() => fill('route', lineOf(props.route)), [ready, props.route])
