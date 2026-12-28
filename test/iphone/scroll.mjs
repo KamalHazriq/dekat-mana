@@ -155,6 +155,9 @@ const { sessionId, capabilities } = await begin().catch((e) => {
 const at = `/session/${sessionId}`
 console.log(`iPhone: ${capabilities.deviceName ?? ''} iOS ${capabilities.platformVersion ?? ''}`)
 
+/** Appium presses Allow on what the iPhone asks. To find that, it reads the whole page every two seconds, also while nobody asks it for anything. On a slow Mac a page stood still for ten minutes and moved again the moment Appium's session ended. So it looks for a question only until the page has felt its first touch. */
+const answerQuestions = (yes) => send('POST', `${at}/appium/settings`, { settings: { autoClickAlertSelector: yes ? '**/XCUIElementTypeButton[`label BEGINSWITH "Allow"`]' : '' } })
+
 let folder = SHOTS
 const shot = (name) => { try { execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', `${folder}/${name}.png`], { stdio: 'ignore' }) } catch { /* a picture is only for looking at */ } }
 
@@ -329,6 +332,7 @@ async function run(build) {
   held = []
   letGo = false
   opened = Date.now()
+  if (build !== builds[0]) await answerQuestions(true)
   await openUrl(`/?${Date.now()}${SENT}`)
   for (let i = 0; i < 60 && !(await js(function () { return !!document.querySelector('.sheet-scroll') })); i++) await wait(1000)
   // The page has to look like itself while the map is still on its way. If it does not, the map's stylesheet is let go, to see whether that was what it waited for.
@@ -351,6 +355,7 @@ async function run(build) {
   console.log(`${build}: styles ${first.on ? 'from the start' : look1.on ? 'after a while' : 'missing'}; ${look1.sheets.join(', ')}${after}\n  asked for: ${asked.join(' | ')}`)
   rows.push({ screen: 'Before the map', on: 'the page has its styles', ok: look1.on ? null : false, note: `${look1.sheets.join(', ')}${after}` })
   const seen = await aim('start')
+  await answerQuestions(false)
   console.log(`\n${build}: the page starts ${shift} points down the glass; first touch ${JSON.stringify(seen)}`)
 
   const list = [['the red header', '.board-head h1'], ['a place', '.sheet-body li button'], ['the filters', '.board-head [aria-pressed]'], ['back down', '.sheet-body li button', false]]

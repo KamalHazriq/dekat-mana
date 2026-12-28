@@ -195,6 +195,8 @@ files. This is what it does not say.
   full run lists every screen and ends with a line like `dist: 25 scroll, 0 stuck, 7 with nothing to scroll`.
 - Changed `test/iphone/scroll.mjs`? Try it first with `NODE_PATH=$(npm root -g) node test/iphone/rehearse.cjs`. It runs the whole check in Chromium in two minutes, and shows
   mistakes in the check itself. It says nothing about Safari.
+- A run that says "the page did not answer" on screen after screen: look at "the page stood still" near the end of the log first. In December 2026 a page stood still for ten minutes on a slow Mac and moved again the moment
+  Appium's session ended, and the version that was live stopped answering too. Most likely that was Appium reading the whole page again and again to look for a question from the iPhone. The check now turns that off after the first touch (`answerQuestions`).
 - It runs only when `src/`, `index.html`, `test/iphone/` or its own workflow changes. A change to text files alone skips it.
 - Tailwind looks for class names in every text file of the repo, this one too. So a change to words alone can make a new build, and people
   then see the update notice for nothing. Compare the names in `dist/assets` with the live ones before a merge.
