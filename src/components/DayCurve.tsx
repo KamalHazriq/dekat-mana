@@ -51,7 +51,9 @@ export function DayCurve({ curve, at, n, now, high, onAt }: {
   const line = curve.map((m, j) => `${j ? 'L' : 'M'}${x(m.at).toFixed(1)} ${y(m.n).toFixed(1)}`).join('')
   // A day that is looked at after midnight starts then, and has more hours to fit in.
   const tight = x(from + 180) < 3.6 * em
-  const hours = (from < 360 || tight ? [0, 6, 12, 18, 24] : [6, 9, 12, 15, 18, 21, 24]).map((h) => h * 60).filter((t) => t >= from)
+  // With very large letters there is room for the ends and the middle, no more.
+  const few = x(from + 360) < 3.9 * em
+  const hours = (few ? (from < 360 ? [0, 12, 24] : [6, 15, 24]) : from < 360 || tight ? [0, 6, 12, 18, 24] : [6, 9, 12, 15, 18, 21, 24]).map((h) => h * 60).filter((t) => t >= from)
 
   /** Where a finger came down, until it is plain whether it slides or scrolls. */
   const start = useRef<{ x: number; y: number; held: boolean } | null>(null)

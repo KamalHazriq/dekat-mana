@@ -129,10 +129,10 @@ export function PlacePanel({
             {!photo && closeButton}
           </div>
 
-          <div className="mt-4 flex items-end justify-between gap-3 empty:hidden">
+          <div className="mt-4 flex items-end justify-between gap-3 empty:hidden @max-[12rem]:flex-wrap">
             {price && metres !== null && origin && located && (
-              <p className="min-w-0 flex-1">
-                <span className="tnum flex items-end gap-1.5">
+              <p className="min-w-0 flex-1 @max-[12rem]:basis-full">
+                <span className="tnum flex items-end gap-1.5 @max-[12rem]:flex-wrap @max-[12rem]:gap-y-3">
                   {price.figure && metres >= 30 && <b className="figure text-[4.5rem] leading-[0.76]">{price.figure}</b>}
                   <Beside price={price} />
                 </span>
@@ -145,7 +145,7 @@ export function PlacePanel({
                 </span>
               </p>
             )}
-            <span className="ml-auto max-w-[48%] text-right leading-snug">
+            <span className="ml-auto max-w-[48%] text-right leading-snug @max-[12rem]:ml-0 @max-[12rem]:max-w-none @max-[12rem]:text-left">
               {place.price && <span className="block font-bold">{place.price}</span>}
               <Rating place={place} count />
               {place.googleRating !== null && !astray(place) && <span className="block text-[0.9375rem] text-muted">on Google</span>}
@@ -153,7 +153,7 @@ export function PlacePanel({
           </div>
 
           {located && (
-            <div className="mt-4 flex flex-wrap gap-2.5">
+            <div className="mt-4 flex flex-wrap gap-2.5 @max-[12rem]:[&>a]:px-2 @max-[8rem]:[&>a>svg]:hidden">
               <LinkButton look="main" href={directionsUrl(place)} onClick={() => !place.visited && startTrip(place.ids[0])} className="flex-1 basis-40 text-[1.1875rem]">
                 <Navigation className="size-5 fill-current" aria-hidden="true" /> Directions
               </LinkButton>
@@ -167,7 +167,7 @@ export function PlacePanel({
         {!located && !fixing && (
           <div className="mt-4">
             <p className="text-muted">{place.anywhere ? 'You can do this in many places, so it is not on the map.' : 'Saved without a location, so it is not on the map.'}</p>
-            <div className="mt-3 flex gap-2.5">
+            <div className="mt-3 flex flex-wrap gap-2.5 [&>*]:basis-28">
               <Button look="main" className="flex-1" onClick={() => setFixing(true)}>Set the location</Button>
               <LinkButton href={mapsSearchUrl([place.name, where].filter(Boolean).join(' '))} className="flex-1">Search Google Maps</LinkButton>
             </div>
@@ -213,7 +213,7 @@ export function PlacePanel({
           </div>
           </>
         ) : (
-          <div className="mt-4 grid grid-cols-2 gap-2.5 [&>button]:px-2">
+          <div className="mt-4 flex flex-wrap gap-2.5 [&>button]:flex-1 [&>button]:basis-28 [&>button]:px-2">
             <Button onClick={onVisit}><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I’ve been</Button>
             <Button onClick={onPlan} className={place.planAt ? '!bg-ink !text-bg' : ''}>
               <CalendarDays className="size-5 shrink-0" aria-hidden="true" /> {place.planAt ? sayDay(place.planAt).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Plan a day'}

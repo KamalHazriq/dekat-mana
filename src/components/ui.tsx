@@ -155,7 +155,7 @@ const LOOK = {
   plain: 'bg-panel text-ink font-bold hover:bg-press active:bg-press',
   quiet: 'font-bold underline decoration-2 underline-offset-4 decoration-current/35 hover:decoration-current active:opacity-60',
 }
-const BASE = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-4 text-center active:scale-[0.985] motion-safe:transition-transform'
+const BASE = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-4 text-center [overflow-wrap:normal] [&>svg]:shrink-0 active:scale-[0.985] motion-safe:transition-transform'
 
 export function Button({
   look = 'plain', className = '', ...props
@@ -198,7 +198,7 @@ export function Choice<T extends string>({
           type="button"
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] px-1 ${o.value === value ? 'bg-ink font-bold text-bg' : 'text-muted hover:text-ink'}`}
+          className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-[12px] px-1 [overflow-wrap:normal] ${o.value === value ? 'bg-ink font-bold text-bg' : 'text-muted hover:text-ink'}`}
         >
           {o.icon}
           {o.label}

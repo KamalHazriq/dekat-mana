@@ -773,6 +773,7 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 }
 .stage-top {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 .stage .tiles {
@@ -794,6 +795,21 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 /* The count fills the board it stands on, or there would be a hole between it and the sentence under it. */
 .stage .time-board .figure {
   font-size: clamp(8rem, 24cqw, 15rem);
+}
+/* On a small phone on its side, or with large letters there, the count takes the whole line, and what it counts stands under it. */
+@container stage (max-width: 16rem) {
+  .stage .time-board {
+    padding-inline: 0.75rem;
+  }
+  .stage .time-board .figure {
+    font-size: 40cqw;
+  }
+  .stage .time-board .figure + p {
+    flex-basis: 100%;
+  }
+  .stage .time-board > :first-child {
+    flex-wrap: wrap;
+  }
 }
 @container stage (min-width: 42rem) {
   /* Two columns that each fill from the top, because no two of these cards are the same height. */

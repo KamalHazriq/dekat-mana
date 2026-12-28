@@ -131,7 +131,7 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
       <div className="mt-2">
         <DayCurve curve={curve} at={minute} n={n} high={beside ? 184 : 104} now={isToday ? clock : null} onAt={(t) => setAt(isToday && t <= clock ? null : t)} />
       </div>
-      <div role="group" aria-label="Which day" className="mt-2 -mx-1 flex">
+      <div role="group" aria-label="Which day" className="mt-2 -mx-1 flex flex-wrap">
         {soon(now).map((s) => (
           <button
             key={s.day} type="button" aria-pressed={s.day === day} onClick={() => { setDay(s.day); setAt(null) }}

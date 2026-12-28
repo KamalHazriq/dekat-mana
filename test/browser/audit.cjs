@@ -1,5 +1,5 @@
 // audit.cjs [part] : what the audit of December 2026 found on the screen, each checked on its own, and the map when it is zoomed out.
-// Parts: removed typing offline guess sheets first far full swipe photo offer lands discover stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
+// Parts: removed typing offline guess sheets first far full swipe photo offer letters lands discover stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -474,6 +474,52 @@ const parts = {
     ok('no button when the form took a photo already', await undo.count() === 1 && await add.count() === 0)
     ok('no errors', !p.errs.length, p.errs[0])
     await p.context().close()
+  },
+  /** No word is broken in two or runs out of its page, however large the letters are. */
+  async letters(ok) {
+    const broken = (p) => p.evaluate(() => {
+      const top = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body, out = new Set()
+      for (const e of top.querySelectorAll('*')) {
+        // Names of other sites can be one word that is wider than the page.
+        if (e.closest('.sr-only,svg,[inert],.maplibregl-map,ul a[target]') || !e.checkVisibility()) continue
+        for (const t of e.childNodes) for (const m of t.nodeType === 3 ? t.data.matchAll(/\p{L}{3,}/gu) : []) {
+          const g = document.createRange()
+          g.setStart(t, m.index)
+          g.setEnd(t, m.index + m[0].length)
+          const at = [...g.getClientRects()].filter((r) => r.width)
+          if (new Set(at.map((r) => Math.round(r.top))).size > 1) out.add(m[0])
+          const page = e.closest('dialog,.stage,.sheet-scroll')?.getBoundingClientRect()
+          if (page && !e.closest('.no-bar:not(.sheet-grip)') && at.some((r) => r.right > page.right + 1)) out.add(`${m[0]} (cut)`)
+        }
+      }
+      return [...out].join(', ')
+    })
+    const sizes = [[320, 568, 100], [320, 568, 130], [320, 568, 200], [390, 844, 115], [390, 844, 130], [390, 844, 150], [390, 844, 200], [844, 390, 200]]
+    await Promise.all([0, 1].map(async () => {
+      for (let one = sizes.shift(); one; one = sizes.shift()) {
+        const [width, height, much] = one, p = await open({ ...PHONE, viewport: { width, height } }, 'few'), found = []
+        await p.addStyleTag({ content: `html{font-size:${much}%!important}` })
+        const look = async (name) => { await p.waitForTimeout(600); const w = await broken(p); if (w) found.push(`${name}: ${w}`) }
+        for (const tab of ['Been', 'Discover', 'Insights', 'Nearby']) { await p.getByRole('button', { name: tab, exact: true }).click(); await look(tab) }
+        await p.getByRole('button', { name: 'Settings', exact: true }).click()
+        await look('Settings')
+        await p.keyboard.press('Escape')
+        await p.waitForTimeout(500)
+        await p.locator('.sheet-body li button', { hasText: 'Kedai Tiga' }).first().click()
+        await look('a place')
+        await p.getByRole('button', { name: /^Edit/ }).first().click()
+        await look('its form')
+        await p.keyboard.press('Escape')
+        await p.waitForTimeout(500)
+        await p.getByRole('button', { name: 'Back to the list' }).click()
+        await p.getByRole('button', { name: 'Discover', exact: true }).click()
+        await p.waitForTimeout(900)
+        await p.locator('.sheet-body li button').first().click()
+        await look('a place that is not on the list yet')
+        ok(`${width} x ${height} at ${much}%`, !found.length, found.join('; '))
+        await p.context().close()
+      }
+    }))
   },
   /** The photo offered after a visit lands on the place that was visited, whatever happens while it is chosen. */
   async lands(ok) {
