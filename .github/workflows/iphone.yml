@@ -60,6 +60,8 @@ jobs:
           (cd ../old && npm run build)
           cp -r ../old/dist old
       - name: Start an iPhone
+        # It takes about seven.
+        timeout-minutes: 20
         run: |
           xcodebuild -version
           UDID=$(xcrun simctl list devices available --json | python3 -c "
@@ -71,11 +73,19 @@ jobs:
           print(best['udid']); print(r, best['name'], file=sys.stderr)")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
-          # A new iPhone goes through its photos. In a run that froze for minutes this took one and a half processors for half an hour, with 286 to 556
-          # programs waiting, and no page of the app has anything to do with it. It is frozen and not ended, because an ended one is started again.
-          nohup bash -c 'while true; do sudo pkill -STOP -x "mediaanalysisd|photoanalysisd"; sleep 2; done' > /dev/null 2>&1 &
           xcrun simctl bootstatus "$UDID"
           xcrun simctl location "$UDID" set 3.0733,101.6067
+          # A new iPhone goes through its photos. In a run that froze for minutes this took one and a half processors for half an hour, with 286 to 556
+          # programs waiting, and no page of the app has anything to do with it. So the iPhone is told to leave it, and what still runs is frozen: an ended
+          # one would be started again. Only now, because the iPhone waits for it while it starts.
+          for area in system "user/$(id -u)" "gui/$(id -u)" user/foreground; do
+            for name in mediaanalysisd photoanalysisd; do
+              xcrun simctl spawn "$UDID" launchctl disable "$area/com.apple.$name" > /dev/null 2>&1 || true
+              xcrun simctl spawn "$UDID" launchctl bootout "$area/com.apple.$name" > /dev/null 2>&1 || true
+            done
+          done
+          pgrep -l 'mediaanalysisd|photoanalysisd' || echo "no photo analysis is running"
+          nohup bash -c 'while true; do sudo pkill -STOP -x "mediaanalysisd|photoanalysisd"; sleep 2; done' > /dev/null 2>&1 &
       - name: Start Appium
         run: |
           # Each of these fetches something, and a Mac now and then loses its connection for a moment.
