@@ -189,7 +189,7 @@ There is no account and no tracking. To do its job the app asks these services:
 | FOSSGIS routing | Where you are, rounded to about 100 m for the list, the map and Insights and 10 m for a route, and where the places are |
 | Facebook | The page number of a business, to get its picture |
 | Wikipedia | The name of an activity, to find a photo |
-| OpenStreetMap | What you search for, or the name of a new place from your sheet, when the app's own directory and Google do not know it. With it goes where you are, to about 10 km |
+| OpenStreetMap | What you search for, only when you ask to look further. Also the name of a new place from your sheet, when the app's own directory and Google do not know it. With both goes where you are, to about 10 km |
 | Your own script at Google | Your list, links you paste, and names or areas to find on the map |
 | TikTok | A TikTok link you paste, share or play |
 | Google | The place you open and what you search for, only if you added a key |

@@ -121,6 +121,10 @@ const ASKED = 40
 const OLD_FIX = 6 * 3600_000
 /** Farther than this nobody drives, so the road service is not asked. */
 const TOO_FAR = 400_000
+/** Changes are waiting that the phone could not keep. Only a list that is connected can still send them. */
+const NO_ROOM = 'This phone has no room to keep your last changes.'
+const NO_ROOM_ALONE = `${NO_ROOM} Make room on the phone, or they are gone once Dekat is closed.`
+const NO_ROOM_SENDING = `${NO_ROOM} Leave Dekat open until they are sent, or make room on the phone.`
 
 export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello, start, arrival, onArrived, onLink, onBegin, linkFor, guestOf, onHome }: Props) {
   const snap = useSyncExternalStore(store.subscribe, store.get)
@@ -545,8 +549,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             </button>
           )}
         </label>
-        <RoundButton label="Plan and share" onClick={() => setForm('others')} className="floats size-12"><Users className="size-5" /></RoundButton>
-        <RoundButton label="Settings" onClick={() => setForm('settings')} className="floats size-12"><Settings2 className="size-5" /></RoundButton>
+        <RoundButton label="Plan and share" onClick={() => setForm('others')} className="floats size-[min(3rem,56px)]"><Users className="size-5" /></RoundButton>
+        <RoundButton label="Settings" onClick={() => setForm('settings')} className="floats size-[min(3rem,56px)]"><Settings2 className="size-5" /></RoundButton>
       </div>
 
       <Panel
@@ -557,7 +561,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         overTabs
         label={searching ? 'Search results' : tab === 'new' ? 'Trending places' : tab === 'been' ? 'Places you have been to' : tab === 'insights' ? 'Insights' : 'Your places, nearest first'}
         floating={gps && map && !staged && (
-          <RoundButton label="Show where I am" onClick={locate} className={`floats size-12 ${here && !area ? 'text-me' : 'text-muted'}`}>
+          <RoundButton label="Show where I am" onClick={locate} className={`floats size-[min(3rem,56px)] ${here && !area ? 'text-me' : 'text-muted'}`}>
             {here || loc.status === 'finding' ? <LocateFixed className="size-5.5" /> : <LocateOff className="size-5.5" />}
           </RoundButton>
         )}
@@ -1151,13 +1155,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }
 
   function notice() {
-    const { problem, waiting, readAt } = snap
+    const { problem, waiting, readAt, unkept } = snap
     if (mode === 'sample') {
       const mine = snap.places.filter((p) => p.addedInApp).length
       return (
         <div className="border-b border-rule bg-panel px-5 py-4">
           <p className="text-[1.25rem] leading-tight font-extrabold">These are sample places</p>
-          <p className="mt-1 mb-3 text-muted">Connect your Google Sheet to see your own.{mine > 0 && ` The ${mine === 1 ? 'place' : `${mine} places`} you saved ${mine === 1 ? 'is' : 'are'} kept on this phone, and will go to your sheet.`}</p>
+          <p className="mt-1 mb-3 text-muted">Connect your Google Sheet to see your own.{unkept ? <b className="mt-1 block text-ink">{NO_ROOM_ALONE}</b> : mine > 0 && ` The ${mine === 1 ? 'place' : `${mine} places`} you saved ${mine === 1 ? 'is' : 'are'} kept on this phone, and will go to your sheet.`}</p>
           <div className="flex flex-wrap gap-2.5">
             <Button className="!bg-ink !text-bg" onClick={() => setForm('connect')}>Connect my Google Sheet</Button>
             <ImportButton quiet onImport={onImport} />
@@ -1166,7 +1170,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       )
     }
     const ask = inbox.length > QUIET ? inbox.length : inbox.filter((r) => r.same).length
-    const lines: string[] = []
+    const lines: string[] = unkept ? [mode === 'file' ? NO_ROOM_ALONE : NO_ROOM_SENDING] : []
     if (problem && mode === 'sheet') {
       const whose = guestOf === null ? 'your sheet' : `${guestOf || 'your friend'}’s list`
       if (problem.code === 'offline') lines.push(`Could not reach ${whose}.${readAt ? ` Last read ${ago(readAt)}.` : ''}`)
@@ -1177,7 +1181,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (problem && mode === 'preview') {
       lines.push(readAt ? `Google Sheets did not answer. Last read ${ago(readAt)}.` : 'Showing a saved copy of your list. Your live sheet did not answer.')
     }
-    if (waiting > 0 && problem) lines.push(`${waiting} ${waiting === 1 ? 'change is' : 'changes are'} kept here and will be sent when it works again.`)
+    if (waiting > 0 && problem && !unkept) lines.push(`${waiting} ${waiting === 1 ? 'change is' : 'changes are'} kept here and will be sent when it works again.`)
     if (!lines.length && !ask) return null
     const out = guestOf !== null && problem?.code === 'bad_key'
     return (
@@ -1199,6 +1203,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const total = `${n} ${n === 1 ? 'place' : 'places'}`
     if (mode === 'sample') return 'Showing sample places.'
     if (mode === 'file') {
+      if (snap.unkept) return `${total}. ${NO_ROOM}`
       return `${total}, kept on this phone.${snap.waiting ? ` ${snap.waiting} ${snap.waiting === 1 ? 'change' : 'changes'} on this phone will go to your sheet once it is connected.` : ' Connect your sheet to keep both in step.'}`
     }
     if (guestOf !== null) return `${guestOf || 'A friend'}’s list. ${total}${snap.readAt ? `, read ${ago(snap.readAt)}` : ''}.`

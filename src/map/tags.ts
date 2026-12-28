@@ -29,11 +29,24 @@ const FIRST = 4
 /** From this zoom on every tag is tried, and the map alone decides which of them fit. */
 export const ALL_FROM = 14
 
+export interface Stand {
+  lat: number
+  lng: number
+  under: boolean
+}
+let last: { spots: Stand[]; from: number[] } = { spots: [], from: [] }
+/** Answers from the road service change what tags say and not where they stand, so the last result is kept. */
+export function firstZooms(spots: Stand[]): number[] {
+  const same = spots.length === last.spots.length && spots.every((s, i) => { const o = last.spots[i]; return s.lat === o.lat && s.lng === o.lng && s.under === o.under })
+  if (!same) last = { spots, from: workOut(spots) }
+  return last.from
+}
+
 /**
  * From which zoom each tag is worth trying, for places in the order in which they win. Zoomed out, most tags of a long list
  * would only lose to a nearer one beside them, and the map would work that out again for every frame it moves.
  */
-export function firstZooms(spots: { lat: number; lng: number; under: boolean }[]): number[] {
+function workOut(spots: Stand[]): number[] {
   const at = spots.map((s) => ({ x: (s.lng + 180) / 360, y: 0.5 - Math.log(Math.tan(Math.PI / 4 + (s.lat * Math.PI) / 360)) / (2 * Math.PI), off: s.under ? OFF : -OFF }))
   const from = spots.map(() => ALL_FROM)
   const kept: number[] = []
