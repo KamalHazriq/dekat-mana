@@ -166,7 +166,7 @@ files. This is what it does not say.
 - Tags on the map: every place has one, and the nearest win where there is no room (`src/map/tags.ts`). A drive nobody has worked out shows its distance, never minutes.
 - `backdrop-filter` is worked out again for every frame that something moves over it. Only the pane and the tab bar have it, and the
   pane turns to paint once it covers the map (`data-covers`).
-- Rows use `content-visibility: auto`. In a test, `innerText` of a row off the screen is empty, so read `textContent`.
+- Rows do not use `content-visibility`: off the screen it took their names away from VoiceOver, and scrolling was not faster with it.
 - The list listens once for the mouse (`src/map/hot.ts`) and marks rows by attribute. A listener or state for each row made scrolling almost
   three times as much work.
 - Work out nothing heavy for each row on each draw. `saysFood` keeps its answers for this reason.

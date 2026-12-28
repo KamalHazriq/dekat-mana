@@ -141,7 +141,7 @@ export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOp
   const shut = door?.state === 'closed'
   const friend = place.others.filter((o) => o.stars > 0)
   return (
-    <li className="@container border-b border-rule last:border-0" style={lead ? undefined : { contentVisibility: 'auto', containIntrinsicSize: 'auto 76px' }}>
+    <li className="@container border-b border-rule last:border-0">
       <button
         type="button"
         data-first={lead || undefined}

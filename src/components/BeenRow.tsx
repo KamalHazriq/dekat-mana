@@ -19,7 +19,7 @@ export const BeenRow = memo(function BeenRow({ place, onOpen, onRate }: { place:
   const day = parseDay(place.visitedAt)
   const times = place.earlier.length > 0 && <span className="text-[0.9375rem] text-muted">{place.earlier.length + 1} visits</span>
   return (
-    <li className="@container border-b border-rule last:border-0" style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 80px' }}>
+    <li className="@container border-b border-rule last:border-0">
       <div className="relative flex gap-3 px-4 py-3 hover:bg-panel @max-[15rem]:flex-wrap @max-[15rem]:justify-between">
         {/* With no date there is nothing to put in the column, so the words take the room. */}
         {day && (
