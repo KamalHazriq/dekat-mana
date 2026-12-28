@@ -196,8 +196,9 @@ files. This is what it does not say.
 - Changed `test/iphone/scroll.mjs`? Try it first with `NODE_PATH=$(npm root -g) node test/iphone/rehearse.cjs`. It runs the whole check in Chromium in two minutes, and shows
   mistakes in the check itself. It says nothing about Safari.
 - A run that says "the page did not answer" on screen after screen: look at "the page stood still" near the end of the log first, and at the lines that begin with `INSIDE`. They show what Safari was in the middle of when the page
-  first went silent. On 28 December 2026 the page stopped when Discover opened, in the version that was live as well: for ten minutes, or for five, and then it went on and passed the rest. The cause was not known when this was
-  written. Two things it was not: Appium looking for questions from the iPhone (with that turned off it stopped at the same place), and the app's own code (opening Discover is 19 ms of work in Chromium).
+  had been silent for half a minute. On 28 December 2026 the page stood still for two to ten minutes just after a screen opened (Area, Discover or Insights), in the version that was live as well, and then went on. The app's own code was not
+  it: opening Discover is 19 ms of work in Chromium. Appium looking for questions was not it either. The Mac's own tool for pictures of the screen hung too, for two to four minutes, once while the page was fine. That points to the drawing of
+  the iPhone's screen on a Mac without a graphics card, but was not proven when this was written. Since then the check takes a picture only when something went wrong, for half a minute at most.
 - It runs only when `src/`, `index.html`, `test/iphone/` or its own workflow changes. A change to text files alone skips it.
 - Tailwind looks for class names in every text file of the repo, this one too. So a change to words alone can make a new build, and people
   then see the update notice for nothing. Compare the names in `dist/assets` with the live ones before a merge.

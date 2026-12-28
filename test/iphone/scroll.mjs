@@ -10,7 +10,7 @@
  * things are: Safari's own debugger crashes on a machine with no graphics card. The
  * map is held back for the same reason. It opens a list somebody sent, and keeps it.
  */
-import { execFile, execFileSync } from 'node:child_process'
+import { execFile } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { cpus, loadavg } from 'node:os'
@@ -56,6 +56,7 @@ let question = null
 let n = 0
 const server = createServer((req, res) => {
   const path = decodeURIComponent(req.url.split('?')[0])
+  if (path === '/ask' || path === '/told') heard = Date.now()
   if (path === '/ask') {
     listening?.end('{}')
     listening = res
@@ -94,6 +95,8 @@ const server = createServer((req, res) => {
 }).listen(4180, '127.0.0.1')
 let asked = []
 let opened = Date.now()
+/** When the page last gave a sign of life. It asks for something to do at least every 20 seconds. 0 while no page is expected to. */
+let heard = 0
 let held = []
 let letGo = false
 function serve(path, res) {
@@ -115,19 +118,30 @@ function deliver() {
 let stood = []
 { let last = Date.now(); setInterval(() => { const t = Date.now(); if (t - last > 3000) stood.push({ from: last, to: t }); last = t }, 500).unref() }
 /**
- * What Safari itself is doing, asked of the Mac the first time a page does not answer: every page, its drawing and Safari are programs of the
- * Mac here, and it can say which work each is in the middle of. The first lines under a program are what it was asked to do, the last what it is stuck on.
+ * What Safari itself is doing, asked of the Mac when a page has been silent for half a minute: every page, its drawing, Safari and the iPhone's screen
+ * are programs of the Mac here, and it can say which work each is in the middle of. The first lines under a program are what it was asked to do, the last
+ * what it is stuck on. It goes by the page's own sign of life, so it also looks while this test waits for something else. Once for each silence, three at most.
  */
-let looking = null
-const lookInside = () => (looking ??= (async () => {
+let looks = 0
+let looking = Promise.resolve()
+let looked = 0
+setInterval(() => {
+  if (!heard || Date.now() - heard < 30_000 || looked === heard || looks === 3) return
+  const since = (looked = heard)
+  looks++
+  looking = looking.then(() => lookInside(since)).catch((e) => console.log(`INSIDE: ${String(e).slice(0, 200)}`))
+}, 1000).unref()
+async function lookInside(since) {
   const ask = (cmd, args) => new Promise((ok) => execFile(cmd, args, { maxBuffer: 1e8, timeout: 90_000 }, (e, out) => ok(String(out ?? ''))))
   const every = (await ask('ps', ['-axo', 'pid=,stat=,%cpu=,comm='])).split('\n').map((l) => l.trim().match(/^(\d+) +(\S+) +(\S+) +(.*)$/)).filter(Boolean)
-  console.log(`INSIDE the Mac, at ${Math.round((Date.now() - opened) / 1000)} s, ${loadavg()[0].toFixed(1)} programs waiting for ${cpus().length} processors: ${every.sort((a, b) => b[3] - a[3]).slice(0, 8).map((m) => `${m[4].split('/').pop()} ${m[3]}%`).join(', ')}`)
-  const all = every.filter((m) => /WebKit\.(WebContent|GPU)|MobileSafari|WebDriverAgentRunner-Runner$/.test(m[4]))
+  console.log(`INSIDE the Mac, at ${Math.round((Date.now() - opened) / 1000)} s, the page silent since ${Math.round((since - opened) / 1000)} s, ${loadavg()[0].toFixed(1)} programs waiting for ${cpus().length} processors: ${every.sort((a, b) => b[3] - a[3]).slice(0, 8).map((m) => `${m[4].split('/').pop()} ${m[3]}%`).join(', ')}`)
+  // In this order, because each takes a while to read: the page, its drawing, what draws the screen, Safari, and the finger.
+  const wanted = [/WebKit\.WebContent/, /WebKit\.GPU/, /SimRenderServer|SimMetalHost/, /backboardd$/, /MobileSafari$/, /WebDriverAgentRunner-Runner$/, /simctl$/]
+  const all = wanted.flatMap((w) => every.filter((m) => w.test(m[4])))
   mkdirSync(SHOTS, { recursive: true })
   for (const [, pid, stat, cpu, comm] of all) {
     const name = comm.split('/').pop()
-    const file = `${SHOTS}/${name}-${pid}.txt`
+    const file = `${SHOTS}/${name}-${pid}-${looks}.txt`
     await ask('sample', [pid, '2', '-mayDie', '-file', file])
     const text = existsSync(file) ? readFileSync(file, 'utf8') : ''
     // Its main thread comes first. The way down is followed as long as it goes deeper, which is where most of the time was spent.
@@ -143,9 +157,9 @@ const lookInside = () => (looking ??= (async () => {
     console.log(`INSIDE ${name} ${pid}, ${stat}, ${cpu}% of a processor, ${lines.filter((l) => /^ {4}\d+ Thread_/.test(l)).length} threads\n${way.map((l) => `    ${l}`).join('\n') || '    nothing could be read'}`)
   }
   if (!all.length) console.log('INSIDE: no Safari was found')
-})().catch((e) => console.log(`INSIDE: ${String(e).slice(0, 200)}`)))
+}
 const js = (fn, ...args) => new Promise((ok, no) => {
-  const late = setTimeout(() => ((question = null), void lookInside(), no(new Error('the page did not answer'))), 45_000)
+  const late = setTimeout(() => ((question = null), no(new Error('the page did not answer'))), 45_000)
   question = { id: ++n, js: `(${fn}).apply(null,${JSON.stringify(args)})`, sent: false, heard: (a) => { clearTimeout(late); question = null; if (a.e) no(new Error(a.e)); else ok(a.v) } }
   deliver()
 })
@@ -187,7 +201,18 @@ const at = `/session/${sessionId}`
 console.log(`iPhone: ${capabilities.deviceName ?? ''} iOS ${capabilities.platformVersion ?? ''}`)
 
 let folder = SHOTS
-const shot = (name) => { try { execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', `${folder}/${name}.png`], { stdio: 'ignore' }) } catch { /* a picture is only for looking at */ } }
+/**
+ * A picture is only for looking at, so it is taken when something went wrong. On a busy Mac one takes 15 seconds and now and then minutes, and there used to
+ * be one or two of every screen. It gets half a minute, and nothing here stands still meanwhile.
+ */
+const pictures = []
+const shot = (name) => new Promise((ok) => {
+  const from = Date.now()
+  execFile('xcrun', ['simctl', 'io', UDID, 'screenshot', `${folder}/${name}.png`], { timeout: 30_000, killSignal: 'SIGKILL' }, (e) => {
+    pictures.push(`${name} at ${Math.round((from - opened) / 1000)} s for ${Math.round((Date.now() - from) / 1000)} s${e ? ', given up' : ''}`)
+    ok()
+  })
+})
 
 /** The box that ought to move, and where a finger can land on it. */
 const look = () => js(function () {
@@ -259,7 +284,7 @@ async function aim(name) {
     // An older version may have nothing there that feels a finger, so other heights are tried too.
     const y = [330, 330, 520, 610][i % 4]
     const felt = await finger(200, y, 201, y + 1)
-    if (i < 4 || i % 5 === 0) shot(`${name.replace(/\W+/g, '-')}-${i}`)
+    if (!felt && (i < 2 || i % 5 === 0)) await shot(`${name.replace(/\W+/g, '-')}-${i}`)
     if (felt) {
       shift = y - felt.y
       console.log(`${name}: felt after ${i + 1} tries, ${Math.round((Date.now() - began) / 1000)} s`)
@@ -267,7 +292,7 @@ async function aim(name) {
     }
     await wait(1500)
   }
-  shot(`${name.replace(/\W+/g, '-')}-never`)
+  await shot(`${name.replace(/\W+/g, '-')}-never`)
   throw new Error(`${name}: no touch reached the page. ${JSON.stringify(await js(function () { return { shown: document.visibilityState, ready: document.readyState, wide: innerWidth, high: innerHeight, open: !!document.querySelector('dialog[open]'), words: document.body.innerText.slice(0, 80) } }).catch(String))}`)
 }
 
@@ -292,11 +317,15 @@ async function drag(screen, on, find, up = true, again = false) {
     await js(function (top) { const open = [...document.querySelectorAll('dialog[open]')].at(-1); const box = open ? [...open.querySelectorAll('*')].find((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.tagName !== 'TEXTAREA') : [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (box) box.scrollTop = top; return true }, before.top)
     return drag(screen, on, find, up, true)
   }
-  const after = await look()
-  const moved = after.top - before.top
   const could = up ? before.room - before.top : before.top
-  const ok = could < 8 ? null : up ? moved > Math.min(30, could / 2) : moved < -Math.min(30, could / 2)
-  rows.push({ screen, on, ok, moved: Math.round(moved), could: Math.round(could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `${x},${y}`, note: could < 8 ? 'nothing to scroll' : from?.what })
+  const went = (moved) => (up ? moved > Math.min(30, could / 2) : moved < -Math.min(30, could / 2))
+  let moved = (await look()).top - before.top
+  // Safari scrolls outside the page and tells it afterwards, which can take a while on a busy Mac. What cannot scroll does not move later either.
+  const lifted = Date.now()
+  while (could >= 8 && !went(moved) && Date.now() - lifted < 8000) { await wait(1000); moved = (await look()).top - before.top }
+  const slow = could >= 8 && went(moved) && Date.now() - lifted > 900 ? `. The page heard of it ${Math.round((Date.now() - lifted) / 1000)} s late` : ''
+  const ok = could < 8 ? null : went(moved)
+  rows.push({ screen, on, ok, moved: Math.round(moved), could: Math.round(could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `${x},${y}`, note: could < 8 ? 'nothing to scroll' : `${from?.what ?? ''}${slow}` })
 }
 /** A row that slides sideways inside the panel, which itself only goes up and down. */
 async function slide(screen, on, find) {
@@ -332,15 +361,14 @@ async function screen(name, open, tries) {
   try {
     await open()
     await wait(1200)
-    shot(name.replace(/\W+/g, '-'))
     for (const [on, find, up] of tries) {
       step = on
       await drag(name, on, find, up)
     }
-    shot(`${name.replace(/\W+/g, '-')}-after`)
   } catch (e) {
     rows.push({ screen: name, on: step, ok: false, note: String(e).slice(0, 200) })
   }
+  if (rows.slice(from).some((r) => r.ok === false)) await shot(name.replace(/\W+/g, '-'))
   for (const r of rows.slice(from)) r.at = began
 }
 
@@ -355,6 +383,7 @@ async function run(build) {
   await wait(8000)
   await aim('warm again')
   await js(function () { window.__stop = true; return true })
+  heard = 0
   asked = []
   stood = []
   held = []
@@ -372,7 +401,7 @@ async function run(build) {
   for (let i = 0; i < 10 && !look1.on; i++) { await wait(1000); look1 = await styles() }
   let after = ''
   if (!look1.on) {
-    shot('no-styles')
+    await shot('no-styles')
     letGo = true
     held.splice(0).forEach((f) => f())
     let look2 = look1
@@ -401,7 +430,6 @@ async function run(build) {
   await js(function (find) { document.documentElement.style.fontSize = '170%'; document.querySelector(find).scrollLeft = 0; return true }, filters)
   await wait(800)
   await slide('Nearby', 'the filters, sideways', filters).catch((e) => rows.push({ screen: 'Nearby', on: 'the filters, sideways', ok: false, note: String(e).slice(0, 200) }))
-  shot('filters-sideways')
   await js(function () { document.documentElement.style.fontSize = ''; return true })
   await wait(500)
   await screen('Discover', async () => { await reset(); await button('Discover') }, list)
@@ -415,7 +443,6 @@ async function run(build) {
   // The same form, by its title. What is dragged inside it was tried just above, and it has to be open still.
   await screen('Settings by its title', async () => { await js(function () { const b = document.querySelector('dialog[open] .sheet-words'); if (b) b.scrollTop = 0; return true }) }, [['inside it, at the top', 'dialog[open] .sheet-words p', false], ['inside it, up', 'dialog[open] .sheet-words p']])
   for (const [far, closes] of [[60, false], [260, true]]) await pull('Settings by its title', far, closes).catch((e) => rows.push({ screen: 'Settings by its title', on: 'pulled', ok: false, note: String(e).slice(0, 200) }))
-  shot('Settings-pulled')
   // Nothing is reset here: a finger on the list has to work at once.
   await wait(600)
   await drag('Behind a pulled form', 'a place', '.sheet-body li button').catch((e) => rows.push({ screen: 'Behind a pulled form', on: 'a place', ok: false, note: String(e).slice(0, 200) }))
@@ -451,7 +478,7 @@ async function run(build) {
 async function report(build) {
   // A page that did not answer was either busy or not running, and this tells which, and whether the Mac was.
   const since = (l) => l.map((x) => `at ${Math.round((x.from - opened) / 1000)} s ${x.hidden ?? `for ${Math.round((x.to - x.from) / 1000)} s`}`).join(', ') || 'never'
-  console.log(`${build}: the page stood still ${since(await js(function () { return window.__still }).catch(() => []))}\n  this test stood still ${since(stood)}\n  screens began ${rows.filter((r, i) => r.screen !== rows[i - 1]?.screen).map((r) => `${r.screen} ${r.at ?? '?'} s`).join(', ')}`)
+  console.log(`${build}: the page stood still ${since(await js(function () { return window.__still }).catch(() => []))}\n  this test stood still ${since(stood)}\n  pictures ${pictures.join(', ') || 'none'}\n  screens began ${rows.filter((r, i) => r.screen !== rows[i - 1]?.screen).map((r) => `${r.screen} ${r.at ?? '?'} s`).join(', ')}`)
   for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
   writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))
   const stuck = rows.filter((r) => r.ok === false).length
@@ -463,7 +490,7 @@ let good = false
 try {
   // The first build is the one that has to pass. A second is only there to compare with.
   for (const [i, build] of builds.entries()) {
-    const ok = await run(build).catch((e) => (console.log(`${build}: ${e.message}`), shot('stopped'), report(build)).then(() => false, () => false))
+    const ok = await run(build).catch((e) => (console.log(`${build}: ${e.message}`), shot('stopped')).then(() => report(build)).then(() => false, () => false))
     if (!i) good = ok
   }
 } finally {
