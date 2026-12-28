@@ -44,12 +44,12 @@ export function TickRow({ item, on, disabled = false, note, onChange }: { item: 
         </span>
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <span className="line-clamp-2 leading-tight font-bold">{place.name}</span>
-          <span className="mt-0.5 line-clamp-1 text-[0.9375rem] text-muted">
+          <span className="mt-0.5 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
             <Mark place={place} className="mr-1.5" />
             <Words of={describe(place)} />
           </span>
         </span>
-        <span className="tnum shrink-0 text-[0.9375rem] text-muted">{note ?? (price ? [[price.figure, price.unit].filter(Boolean).join(' '), price.far].filter(Boolean).join(', ') : '')}</span>
+        <span className="tnum shrink-0 text-right text-[0.9375rem] leading-snug text-muted max-[359px]:max-w-20">{note ?? (price ? [[price.figure, price.unit].filter(Boolean).join(' '), price.far].filter(Boolean).join(', ') : '')}</span>
       </label>
     </li>
   )

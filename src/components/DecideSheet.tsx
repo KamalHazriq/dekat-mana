@@ -106,10 +106,10 @@ export function DecideSheet({ options: every, rated, kind: asked, onAhead, onOpe
             <LinkButton look="main" href={directionsUrl(place)} onClick={() => startTrip(place.ids[0])} className="min-h-14 flex-1 basis-40 text-[1.1875rem]"><Navigation className="size-5 fill-current" aria-hidden="true" /> Directions</LinkButton>
             <LinkButton href={wazeUrl(place)} onClick={() => startTrip(place.ids[0])} className="min-h-14 px-6 text-[1.1875rem]">Waze</LinkButton>
           </div>
-          <div className="mt-1.5 flex flex-wrap justify-between">
-            <Button look="quiet" className="-ml-4" onClick={() => setChosen(null)}>Keep looking</Button>
+          <div className="mt-1.5 flex flex-wrap justify-between max-[359px]:text-[0.9375rem] max-[359px]:[&>button]:px-2">
+            <Button look="quiet" className="-ml-4 max-[359px]:-ml-2" onClick={() => setChosen(null)}>Keep looking</Button>
             <Button look="quiet" onClick={() => onPlan(place)}>Another day</Button>
-            <Button look="quiet" className="-mr-4" onClick={() => onOpen(place)}>More about it</Button>
+            <Button look="quiet" className="-mr-4 max-[359px]:-mr-2" onClick={() => onOpen(place)}>More about it</Button>
           </div>
         </div>
       </Sheet>
