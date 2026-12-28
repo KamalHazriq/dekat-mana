@@ -53,7 +53,7 @@ Everything up to #21 is merged, and every merge to `main` goes live by itself.
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
 | Unit tests | 308 pass |
-| iPhone check (Safari on a simulator) | Passed on #21 as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
+| iPhone check (Safari on a simulator) | Passed on #21, #22 and #23, each as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
 | Script in the owner's sheet | Last published 27 December 2026, **before #21 changed it**, so it has to be published again: see "Changing the script in the sheet" |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
 | Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
@@ -200,8 +200,8 @@ files. This is what it does not say.
 - A run that says "the page did not answer" on screen after screen: look at "the page stood still" near the end of the log first, and at the lines that begin with `INSIDE`. They show what Safari was in the middle of when the page
   had been silent for half a minute. On 28 December 2026 the page stood still for two to ten minutes just after a screen opened (Area, Discover or Insights), in the version that was live as well, and then went on. The app's own code was not
   it: opening Discover is 19 ms of work in Chromium. The Mac was: three times out of three `mediaanalysisd` stood at the top of its programs with 143 to 176% of a processor, and 286 to 556 programs waited for four processors.
-  That is a new iPhone going through its photo library. Since then the workflow stops it, after the iPhone has started (stopped before, the iPhone never got ready), and the log says how busy the Mac was before the first page and at the end. A few programs waiting is good. With hundreds, a page that did not
-  answer says nothing about the app. The check also takes a picture only when something went wrong.
+  That is a new iPhone going through its photo library. Since then the workflow stops it, after the iPhone has started (stopped before, the iPhone never got ready), and the log says how busy the Mac was before the first page and at the end. The first run with it passed, on a Mac
+  that still had 471 programs waiting at the start and 126 at the end. With hundreds waiting, a page that did not answer says nothing about the app. The check also takes a picture only when something went wrong.
 - It runs only when `src/`, `index.html`, `test/iphone/` or its own workflow changes. A change to text files alone skips it.
 - Tailwind looks for class names in every text file of the repo, this one too. So a change to words alone can make a new build, and people
   then see the update notice for nothing. Compare the names in `dist/assets` with the live ones before a merge.
