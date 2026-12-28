@@ -1,5 +1,5 @@
 // audit.cjs [part] : what the audit of December 2026 found on the screen, each checked on its own, and the map when it is zoomed out.
-// Parts: removed typing offline guess sheets first far full stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
+// Parts: removed typing offline guess sheets first far full swipe photo stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -259,6 +259,112 @@ const parts = {
     await p.keyboard.press('Escape')
     await p.waitForTimeout(600)
     ok('closing it stays', await on() === 'ONE')
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+  },
+  /** A form is pulled down by its title to close it, and never with something unsaved in it. */
+  async swipe(ok) {
+    const p = await open(PHONE, 'many')
+    const cdp = await p.context().newCDPSession(p)
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' || type === 'touchCancel' ? [] : [{ x, y }] })
+    /** Slowly, and it rests before it lifts, so only the distance counts. */
+    const pull = async (x, y, by, { across = 0, end = 'touchEnd', rest = 150, gap = 16, steps = 10 } = {}) => {
+      await touch('touchStart', x, y)
+      for (let i = 1; i <= steps; i++) { await touch('touchMove', x + (across * i) / steps, y + (by * i) / steps); if (gap) await p.waitForTimeout(gap) }
+      if (rest) await p.waitForTimeout(rest)
+      await touch(end)
+      await p.waitForTimeout(550)
+    }
+    const d = p.locator('dialog[open]'), head = async () => { const r = await d.locator('.form-head').boundingBox(); return [r.x + 90, r.y + 26] }
+    const settings = async () => { await p.getByRole('button', { name: 'Settings' }).click(); await p.waitForTimeout(500) }
+    const home = async () => Math.abs(await d.evaluate((e) => new DOMMatrix(getComputedStyle(e).transform).m42)) < 1
+    await settings()
+    let [x, y] = await head()
+    await pull(x, y, 60)
+    ok('a short pull comes back', await d.count() === 1 && await home())
+    await pull(x, y, -120)
+    ok('a push upwards does nothing', await d.count() === 1 && await home())
+    await pull(x, y, 200, { end: 'touchCancel' })
+    ok('nor does a touch the phone takes away', await d.count() === 1 && await home())
+    await pull(x, y, 60, { across: 200 })
+    ok('nor one that goes sideways', await d.count() === 1 && await home())
+    const inside = await d.locator('.sheet-words').boundingBox(), top = () => d.locator('.sheet-words').evaluate((e) => e.scrollTop)
+    await pull(200, inside.y + 30, 220)
+    ok('a drag inside the form, at its top, does not close it', await d.count() === 1 && await home())
+    await pull(200, inside.y + 330, -250)
+    ok('and a drag up inside it scrolls', await top() > 100, `by ${Math.round(await top())}`)
+    await pull(x, y, 230)
+    ok('a long pull closes it', await d.count() === 0)
+    const list = () => p.evaluate(() => [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert).scrollTop)
+    const was = await list()
+    await pull(200, 620, -300)
+    ok('the list behind scrolls right after', await list() > was + 60, `${Math.round(was)} to ${Math.round(await list())}`)
+    ok('and Back has nothing left to close', await p.evaluate(() => history.state?.dekat ?? 0) === 0)
+    await settings();
+    [x, y] = await head()
+    await pull(x, y, 110, { rest: 0, gap: 0, steps: 3 })
+    ok('a throw closes it too', await d.count() === 0)
+    // The visit form, with words, a star and a photo.
+    await p.evaluate(() => { [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert).scrollTop = 0 })
+    await p.locator('.sheet-body li [data-place]').first().click()
+    const visit = async () => { await p.getByRole('button', { name: 'I’ve been' }).click(); await p.waitForTimeout(600); return head() }
+    const png = { name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }
+    for (const [what, put] of [['words', () => d.getByLabel('Worth remembering').fill('Pesan yang pedas')], ['a star', () => d.getByRole('radio').nth(3).click()], ['a photo', async () => { await d.locator('input[type=file]').setInputFiles(png); await d.getByRole('img', { name: 'Your photo' }).waitFor() }], ['a day', () => d.getByRole('button', { name: 'Yesterday' }).click()]]) {
+      const [hx, hy] = await visit()
+      await put()
+      await d.locator('h2').evaluate(() => document.activeElement?.blur())
+      await pull(hx, hy, 260)
+      ok(`${what} not saved yet holds the form open`, await d.count() === 1 && await home())
+      if (what === 'words') ok('and nothing is lost', await d.getByLabel('Worth remembering').inputValue() === 'Pesan yang pedas')
+      await d.getByRole('button', { name: 'Close' }).click()
+      await p.waitForTimeout(500)
+    }
+    const [hx, hy] = await visit()
+    await pull(hx, hy, 260)
+    ok('with nothing in it the same form closes', await d.count() === 0)
+    // On a full phone a saved visit is still there after a form was swiped away.
+    await p.evaluate(() => { const put = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'dekat.list') throw new DOMException('full', 'QuotaExceededError'); return put.call(this, k, v) } })
+    await visit()
+    await d.getByLabel('Worth remembering').fill('Pesan yang pedas')
+    await d.getByRole('button', { name: 'Save', exact: true }).click()
+    await p.waitForTimeout(600)
+    await p.getByRole('button', { name: /^You went/ }).click()
+    await p.waitForTimeout(500)
+    const [fx, fy] = await head()
+    await pull(fx, fy, 260)
+    ok('on a full phone what was saved stays while the app is open', /Pesan yang pedas/.test(await p.locator('article').innerText()))
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+  },
+  /** Add my photo, on a place that was visited and has none. */
+  async photo(ok) {
+    const LONG = 'Restoran Contoh Yang Mempunyai Nama Sangat Panjang Sekali Di Bandar Sunway Cawangan Utama'
+    const p = await open({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }, 'few')
+    await p.evaluate(([head, rows]) => localStorage.setItem('dekat.list', JSON.stringify({ values: [head, ...rows], readAt: null, queue: [] })), [HEAD, [{ ...food, id: 'fo-00000001', name: LONG, visited: true }, { ...food, id: 'fo-00000002', name: 'Pendek', visited: true, lat: 3.08 }].map((r) => HEAD.map((h) => r[h] ?? ''))])
+    await p.reload()
+    await p.waitForTimeout(1500)
+    await p.getByRole('button', { name: 'Been', exact: true }).click()
+    await p.waitForTimeout(900)
+    for (const name of [LONG, 'Pendek']) {
+      await p.locator('.sheet-body li button', { hasText: name }).first().click()
+      await p.waitForTimeout(900)
+      const add = p.getByRole('button', { name: 'Add my photo' }), again = p.getByRole('button', { name: 'I went again' })
+      const [a, g] = [await add.boundingBox(), await again.boundingBox()]
+      const cut = await p.evaluate(() => [...document.querySelectorAll('article button')].filter((e) => /photo|again/.test(e.textContent) && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)).length)
+      ok(`320 x 568, ${name === LONG ? 'a long name' : 'a short name'}: both buttons are whole and apart`, a && g && a.x >= 0 && g.x + g.width <= 321 && a.height >= 44 && !cut && (a.x + a.width <= g.x || a.y + a.height <= g.y), JSON.stringify([a, g].map((r) => r && Math.round(r.width))))
+      await p.screenshot({ path: `${S}out/photo-${name === LONG ? 'long' : 'short'}.png` })
+      if (name === 'Pendek') {
+        const [chooser] = await Promise.all([p.waitForEvent('filechooser'), add.click()])
+        await chooser.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') })
+        await p.waitForTimeout(1200)
+        ok('the photo shows, and the button goes', await add.count() === 0 && await p.locator('article img[src^="blob:"]').count() === 1)
+        await p.reload()
+        await p.waitForTimeout(1500)
+        await p.locator('.sheet-body li button', { hasText: name }).first().click()
+        await p.waitForTimeout(700)
+        ok('and it is still there after a reload', await p.locator('article img[src^="blob:"]').evaluate((i) => i.complete && i.naturalWidth > 0).catch(() => false))
+      } else { await p.getByRole('button', { name: 'Back to the list' }).click(); await p.waitForTimeout(500) }
+    }
     ok('no errors', !p.errs.length, p.errs[0])
     await p.context().close()
   },

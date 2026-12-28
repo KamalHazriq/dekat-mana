@@ -189,6 +189,8 @@ files. This is what it does not say.
 - The iPhone check needs a Mac from GitHub and often waits for one. Before #18 passed it failed three times without opening the app: a page that did not open in time,
   no Mac to be had, and a simulator that took over two minutes to start. It now waits longer and tries again. **Read the log before blaming the app:** a
   full run lists every screen and ends with a line like `dist: 25 scroll, 0 stuck, 7 with nothing to scroll`.
+- Changed `test/iphone/scroll.mjs`? Try it first with `NODE_PATH=$(npm root -g) node test/iphone/rehearse.cjs`. It runs the whole check in Chromium in two minutes, and shows
+  mistakes in the check itself. It says nothing about Safari.
 - It runs only when `src/`, `index.html`, `test/iphone/` or its own workflow changes. A change to text files alone skips it.
 - Tailwind looks for class names in every text file of the repo, this one too. So a change to words alone can make a new build, and people
   then see the update notice for nothing. Compare the names in `dist/assets` with the live ones before a merge.
@@ -225,7 +227,7 @@ In `test/browser`, all with made-up places. They need Python 3, curl, and Playwr
 
 ```sh
 test/browser/run.sh bash all.sh                              # everything without arguments, about six minutes. "bad" must be 0
-test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full stage
+test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full swipe photo stage
 test/browser/run.sh node stress.cjs tap-phone 7               # broken tap-phone tap-laptop clock roads offline access large, and the seed for the tapping
 test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
 test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%

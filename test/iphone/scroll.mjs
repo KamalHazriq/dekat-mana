@@ -227,6 +227,20 @@ async function slide(screen, on, find) {
   const moved = (await row()).left - before.left
   rows.push({ screen, on, ok: before.could < 8 ? null : moved > Math.min(30, before.could / 2), moved: Math.round(moved), could: Math.round(before.could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `320,${before.y}`, note: 'sideways' })
 }
+/** Pulls a form down by its title. A long pull closes it, a short one lets it come back. It rests before the finger lifts, so only the distance counts. */
+async function pull(name, far, closes, again = false) {
+  const on = closes ? 'pulled down, closes' : 'pulled a little, stays'
+  const head = await js(function () { const r = [...document.querySelectorAll('dialog[open] .form-head')].at(-1)?.getBoundingClientRect(); return r && { x: Math.round(r.left + 90), y: Math.round(r.top + r.height / 2) } })
+  // The old version has no such title.
+  if (!head) return rows.push({ screen: name, on, ok: null, note: 'no title to pull' })
+  const felt = await finger(head.x, head.y, head.x, head.y + far)
+  if (!again && (!felt || Math.abs(felt.y - head.y) > 6)) {
+    if (felt) shift += head.y - felt.y
+    if (await js(function () { return !!document.querySelector('dialog[open]') })) return pull(name, far, closes, true)
+  }
+  const now = await js(function () { const d = [...document.querySelectorAll('dialog[open]')].at(-1); return { open: !!d, off: d ? Math.round(new DOMMatrix(getComputedStyle(d).transform).m42) : 0, page: Math.round(scrollY) } })
+  rows.push({ screen: name, on, ok: now.page === 0 && (closes ? !now.open : now.open && Math.abs(now.off) < 2), moved: now.off, felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `${head.x},${head.y}`, note: `${now.open ? 'open' : 'closed'}, the page itself moved ${now.page}` })
+}
 const press = (find) => js(function (find) { const e = [...document.querySelectorAll(find)].find((x) => !x.closest('[inert]')); e?.click(); return !!e }, find)
 const button = (words) => js(function (words) { const e = [...document.querySelectorAll('button,a')].find((x) => !x.closest('[inert]') && (x.getAttribute('aria-label') || x.textContent).trim().startsWith(words)); e?.click(); return !!e }, words)
 const reset = () => js(function () { const d = [...document.querySelectorAll('dialog[open]')]; d.forEach((x) => x.close()); const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p) p.scrollTop = 0; return true })
@@ -288,6 +302,13 @@ async function run(build) {
   await screen('Been', async () => { await reset(); await button('Been') }, list)
   await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body li button') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
   await screen('Settings', async () => { await button('Back to the list'); await wait(500); await button('Settings') }, [['the words', 'dialog[open] p'], ['a button', 'dialog[open] .no-bar button'], ['back down', 'dialog[open] p', false]])
+  // The same form, by its title. What is dragged inside it was tried just above, and it has to be open still.
+  await screen('Settings by its title', async () => { await js(function () { const b = document.querySelector('dialog[open] .sheet-words'); if (b) b.scrollTop = 0; return true }) }, [['inside it, at the top', 'dialog[open] .sheet-words p', false], ['inside it, up', 'dialog[open] .sheet-words p']])
+  for (const [far, closes] of [[60, false], [260, true]]) await pull('Settings by its title', far, closes).catch((e) => rows.push({ screen: 'Settings by its title', on: 'pulled', ok: false, note: String(e).slice(0, 200) }))
+  shot('Settings-pulled')
+  // Nothing is reset here: a finger on the list has to work at once.
+  await wait(600)
+  await drag('Behind a pulled form', 'a place', '.sheet-body li button').catch((e) => rows.push({ screen: 'Behind a pulled form', on: 'a place', ok: false, note: String(e).slice(0, 200) }))
   await screen('Add', async () => { await reset(); await wait(500); await button('Add') }, [['the form', 'dialog[open] label'], ['a field', 'dialog[open] input']])
   await screen('Pick for me', async () => { await reset(); await wait(500); await button('Pick for me') }, [['a card', 'dialog[open] .deck-card']])
   await screen('Send places', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Send places') }, [['a place to tick', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
