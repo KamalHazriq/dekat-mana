@@ -80,15 +80,26 @@ const server = createServer((req, res) => {
     res.setHeader('content-type', 'text/html')
     return res.end(`<!doctype html><meta name="viewport" content="width=device-width">${PROBE}<body style="margin:0;height:300vh;background:#cde;font:20px sans-serif;-webkit-user-select:none">Getting ready`)
   }
-  // Never answered, so the page stays as it is while a map loads.
-  if (/MapView|maplibre/i.test(path)) return
+  if (!/^\/(ask|told|question|probe)/.test(path)) asked.push(`${Date.now() - opened} ms ${path}`)
+  // Never answered, so the page stays as it is while a map loads. Its stylesheet is let go when the page has no styles without it.
+  if (/MapView|maplibre/i.test(path)) {
+    if (!path.endsWith('.css')) return
+    if (!letGo) return void held.push(() => serve(path, res))
+  }
+  serve(path, res)
+}).listen(4180, '127.0.0.1')
+let asked = []
+let opened = Date.now()
+let held = []
+let letGo = false
+function serve(path, res) {
   const file = join(root, path.endsWith('/') ? `${path}index.html` : path)
   if (!existsSync(file)) return res.writeHead(404).end()
   res.setHeader('content-type', TYPES[extname(file)] ?? 'text/plain')
   res.setHeader('cache-control', 'no-store')
   const body = readFileSync(file)
   res.end(file.endsWith('index.html') ? body.toString().replace('<head>', `<head>${PROBE}`) : body)
-}).listen(4180, '127.0.0.1')
+}
 
 function deliver() {
   if (!question || question.sent || !listening) return
@@ -300,8 +311,31 @@ async function run(build) {
   await wait(8000)
   await aim('warm again')
   await js(function () { window.__stop = true; return true })
+  asked = []
+  held = []
+  letGo = false
+  opened = Date.now()
   await openUrl(`/?${Date.now()}${SENT}`)
   for (let i = 0; i < 60 && !(await js(function () { return !!document.querySelector('.sheet-scroll') })); i++) await wait(1000)
+  // The page has to look like itself while the map is still on its way. If it does not, the map's stylesheet is let go, to see whether that was what it waited for.
+  const styles = () => js(function () {
+    const box = document.querySelector('.sheet-scroll')
+    return { on: !!box && /auto|scroll/.test(getComputedStyle(box).overflowY), sheets: [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => `${l.href.split('/').pop()} ${l.sheet ? 'is there' : 'is not there'}`) }
+  })
+  const first = await styles()
+  let look1 = first
+  for (let i = 0; i < 10 && !look1.on; i++) { await wait(1000); look1 = await styles() }
+  let after = ''
+  if (!look1.on) {
+    shot('no-styles')
+    letGo = true
+    held.splice(0).forEach((f) => f())
+    let look2 = look1
+    for (let i = 0; i < 10 && !look2.on; i++) { await wait(1000); look2 = await styles() }
+    after = look2.on ? '. They came as soon as the map’s stylesheet did' : `. They did not come with the map’s stylesheet either: ${look2.sheets.join(', ')}`
+  }
+  console.log(`${build}: styles ${first.on ? 'from the start' : look1.on ? 'after a while' : 'missing'}; ${look1.sheets.join(', ')}${after}\n  asked for: ${asked.join(' | ')}`)
+  rows.push({ screen: 'Before the map', on: 'the page has its styles', ok: look1.on ? null : false, note: `${look1.sheets.join(', ')}${after}` })
   const seen = await aim('start')
   console.log(`\n${build}: the page starts ${shift} points down the glass; first touch ${JSON.stringify(seen)}`)
 
