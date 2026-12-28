@@ -70,6 +70,10 @@ function knownTo(ops: Op[], id: string, who: string): { first: Seen; lines: Set<
   return first ? { first, lines } : null
 }
 
+/** Google keeps "8/10", "50%" or "12:30" as a day or a number. Those are the same words, not somebody else's. It never does so to a friend's words. */
+const isSame = (who: string, mine: string, kept: string) =>
+  !who && mine.length <= 20 && /\d|^(true|false)$/i.test(mine) && /^(-?\d+(\.\d+)?|true|false|\d{4}-\d\d-\d\d)$/.test(kept)
+
 /** The script keeps no more than this of a text. */
 const MOST = 1000
 
@@ -92,7 +96,7 @@ export function together<T extends Op>(op: T, values: Cell[][], who: string, ops
   /** This change leaves it as it was, puts it back, or only empties it. Then what another device wrote stands. */
   const yields = (k: 'review' | 'rating') => text(made[k]) === known.first[k] || (made[k] === '' && now[k] !== '')
   if (isNew('rating') && yields('rating')) patch.rating = now.rating === '' ? '' : Number(now.rating)
-  if (isNew('review')) {
+  if (isNew('review') && !isSame(who, text(made.review), now.review)) {
     const mine = text(made.review)
     const both = now.review.includes(mine) ? now.review : mine.includes(now.review) ? mine : `${now.review}\n${mine}`
     if (yields('review')) patch.review = now.review
@@ -113,7 +117,8 @@ export function unseen(op: Op, values: Cell[][], who: string, ops: Op[]): boolea
 
 /**
  * For after changes were sent and the sheet was read again: those to send once more, because another device wrote over them, or
- * took the place off, in the same moment. Several to one place count as one. One that this device took off itself is left out.
+ * took the place off, in the same moment. Several to one place count as one, as they were written. One that this device took off
+ * itself is left out.
  */
 export function writtenOver(sent: Op[], values: Cell[][], who: string): Op[] {
   const one = new Map<string, Update>()
@@ -123,7 +128,7 @@ export function writtenOver(sent: Op[], values: Cell[][], who: string): Op[] {
     if (op.type === 'remove' || (op.type === 'update' && op.patch.hidden)) one.delete(id)
     else if (op.type === 'update' && op.seen) {
       const all = [...(knownTo(sent, id, who)?.lines ?? op.seen.all)]
-      one.set(id, { type: 'update', ids: op.ids, patch: { ...first?.patch, ...op.patch }, seen: { ...(first?.seen ?? op.seen), all } })
+      one.set(id, { type: 'update', ids: op.ids, patch: { ...first?.patch, ...(op.made ?? op.patch) }, seen: { ...(first?.seen ?? op.seen), all } })
     }
   }
   return [...one.values()].filter((op) => {

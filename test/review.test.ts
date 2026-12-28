@@ -219,3 +219,67 @@ describe('what waits', () => {
     expect([cell('review'), x.store.get().waiting, other.store.get().waiting]).toEqual(['Two', 0, 0])
   })
 })
+
+describe('a change that another phone wrote over in the same moment', () => {
+  /** Right after the first change of X has arrived, another phone that has not seen it writes there. */
+  const over = async (theirs: string, whileReading = () => {}) => {
+    const s = await sheet()
+    const { send, list } = s.x.backend
+    let first = true
+    s.x.backend.send = async (op) => {
+      await send(op)
+      if (first) { first = false; await send(up({ review: theirs })) }
+    }
+    s.x.backend.list = async () => {
+      const got = await list()
+      if (!first) { whileReading(); whileReading = () => {} }
+      return got
+    }
+    return s
+  }
+  it('goes again before what was written after it', async () => {
+    const { x, cell } = await over('Theirs', () => x.store.change(up({ review: 'Two' })))
+    x.store.change(up({ review: 'One' }))
+    for (let i = 0; i < 4; i++) await x.store.sync()
+    expect([cell('review'), x.store.get().waiting]).toEqual(['Theirs\nTwo', 0])
+  })
+  it('goes again as it was written, without the old version of the other’s words that was put beside it', async () => {
+    const { x, y, cell } = await over('Ask for the terrace')
+    y.store.change(up({ review: 'Ask for the terace' }))
+    await y.store.sync()
+    x.store.change(up({ review: 'Go early' }))
+    for (let i = 0; i < 4; i++) await x.store.sync()
+    expect([cell('review'), x.store.get().waiting]).toEqual(['Ask for the terrace\nGo early', 0])
+  })
+  it.each([['8/10', '2026-10-08'], ['50%', 0.5], ['12:30', '1899-12-30'], ['TRUE', true]] as [string, Cell][])('is not mixed up with %s, which Google keeps as something else', async (words, kept) => {
+    const { f, x, cell } = await sheet()
+    const { send } = x.backend
+    let sent = 0
+    x.backend.send = async (op) => {
+      await send(op)
+      sent++
+      f.values = f.values.map((r, i) => (i ? r.map((v) => (v === words ? kept : v)) : r))
+    }
+    x.store.change(up({ review: words }))
+    for (let i = 0; i < 4; i++) await x.store.sync()
+    expect([sent, cell('review'), x.store.get().waiting]).toEqual([1, kept, 0])
+  })
+  it('keeps a number that another phone wrote beside words', async () => {
+    const { cell, apart } = await sheet()
+    await apart([{ review: 'Go early' }], [{ review: '5' }])
+    expect(cell('review')).toBe('5\nGo early')
+  })
+  it('is not sent for ever when the sheet always makes something else of it', async () => {
+    const { f, x } = await sheet()
+    const { send } = x.backend
+    let sent = 0
+    x.backend.send = async (op) => {
+      if (sent++ > 50) throw not('offline', true)
+      await send(op)
+      f.values = f.values.map((r, i) => (i ? r.map((v, c) => (HEAD[c] === 'review' ? 'Something else' : v)) : r))
+    }
+    x.store.change(up({ review: 'Go early' }))
+    for (let i = 0; i < 20; i++) await x.store.sync()
+    expect([sent < 10, x.store.get().waiting]).toEqual([true, 0])
+  })
+})

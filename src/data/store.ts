@@ -93,6 +93,8 @@ export class ListStore {
   private listeners = new Set<() => void>()
   private busy: Promise<void> | null = null
   private again = false
+  /** How many times in a row something was sent once more. */
+  private more = 0
   private closed = false
   /** Every change this window has had, so those of a second window can be told apart. */
   private mine = new Set<string>()
@@ -274,8 +276,12 @@ export class ListStore {
       const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
       parseSheet(got.rows)
       const over = writtenOver(sent, got.rows, this.saved.who ?? '').map(marked)
-      if (over.length) {
-        this.saved.queue.push(...over)
+      // A few times and no more, or it could go on for ever with a sheet that makes something else of it.
+      if (!over.length || this.more === 5) this.more = 0
+      else {
+        this.more++
+        // Before what was written after them, or the older one would win.
+        this.saved.queue.unshift(...over)
         this.own(over)
         this.again = true
       }
