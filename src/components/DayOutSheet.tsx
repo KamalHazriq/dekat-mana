@@ -2,13 +2,14 @@ import { ArrowUp, Navigation, Send } from 'lucide-react'
 import { useContext, useEffect, useId, useMemo, useState } from 'react'
 import { fetchTable } from '../data/routes'
 import { Hours } from '../hooks/useHours'
-import { bestOrder, nextQuarter, sayStay, STAY, STAYS, walkThrough } from '../lib/dayout'
+import { bestOrder, nextQuarter, sayStay, STAY, STAYS, walkThrough, type Ride } from '../lib/dayout'
 import { load, save } from '../lib/device'
 import { distance, type Point } from '../lib/geo'
 import { openAt, sayTime } from '../lib/hours'
 import { tripUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
+import { inTraffic } from '../lib/traffic'
 import { dayKey, sayDay, soon } from '../lib/visits'
 import { Chooser, type Item } from './Chooser'
 import { walkMinutes, walks } from './PlaceCard'
@@ -60,7 +61,7 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   const [stays, setStays] = useState<Record<string, number>>(again?.stays ?? {})
   /** An order somebody chose by hand stays as it is. */
   const [own, setOwn] = useState<string[] | null>(again?.ids ?? null)
-  const [table, setTable] = useState<{ key: string; minutes: number[][] } | null>(null)
+  const [table, setTable] = useState<{ key: string; ride: Ride } | null>(null)
 
   const places = useMemo(() => ids.flatMap((id) => items.find((i) => i.place.ids[0] === id)?.place ?? []).filter(hasLocation), [ids, items])
   const key = places.map((p) => p.ids[0]).join()
@@ -69,9 +70,13 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
     let off = false
     const points = [origin, ...places]
     void fetchTable(points).then((minutes) => {
-      // Around the corner is a walk, whatever the one-way streets say.
-      const real = minutes.map((row, i) => row.map((m, j) => { const d = distance(points[i], points[j]); return i !== j && walks(d, false) ? Math.min(m + 5, walkMinutes(d)) : m }))
-      if (!off) setTable({ key, minutes: real })
+      const ride: Ride = (i, j, when) => {
+        const d = distance(points[i], points[j])
+        const drive = inTraffic(minutes[i][j] * 60, when) / 60
+        // Around the corner is a walk, whatever the one-way streets say.
+        return walks(d, false) ? Math.min(drive + 5, walkMinutes(d)) : drive
+      }
+      if (!off) setTable({ key, ride })
     })
     return () => {
       off = true
@@ -81,7 +86,7 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   const stay = places.map((p) => stays[p.ids[0]] ?? STAY[p.category])
   const begin = at(day, from)
   const isOpen = (i: number, when: Date) => openAt(clock.of(places[i]), when)
-  const ready = table?.key === key ? table.minutes : null
+  const ready = table?.key === key ? table.ride : null
   const order = !ready ? null : own && own.length === places.length ? own.map((id) => places.findIndex((p) => p.ids[0] === id)) : bestOrder(ready, stay, begin, isOpen)
   const stops = ready && order ? walkThrough(order, ready, stay, begin, isOpen) : null
 
@@ -160,7 +165,7 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
           })}
         </ol>
       )}
-      {stops && <p className="pt-3.5 text-muted">Done around {say(stops[stops.length - 1].leave)}. Driving times are without traffic.</p>}
+      {stops && <p className="pt-3.5 text-muted">Done around {say(stops[stops.length - 1].leave)}. Driving times are for the usual traffic at each hour.</p>}
       <div className="flex flex-wrap gap-x-2 pt-1">
         <Button look="quiet" className="-ml-4" disabled={!stops} onClick={() => void tell(text(), tripUrl(inOrder)).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}><Send className="size-4.5" aria-hidden="true" /> Send it</Button>
         {own && <Button look="quiet" onClick={() => setOwn(null)}>Best order</Button>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bestOrder, nextQuarter, walkThrough } from '../src/lib/dayout'
+import { bestOrder, nextQuarter, walkThrough, type Ride } from '../src/lib/dayout'
 import { openAt } from '../src/lib/hours'
 import { tripUrl } from '../src/lib/maps'
 import { pack, packRound, readArrival, readLines, rowFrom, sentFrom, squeeze, unpack } from '../src/lib/pack'
@@ -69,7 +69,8 @@ describe('choosing together', () => {
 
 describe('a day out', () => {
   // From home: A is 10 away, B 30, C 12. A and C are close to each other, B is on its own.
-  const table = [[0, 10, 30, 12], [10, 0, 25, 4], [30, 25, 0, 24], [12, 4, 24, 0]]
+  const minutes = [[0, 10, 30, 12], [10, 0, 25, 4], [30, 25, 0, 24], [12, 4, 24, 0]]
+  const table: Ride = (from, to) => minutes[from][to]
   const ten = new Date(2026, 11, 26, 10, 0)
   const any = () => null
   it('drives as little as it can', () => {
@@ -82,6 +83,10 @@ describe('a day out', () => {
     const day = walkThrough(order, table, [60, 240, 60], ten, (i, at) => openAt(hours[i], at))
     expect(day.map((s) => s.ride)).toEqual(order[0] === 1 ? [30, 24, 4] : [12, 24, 25])
     expect(walkThrough([0, 1, 2], table, [60, 60, 60], ten, (i, at) => openAt(hours[i], at))[0].open).toBe(false)
+  })
+  it('takes each road at the hour it is driven', () => {
+    const later: Ride = (from, to, at) => minutes[from][to] * (at.getHours() >= 17 ? 2 : 1)
+    expect(walkThrough([0, 1], later, [480, 60, 60], ten, any).map((s) => s.ride)).toEqual([10, 50])
   })
   it('starts at the next quarter of an hour', () => {
     expect(nextQuarter(new Date(2026, 11, 26, 10, 0)).getMinutes()).toBe(15)

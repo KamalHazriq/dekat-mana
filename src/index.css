@@ -525,6 +525,11 @@ dialog[data-tight] > .sheet-in > .sheet-words {
     --side: max(0.75rem, env(safe-area-inset-left));
     --side-width: min(26rem, 52vw);
   }
+  @media (min-width: 1200px) {
+    .shell {
+      --side-width: 28rem;
+    }
+  }
   .sheet-scroll {
     right: auto;
     width: var(--side-width);
@@ -615,6 +620,35 @@ dialog[data-tight] > .sheet-in > .sheet-words {
 .me[data-heading] b {
   display: block;
 }
+/* For what a finger does by itself. */
+.mouse-only {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mouse-only {
+    display: grid;
+  }
+  /* The row fades out under its arrow. */
+  .row-on {
+    mask-image: linear-gradient(to left, transparent 3.25rem, #000 6rem);
+  }
+}
+
+/* The card that rises from the pin under the mouse. The mouse passes through it, so the pin can still be clicked. */
+.hot {
+  z-index: 2;
+  /* The map has a font of its own. */
+  font: 400 1.0625rem/1.5 var(--font-sans);
+  pointer-events: none;
+}
+.pin-card {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c-ink) 32%, transparent), 0 14px 34px rgb(0 0 0 / 0.4);
+  animation: pin-up 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+@keyframes pin-up {
+  from { transform: translateY(8px) scale(0.96); opacity: 0; }
+}
+
 @keyframes pulse {
   from { transform: scale(0.45); opacity: 0.4; }
   to { transform: scale(1.25); opacity: 0; }

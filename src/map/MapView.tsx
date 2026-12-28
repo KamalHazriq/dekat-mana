@@ -6,21 +6,33 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { GeoJSON as Geo, Point as GeoPoint } from 'geojson'
 import { memo, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import type { Price } from '../components/PlaceCard'
 import { headingNow, onHeading } from '../hooks/useCompass'
 import { distance, type Point } from '../lib/geo'
 import { sortOf, type Sort } from '../lib/kinds'
 import type { Colour } from '../lib/theme'
 import { hasLocation, type Place } from '../lib/places'
+import { setHot, useHot } from './hot'
+import { PinCard } from './PinCard'
 import { INKS, mapStyle } from './style'
 
 setWorkerUrl(workerUrl)
+
+export interface Tag {
+  says: string
+  /** A second, smaller line. */
+  far?: string
+}
 
 export interface MapProps {
   dark: boolean
   colour: Colour
   places: Place[]
-  /** What the tag of a place says, for those that get one: its minutes as in the list, or their own stars. The first ones win where there is no room. */
-  tags: Record<string, string>
+  /** What the tag of a place says, for those that get one: its minutes and distance as in the list, or their own stars. The first ones win where there is no room. */
+  tags: Record<string, Tag>
+  /** What it takes to get to any place. The same function always, so the map is not redrawn for it. */
+  costOf: (p: Place) => Price | null
   /** Shows all the places at once, not only the nearest few. */
   wide: boolean
   /** Where distances are measured from. */
@@ -65,12 +77,12 @@ async function drawTag(fill: string, ring: string): Promise<ImageData> {
 const px = (...n: number[]) => n.map((x) => x * RATIO)
 const FIT = { pixelRatio: RATIO, stretchX: [px(10, 14), px(26, 30)] as [number, number][], stretchY: [px(12, 18)] as [number, number][], content: px(8, 5, 32, 25) as [number, number, number, number] }
 
-const features = (places: Place[], tags: Record<string, string> = {}, rank = Object.keys(tags)) => ({
+const features = (places: Place[], tags: Record<string, Tag> = {}, rank = Object.keys(tags)) => ({
   type: 'FeatureCollection' as const,
   features: places.filter(hasLocation).map((p) => ({
     type: 'Feature' as const,
     geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
-    properties: { id: p.ids[0], name: p.name.length > 44 ? `${p.name.slice(0, 42).trimEnd()}…` : p.name, sort: sortOf(p), been: p.visited, tag: tags[p.ids[0]] ?? '', order: (rank.indexOf(p.ids[0]) + 1000) % 1000 },
+    properties: { id: p.ids[0], name: p.name.length > 44 ? `${p.name.slice(0, 42).trimEnd()}…` : p.name, sort: sortOf(p), been: p.visited, tag: tags[p.ids[0]]?.says ?? '', far: tags[p.ids[0]]?.far ?? '', order: (rank.indexOf(p.ids[0]) + 1000) % 1000 },
   })),
 })
 
@@ -157,10 +169,11 @@ export default memo(function MapView(props: MapProps) {
         },
         paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': 1.8 },
       })
+      const says: ExpressionSpecification = ['case', ['!=', ['get', 'far'], ''], ['format', ['get', 'tag'], {}, '\n', {}, ['get', 'far'], { 'font-scale': 0.8 }], ['format', ['get', 'tag'], {}]]
       // Where tags would run into each other the first one given keeps its own, and the other place is still a dot.
       const tagLayout = {
         'icon-text-fit': 'both',
-        'text-font': BOLD_FONT, 'text-offset': [0, -1.62], 'icon-text-fit-padding': [0, 1, 0, 1],
+        'text-font': BOLD_FONT, 'text-anchor': 'bottom', 'text-line-height': 1.1, 'icon-text-fit-padding': [4, 3, 0, 3],
       } as const
       m.addLayer({
         id: 'tag-name', type: 'symbol', source: 'places', filter: tagged, minzoom: 12,
@@ -171,31 +184,50 @@ export default memo(function MapView(props: MapProps) {
       })
       m.addLayer({
         id: 'tag', type: 'symbol', source: 'places', filter: tagged,
-        layout: { ...tagLayout, 'icon-image': ['concat', 'tag-', ['get', 'sort']], 'text-field': ['get', 'tag'], 'text-size': 14, 'text-offset': [0, -1.98], 'symbol-sort-key': ['get', 'order'] } as never,
+        layout: { ...tagLayout, 'icon-image': ['concat', 'tag-', ['get', 'sort']], 'text-field': says, 'text-size': 16, 'text-offset': [0, -1.15], 'symbol-sort-key': ['get', 'order'] } as never,
         paint: { 'text-color': c.glyph },
       })
       m.addLayer({
         id: 'picked', type: 'symbol', source: 'picked',
-        layout: { ...tagLayout, 'icon-image': 'tag-go', 'text-field': ['case', tagged, ['get', 'tag'], ['get', 'name']], 'text-size': 16, 'text-max-width': 30, 'icon-allow-overlap': true, 'text-allow-overlap': true } as never,
+        layout: { ...tagLayout, 'icon-image': 'tag-go', 'text-field': ['case', tagged, says, ['format', ['get', 'name'], {}]], 'text-size': 18, 'text-offset': [0, -0.8], 'text-max-width': 30, 'icon-allow-overlap': true, 'text-allow-overlap': true } as never,
         paint: { 'text-color': c.goInk },
       })
       setReady((n) => n + 1)
     }
     m.on('style.load', () => void dress())
-    m.on('click', (e) => {
-      const near: [[number, number], [number, number]] = [[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]]
-      if (!m.getLayer('place')) return
-      const hits = m.queryRenderedFeatures(near, { layers: ['picked', 'tag', 'place'] })
+    const under = (at: { x: number; y: number }, slack: number) => {
+      if (!m.getLayer('place')) return ''
+      const hits = m.queryRenderedFeatures([[at.x - slack, at.y - slack], [at.x + slack, at.y + slack]], { layers: ['picked', 'tag', 'place'] })
       const to = (f: MapGeoJSONFeature) => {
         const [lng, lat] = (f.geometry as GeoPoint).coordinates
         const p = m.project([lng, lat])
         // A tag stands above the spot it marks.
-        return Math.hypot(p.x - e.point.x, p.y - (f.layer.id === 'place' ? 0 : 18) - e.point.y)
+        return Math.hypot(p.x - at.x, p.y - (f.layer.id === 'place' ? 0 : 30) - at.y)
       }
       const hit = hits.sort((a, b) => to(a) - to(b))[0]
-      if (!hit) return
-      latest.current.onPick(String(hit.properties.id))
+      return hit ? String(hit.properties.id) : ''
+    }
+    m.on('click', (e) => {
+      const id = under(e.point, 12)
+      if (!id) return
+      setHot('')
+      latest.current.onPick(id)
     })
+    if (matchMedia('(hover: hover)').matches) {
+      let next = 0
+      m.on('mousemove', (e) => {
+        cancelAnimationFrame(next)
+        next = requestAnimationFrame(() => {
+          if (map.current !== m || m.isMoving()) return
+          const id = under(e.point, 3)
+          m.getCanvas().style.cursor = id ? 'pointer' : ''
+          setHot(id)
+        })
+      })
+      // Heard on the way out, before the line in the list hears that the mouse has come in.
+      m.getCanvas().addEventListener('pointerout', () => { cancelAnimationFrame(next); setHot('') })
+      m.on('movestart', () => setHot(''))
+    }
     const el = document.createElement('div')
     el.className = 'me'
     el.innerHTML = '<b></b><i></i>'
@@ -267,10 +299,10 @@ export default memo(function MapView(props: MapProps) {
     if (framed.current === jump) return
     const first = framed.current === '' || framed.current === 'all'
     framed.current = jump
-    const near = places.filter(hasLocation).sort((a, b) => distance(me, a) - distance(me, b)).slice(0, props.wide ? undefined : 3)
+    const near = places.filter(hasLocation).sort((a, b) => distance(me, a) - distance(me, b)).slice(0, props.wide ? undefined : m.getContainer().clientWidth > ROOMY ? 8 : 3)
     const b = new LngLatBounds([me.lng, me.lat], [me.lng, me.lat])
     for (const p of near) if (distance(me, p) < (props.wide ? 60_000 : 15_000)) b.extend([p.lng, p.lat])
-    m.fitBounds(b, { padding: pad(m, latest.current.covered(), 34, 62), maxZoom: 15.2, duration: first ? 0 : 700 })
+    m.fitBounds(b, { padding: pad(m, latest.current.covered(), 40, 74), maxZoom: 15.2, duration: first ? 0 : 700 })
   }, [props.frame, props.me, props.places, props.picked])
 
   // A chosen place is framed together with the way there.
@@ -282,19 +314,47 @@ export default memo(function MapView(props: MapProps) {
     if (me && distance(me, picked) < 60_000) b.extend([me.lng, me.lat])
     route?.forEach((p) => b.extend(p))
     // Waits for the panel to settle, so its height is right.
-    const t = setTimeout(() => m.fitBounds(b, { padding: pad(m, covered(), 40, 44), maxZoom: 16, duration: 650 }), 60)
+    const t = setTimeout(() => m.fitBounds(b, { padding: pad(m, covered(), 40, 84), maxZoom: 16, duration: 650 }), 60)
     return () => clearTimeout(t)
   }, [props.picked?.ids[0], props.picked?.lat, props.picked?.lng, props.route])
 
+  // The place under the mouse rises from the map as a card, leaning away from the edges.
+  const hotId = useHot()
+  const hot = hotId && !props.picked ? props.places.find((p) => p.ids[0] === hotId) : undefined
+  const [card] = useState(() => {
+    const el = document.createElement('div')
+    el.className = 'hot'
+    return el
+  })
+  useEffect(() => {
+    const m = map.current
+    if (!m || !hot || !hasLocation(hot)) return
+    const at = m.project([hot.lng, hot.lat])
+    const { clientWidth: w, clientHeight: h } = m.getContainer()
+    const left = latest.current.covered().left
+    if (at.x < left || at.x > w || at.y < 0 || at.y > h) return
+    const side = at.x < left + 130 ? '-left' : at.x > w - 130 ? '-right' : ''
+    const up = at.y > 260
+    const mark = new Marker({ element: card, anchor: `${up ? 'bottom' : 'top'}${side}` as 'bottom', offset: [side === '-left' ? -20 : side === '-right' ? 20 : 0, up ? -12 : 12] }).setLngLat([hot.lng, hot.lat]).addTo(m)
+    return () => void mark.remove()
+  }, [hot, card])
+
   // The library sets its own position on this box, so its size is given directly.
-  return <div ref={box} className="size-full" aria-label="Map of your places" role="region" />
+  return (
+    <>
+      <div ref={box} className="size-full" aria-label="Map of your places" role="region" />
+      {hot && createPortal(<PinCard place={hot} price={props.costOf(hot)} />, card)}
+    </>
+  )
 })
 
 const BOLD_FONT = ['Noto Sans Bold']
+/** A map this wide has room to show more than the three nearest. */
+const ROOMY = 1000
 /** Extra room at the top keeps things clear of the map's credits. */
 /** Room left around what is framed. A small screen has little to spare, so it gets less. */
 function pad(m: MapLibre, c: ReturnType<MapProps['covered']>, by: number, top: number) {
   const k = Math.min(1, Math.max(0.25, (m.getContainer().clientHeight - c.top - c.bottom) / 300))
   // A tag is as tall on a small map as on a large one.
-  return { top: c.top + by * k + Math.max(Math.min(top, 38), top * k), right: c.right + by + 14, bottom: c.bottom + by * k, left: c.left + by + 14 }
+  return { top: c.top + by * k + Math.max(Math.min(top, 58), top * k), right: c.right + by + 24, bottom: c.bottom + by * k, left: c.left + by + 14 }
 }

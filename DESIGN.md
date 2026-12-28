@@ -14,12 +14,17 @@ What it is not: a green map app with pills, or a cream page with fine serifs.
 2. **One colour means go.** Add, Directions, the route and the chosen tag. It is yellow, or orange on the blue board. Nothing else has it, so there is one obvious thing to press.
 3. **One board a screen.** It says where you are and what is shown. Forms and place pages do without it.
 4. **No stand-in pictures.** A place without a photo has none, like most lines on a menu. A small drawing in the colour of its kind says what it is, always beside the word. On a card its minutes fill a signboard in the colour of its kind instead, with a dial that points to it when there is room.
-5. **The map uses the same numbers.** The nearest few carry a tag with their minutes. The rest are dots. On Been the tags carry the person's own stars, because the trip is behind them.
+5. **The map uses the same numbers.** The nearest few carry a tag with their minutes over their distance, as in the list. The rest are dots. On Been the tags carry the person's own stars, because the trip is behind them. Roads stay quieter than any tag: the places are the brightest thing on the map.
 6. **One tap first, the rest later.** A star, a save or a "yes" is enough. Dates fill themselves in, and words and photos are never asked for. Everything can be undone.
 7. **Ask at the right moment.** "Did you go?" comes after the trip, not on a form someone has to remember.
 8. **Give a reason, or none.** A card from Pick for me says why it came up only when that is true and tells it apart. Most cards say nothing.
 9. **Closed is said, not hidden.** A closed place keeps its line and its minutes, in the quieter ink, with when it opens. Hours nobody knows are left out, never guessed.
 10. **Say it plainly.** Short sentences, no capitals for effect, no labels above headings.
+11. **Minutes with the distance under them.** The minutes are for the usual traffic at that hour, so they
+   stay honest at six in the evening. A walk carries a pair of footprints. A pin that was matched to the
+   wrong place says so, and shows neither the rating nor the kind of that other place.
+12. **A mouse can point.** On a wide screen, resting on a line raises its card on the map, and resting on
+   a pin marks its line. A finger gets there with one tap instead.
 
 ## Pages
 

@@ -3,13 +3,13 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Backend, Candidate, Patch } from '../data/backend'
 import { googleKey, loadGoogle, refused } from '../data/google'
 import { dropPicture, ownPhoto } from '../data/pictures'
-import type { Drive } from '../data/routes'
+import { formatDrive, type Drive } from '../data/routes'
 import { Hours, useSign } from '../hooks/useHours'
-import { bearing, compassWord, distance, formatDistance, type Point } from '../lib/geo'
+import { bearing, compassWord, distance, type Point } from '../lib/geo'
 import { load } from '../lib/device'
-import { sayWeek } from '../lib/hours'
+import { sayTime, sayWeek } from '../lib/hours'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
-import { describe, hasLocation, type Place } from '../lib/places'
+import { astray, describe, hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
 import { startTrip } from '../lib/trips'
 import { dayKey, sayDay, sayEarlier } from '../lib/visits'
@@ -134,12 +134,13 @@ export function PlacePanel({
                 <span className="tnum flex items-baseline gap-1.5">
                   {price.figure && metres >= 30 && <b className="text-[2.75rem] leading-[0.86] font-extrabold tracking-[-0.02em]">{price.figure}</b>}
                   <b className="text-[1.25rem] leading-none whitespace-nowrap">{price.unit}</b>
+                  {price.far && <b className="ml-3 text-[1.25rem] leading-none whitespace-nowrap">{price.far}</b>}
                 </span>
                 <span className="mt-2 block text-[0.9375rem] text-muted empty:hidden">
                   {walks(metres, rough)
-                    ? metres >= 30 && `${formatDistance(metres)} ${compassWord(bearing(origin, place))} of you`
+                    ? metres >= 30 && `${compassWord(bearing(origin, place)).replace(/^./, (x) => x.toUpperCase())} of you`
                     : drive
-                      ? `${formatDistance(drive.metres)} by road${areaName ? ` from ${areaName}` : ''}, without traffic`
+                      ? `${areaName ? `From ${areaName}, in` : 'In'} the usual traffic for ${sayTime(new Date().getHours() * 60)}${drive.seconds - drive.clear > 270 ? `. ${formatDrive({ seconds: drive.clear })} on an empty road` : ''}`
                       : metres >= 30 && `${compassWord(bearing(origin, place)).replace(/^./, (x) => x.toUpperCase())} of ${areaName || 'you'}, in a straight line`}
                 </span>
               </p>
@@ -147,7 +148,7 @@ export function PlacePanel({
             <span className="ml-auto max-w-[48%] text-right leading-snug">
               {place.price && <span className="block font-bold">{place.price}</span>}
               <Rating place={place} count />
-              {place.googleRating !== null && <span className="block text-[0.9375rem] text-muted">on Google</span>}
+              {place.googleRating !== null && !astray(place) && <span className="block text-[0.9375rem] text-muted">on Google</span>}
             </span>
           </div>
 

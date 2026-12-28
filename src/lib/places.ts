@@ -1,4 +1,4 @@
-import { foodLabel, foodOf } from './foods'
+import { foodLabel, foodOf, isFoodPlace, saysFood } from './foods'
 import { distance, isPoint, type Point } from './geo'
 import { cleanDay, readDays } from './visits'
 
@@ -178,6 +178,10 @@ export function parseSheet(values: Cell[][], { who = '', owner = '' }: Reader = 
     const cuisine = str(get('cuisine'))
     const link = str(get('source_link'))
     const people = readPeople(get('people'))
+    const type = str(get('primary_type'))
+    const eats = category === 'food' || category === 'cafe'
+    // Google was not sure, and what it found is no place to eat.
+    const wrong = confidence === 'low' || (confidence === 'medium' && eats && type !== '' && !saysFood(type))
     const inColumns: Own = Object.fromEntries(PERSONAL.map((k) => [k, get(k)]))
     const mine = who ? (Object.hasOwn(people, who) ? people[who] : {}) : inColumns
     const others = [...(who ? [[owner || 'The owner', inColumns] as const] : []), ...Object.entries(people).filter(([n]) => n !== who)]
@@ -198,14 +202,16 @@ export function parseSheet(values: Cell[][], { who = '', owner = '' }: Reader = 
       address: str(get('address')),
       confidence: !located
         ? 'none'
-        : confidence === 'low' || confidence === 'medium'
-          ? confidence
-          : 'high',
+        : wrong
+          ? 'low'
+          : confidence === 'medium'
+            ? 'medium'
+            : 'high',
       matchedName: str(get('google_name')),
       placeId: str(get('place_id')),
       googleRating: num(get('google_rating')),
       googleReviews: num(get('google_reviews')),
-      type: str(get('primary_type')),
+      type,
       visited: isTrue(mine.visited),
       visitedAt,
       earlier: readDays(str(mine.earlier_visits)).filter((d) => d !== visitedAt),
@@ -339,12 +345,15 @@ const venue = (p: Place) => {
   return a.includes(b) || (a.includes(' ') && b.startsWith(a)) ? '' : p.matchedName
 }
 
+/** The map found some other place for it, so the rating, the kind and the address are that place's and not this one's. */
+export const astray = (p: Place) => p.confidence === 'low' && p.matchedName !== ''
+
 /** What to show under the name: the most specific thing known, never a repeat of the name. */
 export function describe(p: Place): string {
   // "Restaurant" says less than "Japanese", and for a cafe its own word is better.
   const kind = foodOf(p)
-  const what = p.cuisine && p.cuisine !== 'Coffee' ? p.cuisine : (kind && kind !== 'coffee' && foodLabel(kind)) || p.type || LABEL[p.category]
-  const where = p.area || p.city || areaFromAddress(p.address)
+  const what = p.cuisine && p.cuisine !== 'Coffee' ? p.cuisine : (kind && kind !== 'coffee' && foodLabel(kind)) || (astray(p) || (isFoodPlace(p) && !saysFood(p.type)) ? '' : p.type) || LABEL[p.category]
+  const where = p.area || p.city || (astray(p) ? '' : areaFromAddress(p.address))
   return [venue(p) || what, where].filter(Boolean).join(', ')
 }
 

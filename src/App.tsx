@@ -18,7 +18,9 @@ import { Compass } from './components/Way'
 import { Tabs, type Tab } from './components/Tabs'
 import { PlanSheet, VisitSheet } from './components/VisitSheet'
 import { ConnectForm } from './components/ConnectForm'
-import { minutesAway, PlaceRow, priceOf, walkMinutes, walks, type Away } from './components/PlaceCard'
+import { minutesAway, PlaceRow, priceOf, walkMinutes, walks, type Away, type Price } from './components/PlaceCard'
+import { pointing } from './map/hot'
+import type { Tag } from './map/MapView'
 import { AddSheet, hasDraft } from './components/PlaceForm'
 import { PeopleSheet } from './components/PeopleSheet'
 import { PlacePanel } from './components/PlacePanel'
@@ -53,6 +55,8 @@ import { keepSearch } from './lib/searches'
 import { byMonth, byStars, dayKey, sayDay, taste, trendedIn } from './lib/visits'
 
 const MapView = lazy(() => import('./map/MapView'))
+/** "9 min" over "5.2 km", as in the list. */
+const tagOf = ({ figure, unit, far }: Price): Tag => (!figure || figure === '0' ? { says: 'Here' } : { says: unit === 'drive' ? figure : `${figure} ${unit.split(' ')[0]}`, far })
 
 export type Mode = 'sheet' | 'file' | 'sample' | 'preview'
 
@@ -105,6 +109,8 @@ const PASS: Record<Filter, (p: Place) => boolean> = {
 }
 /** How many of the nearest carry their minutes on the map. The rest are dots. */
 const TAGS = 7
+/** A wide map has room for more of them. */
+const TAGS_WIDE = 16
 const TAB = (t: string): Tab => (t === 'new' || t === 'been' ? t : 'near')
 const NOUN: Record<Topic, [one: string, many: string]> = { food: ['place to eat', 'places to eat'], cafe: ['cafe', 'cafes'], activity: ['thing to do', 'things to do'], date: ['idea for a date', 'ideas for a date'] }
 /** A few new names in the sheet are added without asking. More than that, or a possible double, is shown first. */
@@ -386,19 +392,23 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   // Somewhere they have been is worth its stars. Everywhere else it is how long it takes.
   const diaryMap = tab === 'been' && !searching
-  const tags = diaryMap ? Object.fromEntries(shown.filter((p) => p.stars).sort((a, b) => b.stars - a.stars).map((p) => [p.ids[0], `★ ${p.stars}`])) : Object.fromEntries(
-    near.slice(0, TAGS).map(({ place, metres }) => {
-      const { figure, unit } = priceOf(away(place, metres))
-      return [place.ids[0], figure ? (unit.startsWith('min') || unit === 'drive' ? figure : `${figure} ${unit}`) : 'Here']
-    }),
+  const tags: Record<string, Tag> = diaryMap ? Object.fromEntries(shown.filter((p) => p.stars).sort((a, b) => b.stars - a.stars).map((p) => [p.ids[0], { says: `★ ${p.stars}` }])) : Object.fromEntries(
+    near.slice(0, window.innerWidth >= 1200 ? TAGS_WIDE : TAGS).map(({ place, metres }) => [place.ids[0], tagOf(priceOf(away(place, metres)))]),
   )
   const sameTags = useRef(tags)
   if (JSON.stringify(sameTags.current) !== JSON.stringify(tags)) sameTags.current = tags
   const pickedTag = picked && hasLocation(picked) && origin ? priceOf(away(picked, distance(origin, picked))) : null
   const mapTags = useMemo(
-    () => (picked && pickedTag?.figure ? { ...sameTags.current, [picked.ids[0]]: `${pickedTag.figure} ${pickedTag.unit.split(' ')[0]}` } : sameTags.current),
-    [sameTags.current, picked, pickedTag?.figure, pickedTag?.unit],
+    () => (picked && pickedTag?.figure ? { ...sameTags.current, [picked.ids[0]]: tagOf(pickedTag) } : sameTags.current),
+    [sameTags.current, picked, pickedTag?.figure, pickedTag?.unit, pickedTag?.far],
   )
+
+  const measure = useRef(awayOf)
+  measure.current = awayOf
+  const costOf = useCallback((p: Place) => {
+    const a = measure.current(p)
+    return a && priceOf(a)
+  }, [])
 
   const covered = useCallback(() => {
     const box = bar.current?.getBoundingClientRect()
@@ -431,6 +441,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               colour={look.colour}
               places={onMap}
               tags={mapTags}
+              costOf={costOf}
               wide={diaryMap}
               me={origin}
               rough={rough}
@@ -509,7 +520,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           </header>
         }
       >
-        <div className="pb-6">
+        <div className="pb-6" {...pointing}>
           {asking && !searching && <SearchIdeas onPick={(words) => { setQuery(words); input.current?.blur() }} />}
           {searching ? results() : tab === 'new' ? discover() : tab === 'been' ? diary() : nearby()}
         </div>

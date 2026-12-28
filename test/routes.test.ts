@@ -1,9 +1,14 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { inTraffic } from '../src/lib/traffic'
 
 const home = { lat: 3.07, lng: 101.6 }
 const cafe = { lat: 3.09, lng: 101.62 }
 
+/** A Tuesday evening. */
+const then = new Date(2026, 11, 29, 18, 30)
+beforeEach(() => void vi.useFakeTimers({ now: then, toFake: ['Date'] }))
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.resetModules()
 })
@@ -21,14 +26,22 @@ describe('driving times', () => {
     const { calls, fetchDrives, knownDrive } = await fresh()
     expect(knownDrive(home, cafe)).toBeUndefined()
     await fetchDrives(home, [cafe])
-    expect(knownDrive(home, cafe)).toEqual({ seconds: 600, metres: 4000 })
+    expect(knownDrive(home, cafe)).toEqual({ seconds: inTraffic(600, then), clear: 600, metres: 4000 })
     await fetchDrives({ ...home, lat: 3.071 }, [cafe])
     expect(calls).toHaveLength(1)
     const on = { ...home, lat: 3.076 }
-    expect(knownDrive(on, cafe)?.seconds).toBe(600)
+    expect(knownDrive(on, cafe)?.clear).toBe(600)
     await fetchDrives(on, [cafe])
     expect(calls).toHaveLength(2)
     expect(knownDrive({ ...home, lat: 3.2 }, cafe)).toBeUndefined()
+  })
+  it('take longer at half past six than at night, from the same answer', async () => {
+    const { calls, fetchDrives, knownDrive } = await fresh()
+    await fetchDrives(home, [cafe])
+    const evening = knownDrive(home, cafe)!.seconds
+    vi.setSystemTime(new Date(2026, 11, 30, 3))
+    expect(knownDrive(home, cafe)!.seconds).toBeLessThan(evening * 0.7)
+    expect(calls).toHaveLength(1)
   })
   it('sends a rounded position, and drops a road shorter than a straight line', async () => {
     const { calls, fetchDrives, knownDrive } = await fresh(60, 100)

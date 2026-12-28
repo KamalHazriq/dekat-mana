@@ -205,7 +205,10 @@ with the app, so that search stays on the phone. See
   never named has to be typed in. TikTok has no official way to ask for these, so this
   can stop working.
 - An iPhone does not let a web app into the share menu by itself. That takes the one-time Shortcut.
-- Driving times do not know about traffic. Google Maps and Waze do.
+- Driving times are for the usual traffic at that hour, not for today's. They come from the
+  clear-road time of the free road service and a rough curve for the Klang Valley in
+  `src/lib/traffic.ts`. Google Maps and Waze know about the jam in front of you, so expect a few
+  minutes' difference.
 - Not every place has a public picture. Add your own from the place's page.
 
 ## Working on it

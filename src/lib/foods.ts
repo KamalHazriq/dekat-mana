@@ -54,6 +54,18 @@ const ruleOf = (text: string): Food | '' => {
   return t ? (LABELS.get(t) ?? RULES.find(([, re]) => re.test(t))?.[0] ?? '') : ''
 }
 
+/** Whether Google's word for a place is about eating at all. "Hindu Temple" beside a burger shop means the wrong place was found. */
+export function saysFood(type: string): boolean {
+  let yes = eats.get(type)
+  if (yes === undefined) {
+    yes = ruleOf(type) !== '' || /restaurant|food|eat|dining|kitchen|\bbar\b|\bpub\b|cater|juice|\bdeli|canteen|market/.test(fold(type))
+    eats.set(type, yes)
+  }
+  return yes
+}
+/** There are only a few dozen of Google's words, and they are asked about for every line drawn. */
+const eats = new Map<string, boolean>()
+
 export const isFoodPlace = (p: Pick<Place, 'category'>) => p.category === 'food' || p.category === 'cafe'
 
 /** What kind of food a place is for: what the person wrote first, then Google's type for it, then its name. '' when nothing says. */

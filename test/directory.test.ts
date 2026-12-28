@@ -91,10 +91,10 @@ describe('matching a saved place to its Facebook page', () => {
 
 describe('getting there', () => {
   it('writes driving times the way people say them', () => {
-    expect(formatDrive({ seconds: 20, metres: 100 })).toBe('1 min')
-    expect(formatDrive({ seconds: 754, metres: 9000 })).toBe('13 min')
-    expect(formatDrive({ seconds: 3600, metres: 9e4 })).toBe('1 h')
-    expect(formatDrive({ seconds: 5400, metres: 9e4 })).toBe('1 h 30 min')
+    expect(formatDrive({ seconds: 20 })).toBe('1 min')
+    expect(formatDrive({ seconds: 754 })).toBe('13 min')
+    expect(formatDrive({ seconds: 3600 })).toBe('1 h')
+    expect(formatDrive({ seconds: 5400 })).toBe('1 h 30 min')
   })
   it('sends directions to the exact business, but only to the pin when the match is doubtful', () => {
     const sure = place({ name: 'Pandan', placeId: 'ChIJx', matched: 'Pandan Cafe' })

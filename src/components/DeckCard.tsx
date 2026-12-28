@@ -25,6 +25,7 @@ export function DeckCard({ place, away, because }: { place: Place; away: Away | 
           <p className={`tnum relative flex min-w-0 flex-wrap items-baseline gap-x-2 ${photo ? '-mb-1 -ml-2 rounded-thumb bg-bg px-3 py-2 text-ink' : ''}`}>
             {price.figure && <b className={`card-figure font-extrabold tracking-[-0.03em] ${photo ? 'text-[2.25rem] leading-[0.86]' : small ? 'text-[4.25rem] leading-[0.76]' : 'text-[6.25rem] leading-[0.74]'}`}>{price.figure}</b>}
             <b className={photo ? 'text-[1.125rem] leading-none' : 'text-[1.5rem] leading-none'}>{price.unit}</b>
+            {price.far && <b className={photo ? 'ml-1.5 text-[1.125rem] leading-none' : 'ml-1.5 text-[1.5rem] leading-none'}>{price.far}</b>}
           </p>
         ) : <p className="relative text-[1.25rem] font-bold">{place.lat === null ? 'No pin yet' : ''}</p>}
         {pic && !photo && <img src={pic.src} alt="" draggable={false} referrerPolicy="no-referrer" className="size-16 shrink-0 self-start rounded-thumb bg-white object-cover" />}

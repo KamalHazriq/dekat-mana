@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bandOf, bearing, compassWord, distance, formatDistance, facing } from '../src/lib/geo'
-import { areasOf, areaFromAddress, matches, nearestFirst, parseSheet, tidyName, type Cell } from '../src/lib/places'
+import { areasOf, areaFromAddress, astray, describe as sayWhat, matches, nearestFirst, parseSheet, tidyName, type Cell } from '../src/lib/places'
 import { findTikTokLink, guessPlace } from '../src/lib/caption'
 import { findMapsLink, mapsUrl, nameFromMapsUrl, pointFromText } from '../src/lib/maps'
 
@@ -86,6 +86,24 @@ describe('reading the sheet', () => {
       { id: '2', name: 'Lake club', lat: 3, lng: 101, place_id: 'P', geo_confidence: 'high' },
     )
     expect(got).toHaveLength(2)
+  })
+})
+
+describe('a place the map got wrong', () => {
+  const HEAD: Cell[] = ['id', 'name', 'category', 'lat', 'lng', 'geo_confidence', 'google_name', 'primary_type', 'address', 'google_rating']
+  const read = (category: string, confidence: string, type: string) =>
+    parseSheet([HEAD, ['fo-1', 'Burger Hill', category, 3.1, 101.6, confidence, 'Old Hill Shrine', type, '1, Jalan Bukit, 43000 Kajang, Selangor', 4.2]])[0]
+  it('is doubted when somewhere to eat was matched to something that is not', () => {
+    expect(astray(read('food', 'medium', 'Hindu Temple'))).toBe(true)
+    expect(sayWhat(read('food', 'medium', 'Hindu Temple'))).toBe('Burgers and chicken')
+    expect(astray(read('activity', 'medium', 'Hindu Temple'))).toBe(false)
+    expect(astray(read('food', 'medium', 'Restaurant'))).toBe(false)
+    expect(astray(read('food', 'medium', ''))).toBe(false)
+  })
+  it('keeps a sure match, but does not call a cafe a shop for clothes', () => {
+    const p = read('cafe', 'high', 'Clothing Store')
+    expect(astray(p)).toBe(false)
+    expect(sayWhat(p)).not.toContain('Clothing')
   })
 })
 

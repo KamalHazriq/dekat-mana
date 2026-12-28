@@ -1,17 +1,22 @@
 import { load, save } from '../lib/device'
 import { distance, type Point } from '../lib/geo'
+import { inTraffic } from '../lib/traffic'
 
 /**
  * Driving times from the free OpenStreetMap routing service run by FOSSGIS.
- * It knows roads and turns but not live traffic, so times are for a clear road.
+ * It knows roads and turns but no traffic, so its times are for a clear road.
+ * They are kept as they come, and what is usual for the hour is added when they are read.
  */
 const BASE = 'https://routing.openstreetmap.de/routed-car'
 
 export interface Drive {
+  /** In the traffic that is usual at this hour. */
   seconds: number
+  /** The same drive on an empty road. */
+  clear: number
   metres: number
 }
-export interface Route extends Drive {
+export interface Route {
   line: [number, number][]
 }
 
@@ -38,16 +43,16 @@ const fromSpot = ([lat, lng]: Known, p: Point) => distance({ lat, lng }, p)
 
 export function knownDrive(from: Point, to: Point, within = SHOW_WITHIN): Drive | undefined {
   const k = drives.get(exact(to))
-  return k && fromSpot(k, from) < within ? { seconds: k[2], metres: k[3] } : undefined
+  return k && fromSpot(k, from) < within ? { seconds: inTraffic(k[2]), clear: k[2], metres: k[3] } : undefined
 }
 
-function remember(from: Point, to: Point, d: Drive) {
+function remember(from: Point, to: Point, d: { seconds: number; metres: number }) {
   const k = exact(to)
   drives.delete(k)
   drives.set(k, [Number(from.lat.toFixed(3)), Number(from.lng.toFixed(3)), Math.round(d.seconds), Math.round(d.metres)])
 }
 
-/** Minutes to drive when nobody has worked them out yet: slow in town, faster further out. */
+/** Minutes to drive when nobody has worked them out yet: slow in town, as if there were traffic, and faster further out. */
 export const guessMinutes = (metres: number) => 2 + Math.min(metres, 15_000) / 420 + Math.max(0, metres - 15_000) / 900
 
 /** Asked for and not answered yet. The service can take ten seconds, and asking again would not hurry it. */
@@ -77,9 +82,9 @@ export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
   }
 }
 
-/** Minutes from every place to every other, for working out an order. A road that is not known is guessed from the distance. */
+/** Minutes from every place to every other on a clear road, for working out an order. A road that is not known is guessed from the distance. */
 export async function fetchTable(points: Point[]): Promise<number[][]> {
-  const guess = points.map((a) => points.map((b) => (a === b ? 0 : guessMinutes(distance(a, b)))))
+  const guess = points.map((a) => points.map((b) => (a === b ? 0 : guessMinutes(distance(a, b)) / 1.5)))
   try {
     const res = await fetch(`${BASE}/table/v1/driving/${points.map((p, i) => (i ? exact(p) : at(p))).join(';')}?annotations=duration`, { signal: AbortSignal.timeout(5_000) })
     if (!res.ok) return guess
@@ -101,9 +106,9 @@ export async function fetchRoute(from: Point, to: Point): Promise<Route | null> 
   if (!res.ok) throw new Error(`routing ${res.status}`)
   const r = ((await res.json()) as { routes?: { duration: number; distance: number; geometry: { coordinates: [number, number][] } }[] }).routes?.[0]
   if (!r || !plausible(from, to, r.distance)) return null
-  const route = { seconds: r.duration, metres: r.distance, line: r.geometry.coordinates }
+  const route = { line: r.geometry.coordinates }
   routes.set(k, route)
-  remember(from, to, route)
+  remember(from, to, { seconds: r.duration, metres: r.distance })
   return route
 }
 
@@ -112,7 +117,7 @@ function plausible(from: Point, to: Point, metres: number) {
   return metres > distance(from, to) * 0.6 - 300
 }
 
-export function formatDrive(d: Drive): string {
+export function formatDrive(d: Pick<Drive, 'seconds'>): string {
   const min = Math.max(1, Math.round(d.seconds / 60))
   if (min < 60) return `${min} min`
   const h = Math.floor(min / 60)
