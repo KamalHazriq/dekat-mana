@@ -83,6 +83,16 @@ describe('matching a saved place to its Facebook page', () => {
     expect(pageOf(dish, place({ name: 'Nasi Ayam Selatan', ...here }))).toBe('')
     expect(pageOf(dish, place({ name: 'Nasi Ayam Utara', ...here }))).not.toBe('')
   })
+  it('takes one name however it is spaced', () => {
+    const box = readDirectory('KL\nKotakRiang 88\t100\t100\ta\tabc123\t0')
+    expect(pageOf(box, place({ name: 'Kotak Riang88', ...here }))).toBe(String(parseInt('abc123', 36)))
+  })
+  it('goes by the matched name only when the match is sure', () => {
+    const saved = { name: 'Rooftop place', matched: 'Mangkuk Bowl', ...here }
+    expect(pageOf(d, place({ ...saved, confidence: 'high' }))).toBe(String(parseInt('q1w2e3', 36)))
+    expect(pageOf(d, place({ ...saved, confidence: 'medium' }))).toBe('')
+    expect(pageOf(d, place({ ...saved, confidence: 'low' }))).toBe('')
+  })
   it('keeps long page numbers exact', () => {
     const long = readDirectory(`KL\nPandan\t100\t100\tc\t${(100064837215999n).toString(36)}\t0`)
     expect(pageOf(long, place({ name: 'Pandan', ...here }))).toBe('100064837215999')

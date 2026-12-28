@@ -135,6 +135,13 @@ export async function ownPhoto(id: string, file: File) {
  * sights. Each place is asked about once.
  */
 const tried = new Set<string>(load<string[]>('tried', []))
+/** Goes up when looking gets better, so places that came up empty are asked about once more. What TikTok said still stands. */
+const LOOK: number = 2
+if (load<number>('look', 1) !== LOOK) {
+  for (const id of tried) if (!id.startsWith('tt:')) tried.delete(id)
+  save('tried', [...tried])
+  save('look', LOOK)
+}
 let line: Promise<void> = Promise.resolve()
 
 export function markTried(ids: string[]) {
@@ -210,12 +217,13 @@ export function lookForPicture(p: Place) {
   const id = p.ids[0]
   if (!find(p) || find(p)?.fit === 'logo') lookForCover(p)
   if (find(p)) return
-  // Sample places come with theirs, and a doubtful pin would bring the wrong shop's picture.
-  if (tried.has(id) || !hasLocation(p) || p.confidence === 'low' || !navigator.onLine || id.includes('-5a0000')) return
+  // Sample places come with theirs.
+  if (tried.has(id) || !hasLocation(p) || !navigator.onLine || id.includes('-5a0000')) return
   tried.add(id)
   line = line.then(async () => {
     try {
-      const got = (kindOf(p) === 'activity' ? await fromWikipedia(p) : null) ?? (await fromFacebook(p))
+      // An article is looked for around the pin, so a doubtful pin would bring the sight next door. A business has to carry the place's own name.
+      const got = (kindOf(p) === 'activity' && p.confidence !== 'low' ? await fromWikipedia(p) : null) ?? (await fromFacebook(p))
       if (got?.blob.type.startsWith('image/')) await putPictures([got])
       markTried([id])
     } catch {

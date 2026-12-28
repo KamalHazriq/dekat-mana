@@ -142,9 +142,19 @@ async function finger(x1, y1, x2, y2) {
   return js(function () { return window.__felt })
 }
 
+/** Now and then a busy simulator does not answer in time. That says nothing about the page, so it is asked again, and the log says so. */
 const openUrl = async (path) => {
-  // Not in one go: the page is served from here, and could not be while this waits.
-  await new Promise((ok, no) => execFile('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180${path}`], (e) => (e ? no(e) : ok())))
+  for (let i = 1; ; i++) {
+    try {
+      // Not in one go: the page is served from here, and could not be while this waits.
+      await new Promise((ok, no) => execFile('xcrun', ['simctl', 'openurl', UDID, `http://localhost:4180${path}`], (e) => (e ? no(e) : ok())))
+      break
+    } catch (e) {
+      if (i === 3 || !/timed out/i.test(String(e))) throw e
+      console.log(`the simulator did not open the page in time, asking again (${i})`)
+      await wait(10_000)
+    }
+  }
   await wait(5000)
 }
 /** Presses the page until it feels it, and learns where on the glass it lies. */
