@@ -237,6 +237,8 @@ npm run build
 | `src/data/artifact.ts` | Used only by the private preview inside Claude |
 | `apps-script/Code.gs` | Runs in the Google Sheet. `test/` runs it against a stand-in for Google |
 | `test/iphone` | Drags a finger over every screen in Safari on an iPhone simulator, on every pull request that changes the app |
+| `test/browser` | Checks in a real browser with made-up places. `HANDOVER.md` says how to run them |
+| `scripts` | `directory.py` makes the directory, `hours.mjs` the opening hours, `icons.cjs` the icons |
 | `connect/connect.mjs` | Puts the script into the sheet and publishes it |
 
 [`PRODUCT.md`](PRODUCT.md) says who it is for, [`DESIGN.md`](DESIGN.md) why it looks as it does. Taking over the work,

@@ -3,16 +3,17 @@
 For the next person or AI that works on Dekat. Written 28 December 2026, when `main` was at `40d7d6d` (#18) and that
 version was live and checked.
 
-**This repo is public.** Nothing private is in this file. The owner has a private bundle with the sheet's link, notes on
-their own list and the browser checks. Ask them for it (see [The private bundle](#the-private-bundle)).
+**This repo is public, and holds everything needed to carry on.** The one thing it leaves out is the owner's own data: the
+link to their sheet and the places in it. The owner gives the link in the prompt below.
 
 ## Prompt to paste into the next AI
 
-Copy everything in the box, and attach the private bundle if the AI can take files.
+Copy everything in the box and put in the link to the sheet.
 
 ```text
 You are taking over "Dekat", my personal web app. Repo: https://github.com/KamalHazriq/dekat-mana (public).
 Live: https://kamalhazriq.github.io/dekat-mana/
+My Google Sheet: <paste the link here>
 
 What it is: a progressive web app for my iPhone and laptop. It shows my wishlist of food, cafes, activities and date
 ideas, nearest first, on a map. The list lives in my own Google Sheet. I add places from TikTok or Google Maps links,
@@ -22,7 +23,7 @@ Before you change anything, read these files in the repo, in this order:
 1. HANDOVER.md  (state, decisions, traps, how to test and release)
 2. README.md    (what it does, set-up, the sheet, what is sent to whom)
 3. PRODUCT.md and DESIGN.md  (who it is for, and the design rules)
-Then read the private notes I attach, if there are any. If I attached none, ask me for the private bundle.
+Everything else you need is in the repo too, including the tests.
 
 Rules that always hold:
 - The repo is public. Never put my sheet's link, my list or real place names from it, my notes, my email, my location,
@@ -63,7 +64,7 @@ Everything asked for so far is built, merged and live. No pull request is open a
 2. Connect the phone: in the sheet on a computer, **Dekat > Connect a phone > Open Dekat and connect**, scan with the
    iPhone, copy the connect code, **Share > Add to Home Screen**, open the new icon, **Connect my Google Sheet**, paste.
    Until this is done, **Share this list** does not appear, and TikTok links cannot fill in the form or bring a cover.
-3. Fix one pin that was matched to the wrong place (named in the private notes): open it, tap **Fix it**.
+3. Fix the pin of a cave that was matched to a temple nearby. The owner knows which: open it, tap **Fix it**.
 4. Compare a drive time with Google Maps now and then, and say if it is far off.
 
 ### Never tested, so do not claim it works
@@ -166,6 +167,8 @@ files. This is what it does not say.
   no Mac to be had, and a simulator that took over two minutes to start. It now waits longer and tries again. **Read the log before blaming the app:** a
   full run lists every screen and ends with a line like `dist: 25 scroll, 0 stuck, 7 with nothing to scroll`.
 - It runs only when `src/`, `index.html`, `test/iphone/` or its own workflow changes. A change to text files alone skips it.
+- Tailwind looks for class names in every text file of the repo, this one too. So a change to words alone can make a new build, and people
+  then see the update notice for nothing. Compare the names in `dist/assets` with the live ones before a merge.
 - Old branches could not be deleted from the last session (HTTP 403). The owner may delete them. All were merged but three:
   `claude/touch-tests` holds touch tests for a browser from a separate testing session. They were written before the glass look (#17), and are
   worth a look before writing new ones. `claude/iphone-scroll` is an early copy of the iPhone check. `claude/iphone-repeat` was an
@@ -187,11 +190,35 @@ Replace the road service with a stand-in in tests, so the free one is left alone
 ### Before a release
 
 1. Unit tests, type check and build.
-2. A real browser at 390 x 844 and at 1440 x 860, light and dark: open the list, scroll, open a place, add one, Pick for me, the map, no signal, GPS off.
-3. Changed colours or glass: text contrast in all five colours, measured on the screen. At least 4.5 to 1.
+2. The browser checks below, and your own eyes on screenshots at 390 x 844 and 1440 x 860, light and dark.
+3. Changed colours or glass: `contrast.cjs` in all five colours. At least 4.5 to 1.
 4. Changed the list or the map: compare the speed with the live version on a processor slowed down four times.
 5. Search the change for private data: real place names from the list, the sheet's id, an email, a key. **Do this before the commit and stop if it finds anything.**
    In #18 a real place name was pushed as an example in a test, because the commit did not wait for the scan. It was replaced within minutes.
+
+### Browser checks
+
+In `test/browser`, all with made-up places. They need Python 3, curl, and Playwright with Chromium installed globally. On Windows use WSL.
+
+```sh
+test/browser/run.sh bash all.sh                              # found send choose day people wide, about a minute. "bad" must be 0
+test/browser/run.sh node shapes.cjs small 320 568 light red  # one shape of screen: name, width, height, scheme, colour
+test/browser/run.sh node contrast.cjs blue-glass dark        # looks: red blue green pink black, with -glass or without
+SKIP_BUILD=1 test/browser/run.sh ...                         # when the last build is still right
+NODE_PATH=$(npm root -g) node test/browser/live.cjs          # the live site after a release. Also live-glass.cjs
+```
+
+`sheet.ts` runs the real `Code.gs` over made-up tabs. `roads.cjs` stands in for the road service. `update.cjs` checks that a phone with an older version finds
+the new one. Pictures go to `test/browser/out`, which git ignores. The contrast check has one known false alarm, the giant number on the Pick card.
+
+A larger set of checks ran on the owner's real list, so it is not here. Until it is written again with made-up places, try these by hand:
+
+- The list: opening a list file, filters, the food kinds, search, and coming back to where you were.
+- The map: tapping a pin, choosing an area by hand, the route.
+- Visits: stars, dates, words, Undo, the diary, "Did you go?" after directions.
+- Discover: saving with one tap and by swiping, Undo, saving something found by searching.
+- No signal: opening, changing something, and the change being sent later. GPS switched off or refused.
+- The sheet: a connect link, a new name typed in a tab, ticks and stars going both ways, taking a place off, a wrong or old key.
 
 ### Releasing
 
@@ -220,13 +247,3 @@ Nothing here is promised. The first two are worth the most.
 5. A quiet placeholder where something takes more than a second to load.
 6. A named region and zoom buttons for the map, for people who use a screen reader or a keyboard.
 7. Haiku's trending search is built but unproven, because it needs the owner's own key at about 5 US cents a look.
-
-## The private bundle
-
-The owner has `dekat-private-handover.zip`. **It must never be put in this repo.** It holds:
-
-- `PRIVATE-NOTES.md`: the sheet's link, where the connector is on the laptop, and notes on the list itself.
-- `dekat-list.json`: a copy of the list with its pictures. The app can open it with **Open my list file**.
-- `browser-checks/`: the scripts used for steps 2 to 5 above, with a note on how to run them. The largest runs on the real
-  list, which is why they are not here.
-- `directory-builder/`: how `klang-valley.txt` was made.

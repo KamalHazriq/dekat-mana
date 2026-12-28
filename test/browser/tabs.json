@@ -1,0 +1,94 @@
+{
+ "Foodies!B1:H400": [
+  [
+   "Name",
+   "Area",
+   "Food",
+   "Done",
+   "Link",
+   "Rating",
+   "Date"
+  ],
+  [
+   "Warung Contoh",
+   "Bandar Sunway",
+   "Malay",
+   "FALSE",
+   "",
+   "",
+   ""
+  ],
+  [
+   "Pizza Contoh",
+   "Bandar Sunway",
+   "Pizza",
+   "TRUE",
+   "",
+   "4",
+   "2026-12-20"
+  ],
+  [
+   "Kedai Baru Contoh",
+   "Subang Jaya",
+   "Noodles",
+   "FALSE",
+   "",
+   "",
+   ""
+  ]
+ ],
+ "Activities!A4:H120": [
+  [
+   "No.",
+   "Activity Name",
+   "Area / Location",
+   "Est. Price (RM)",
+   "Category / Notes",
+   "Done",
+   "Booking / Link",
+   "Date"
+  ],
+  [
+   "1",
+   "Muzium Contoh",
+   "Bandar Sunway",
+   "10",
+   "Museum",
+   "FALSE",
+   "",
+   ""
+  ],
+  [
+   "2",
+   "Bowling",
+   "",
+   "",
+   "Indoor",
+   "FALSE",
+   "",
+   ""
+  ]
+ ],
+ "'Date Ideas'!A4:H100": [
+  [
+   "No.",
+   "Date Experience",
+   "Area / Location",
+   "Est. Price (RM)",
+   "Vibe / Category",
+   "Done",
+   "Rating",
+   "Date Planned"
+  ],
+  [
+   "1",
+   "Movie night",
+   "",
+   "",
+   "Cosy",
+   "FALSE",
+   "",
+   ""
+  ]
+ ]
+}
