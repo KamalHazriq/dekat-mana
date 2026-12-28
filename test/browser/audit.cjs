@@ -577,6 +577,61 @@ const parts = {
     ok('no errors there', !p.errs.length, p.errs[0])
     await p.context().close()
   },
+  /** With keys alone: the line you are on can be seen, focus is never lost, and a message waits for you. */
+  async keys(ok) {
+    const on = (p) => p.evaluate(() => {
+      const e = document.activeElement, r = e.getBoundingClientRect()
+      const at = document.elementFromPoint(r.x + r.width / 2, r.bottom - 3), top = document.elementFromPoint(r.x + r.width / 2, r.top + 3)
+      return { body: e === document.body, line: !!e.closest('.sheet-body li')?.querySelector('[data-place]'), seen: e.contains(at) && e.contains(top), map: !!e.closest('.maplibregl-map'), name: (e.getAttribute('aria-label') || e.textContent).slice(0, 40) }
+    })
+    for (const [what, size] of [['laptop', LAPTOP], ['phone', PHONE]]) {
+      const p = await open(size, 'many')
+      await p.locator('.sheet-body li [data-place]').first().focus()
+      const hidden = []
+      let lines = 0
+      for (let i = 0; i < 24; i++) {
+        await p.keyboard.press('Tab')
+        await p.waitForTimeout(60)
+        const f = await on(p)
+        if (f.line) { lines++; if (!f.seen) hidden.push(f.name) }
+      }
+      ok(`${what}: every line reached by key is in view`, lines > 15 && !hidden.length, `${lines} lines, ${hidden.length} hidden ${hidden.slice(0, 2).join('; ')}`)
+      await p.context().close()
+    }
+
+    const p = await open(LAPTOP, 'few')
+    await p.locator('.sheet-body li button').first().focus()
+    await p.keyboard.press('Enter')
+    await p.waitForTimeout(500)
+    await p.getByRole('button', { name: 'I’ve been' }).first().focus()
+    await p.keyboard.press('Enter')
+    await p.waitForTimeout(500)
+    await p.locator('dialog[open]').getByRole('button', { name: 'Save', exact: true }).focus()
+    await p.keyboard.press('Enter')
+    await p.waitForTimeout(700)
+    const after = await on(p)
+    ok('after Save in a form, focus is on the page it came from', !after.body, after.name)
+    const undo = p.getByRole('button', { name: 'Undo' })
+    await undo.focus()
+    await p.keyboard.press('Shift')
+    await p.waitForTimeout(8500)
+    ok('the message stays while Undo has focus', await undo.count() === 1)
+    await p.evaluate(() => document.activeElement.blur())
+    await p.waitForTimeout(1500)
+    ok('and goes once focus has left it', await undo.count() === 0)
+    await p.getByRole('button', { name: 'Back to the list' }).click()
+    await p.getByRole('button', { name: 'Insights', exact: true }).click()
+    await p.waitForTimeout(1500)
+    const lost = []
+    for (let i = 0; i < 45; i++) {
+      await p.keyboard.press('Tab')
+      const f = await on(p)
+      if (f.map) lost.push(f.name)
+    }
+    ok('on Insights, keys do not go to the map behind it', !lost.length, lost.slice(0, 3).join('; '))
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+  },
   /** On Discover the map and the list say the same, and a mouse has buttons to come closer. */
   async discover(ok) {
     const p = await open(LAPTOP, 'few')

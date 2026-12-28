@@ -184,6 +184,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** For the photo that can be added from the message after a visit. */
   const photoFile = useRef<HTMLInputElement>(null)
   const pictured = useRef<Toast | null>(null)
+  const message = useRef<HTMLDivElement>(null)
   const lastVisit = useRef<symbol>(undefined)
   const [allPlans, setAllPlans] = useState(false)
   /** Places planned for the same day, to be put in order. */
@@ -227,7 +228,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), toast.hold ? 60_000 : toast.undo ? 7000 : 4000)
+    // Whoever has reached Undo by key keeps the message until they move on.
+    const away = () => { if (message.current?.querySelector(':focus-visible')) t = setTimeout(away, 1000); else setToast(null) }
+    let t = setTimeout(away, toast.hold ? 60_000 : toast.undo ? 7000 : 4000)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -535,7 +538,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       {map && (
         <MapGuard onFail={() => setMap(false)}>
           <Suspense fallback={null}>
-            <MapView
+            {/* Insights covers the map on a laptop, and keys should not go where nobody can see them. */}
+            <div className="contents" inert={staged}><MapView
               dark={dark}
               colour={look.colour}
               places={onMap}
@@ -554,7 +558,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               onPick={openId}
               onFail={dropMap}
               zoomer={zoomer}
-            />
+            /></div>
           </Suspense>
         </MapGuard>
       )}
@@ -873,7 +877,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           keepPhoto(about.photo, f, about.visit)
         }}
       />
-      <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 beside:right-auto beside:left-(--side) beside:w-(--side-width) ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
+      <div ref={message} aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 beside:right-auto beside:left-(--side) beside:w-(--side-width) ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
         {toast && (
           <div className="lift arrive mx-auto flex min-h-[min(3.5rem,60px)] max-w-[28rem] flex-wrap items-center justify-end gap-x-1 rounded-ui bg-ink py-1 pr-2 pl-5 text-bg">
             <span className="mr-2 line-clamp-2 min-w-24 flex-1 font-bold">{toast.text}</span>
@@ -1000,7 +1004,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function nearby() {
     return (
       <>
-        {notice()}
+        {/* The box is there before its words, or a screen reader does not say them. */}
+        <div role="status">{notice()}</div>
         {plans()}
         {kinds()}
         {near.length > 0 && origin && groups()}
@@ -1252,7 +1257,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (!lines.length && !ask) return null
     const out = guestOf !== null && problem?.code === 'bad_key'
     return (
-      <div role="status" className="space-y-1 border-b border-rule bg-panel px-5 py-1.5">
+      <div className="space-y-1 border-b border-rule bg-panel px-5 py-1.5">
         {lines.map((l) => <p key={l} className="py-1.5">{l}</p>)}
         {out && <Button className="mb-2 !bg-ink !text-bg" onClick={onHome}>Back to my own list</Button>}
         {ask > 0 && mode === 'sheet' && (
