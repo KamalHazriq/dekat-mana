@@ -120,7 +120,7 @@ export function TogetherSheet({ options, round, awayOf, mineOf, onAhead, onOpen,
         footer={<Button look="main" className="w-full text-[1.1875rem]" disabled={inReach.length < 2} onClick={deal}>{inReach.length < 2 ? 'Not enough places that close' : `Deal ${Math.min(MANY, inReach.length)} cards`}</Button>}
       >
         <p>You swipe first, then the other person swipes the same cards. Dekat shows what you both said yes to.</p>
-        <div className="mt-4 mb-1 flex gap-2">
+        <div className="mt-4 mb-1 flex flex-wrap gap-2">
           <KindPill places={options.map((o) => o.place)} value={kind} onChange={setKind} />
           <Pill label="How far" value={reach} options={REACH} onChange={setReach} />
         </div>

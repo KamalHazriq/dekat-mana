@@ -9,6 +9,8 @@ export interface Snapshot {
   /** Changes made on this phone that the sheet does not have yet. */
   waiting: number
   problem: BackendError | null
+  /** The phone could not keep these changes, because it is full or lets nothing be kept. They are lost when the app is closed before they are sent. */
+  unkept: boolean
   /** Names in the person's own tabs that are not on the list yet. */
   fresh: FreshRow[]
   tabs: Record<string, string[]>
@@ -79,7 +81,7 @@ export function applyOps(values: Cell[][], ops: Op[], who = ''): Cell[][] {
 
 export class ListStore {
   private saved: Saved = { values: [], readAt: null, queue: [] }
-  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null, fresh: [], tabs: {}, who: '', owner: '' }
+  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null, unkept: false, fresh: [], tabs: {}, who: '', owner: '' }
   private listeners = new Set<() => void>()
   private busy: Promise<void> | null = null
   private again = false
@@ -87,6 +89,8 @@ export class ListStore {
   /** Every change this window has had, so those of a second window can be told apart. */
   private mine = new Set<string>()
   private written = ''
+  /** Whether the last try to keep everything on the phone worked. */
+  private kept = true
   private on = ''
 
   constructor(
@@ -243,7 +247,9 @@ export class ListStore {
   }
 
   private persist() {
-    if (this.closed || !this.storage) return
+    if (this.closed) return
+    this.kept = false
+    if (!this.storage) return
     try {
       // A second window has moved on to another list, and this one must not be written over it.
       if (listNow(this.storage) !== this.on) return
@@ -253,8 +259,9 @@ export class ListStore {
       if (there && there !== this.written) queue = [...queue, ...waitingIn(there).filter((op) => !this.mine.has(JSON.stringify(op)))]
       this.written = JSON.stringify({ ...this.saved, queue })
       this.storage.setItem(KEY, this.written)
+      this.kept = true
     } catch {
-      /* storage full or blocked: the app still works while it is open */
+      /* storage full or blocked: the app still works while it is open, and says that it could not keep it */
     }
   }
 
@@ -269,7 +276,7 @@ export class ListStore {
       this.saved.queue.flatMap((q) => (q.type === 'add' && q.from ? [`${q.from.tab}|${q.from.key}`] : q.type === 'link' ? q.keys.map((k) => `${q.tab}|${k}`) : [])),
     )
     const fresh = (this.saved.fresh ?? []).filter((f) => !settled.has(`${f.tab}|${f.key}`))
-    this.snap = { ...this.snap, fresh, tabs: this.saved.tabs ?? {}, who: this.saved.who ?? '', owner: this.saved.owner ?? '', places, readAt: this.saved.readAt, waiting: this.saved.queue.length, ...part }
+    this.snap = { ...this.snap, fresh, tabs: this.saved.tabs ?? {}, who: this.saved.who ?? '', owner: this.saved.owner ?? '', places, readAt: this.saved.readAt, waiting: this.saved.queue.length, unkept: !this.kept && this.saved.queue.length > 0, ...part }
     this.tell()
   }
 

@@ -24,7 +24,8 @@ const open = async (shape, list, more = {}) => {
   p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 200)))
   await p.goto('http://localhost:4173/')
   await p.locator('input[aria-label="List file"]').first().setInputFiles(list === 'many' ? S + 'out/many.json' : { name: 'few.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ dekat: 1, values: [HEAD, ...FEW.map((r) => HEAD.map((h) => r[h] ?? ''))] })) })
-  await p.locator('.sheet-body li [data-place]').first().waitFor()
+  // Not the sample places, which are there until the file has been read.
+  await p.waitForFunction(()=>{const r=[...document.querySelectorAll('.sheet-body li [data-place]')];return r.length>0&&r.every(x=>!x.dataset.place.includes('-5a0000'))})
   await p.waitForTimeout(1200)
   return p
 }
@@ -85,6 +86,55 @@ const parts = {
     const text = await d.innerText()
     ok('a day out says when its times are guesses', /guess|about \d+ min/i.test(text), text.match(/\d+ min drive/)?.[0])
     await p.context().close()
+  },
+  /** The owner's own words: "when I zoom out, it doesn't display the time of the other places around me, like a bit far." */
+  async far(ok) {
+    for (const [shape, what] of [[LAPTOP, 'laptop'], [PHONE, 'phone']]) {
+      const p = await open(shape, 'many')
+      const asked = []
+      p.on('request', (r) => { if (r.url().includes('/table/')) asked.push(new URL(r.url()).pathname.split(';').length - 1) })
+      const read = () => p.evaluate(() => {
+        const m = window.dekatMap, box = m.getContainer().getBoundingClientRect(), me = [101.6067, 3.0733]
+        const km = (g) => Math.hypot((g[0] - me[0]) * 111.2, (g[1] - me[1]) * 110.6)
+        const seen = (layer) => [...new Map(m.queryRenderedFeatures({ layers: [layer] }).map((f) => { const q = m.project(f.geometry.coordinates); return [f.properties.id, { id: f.properties.id, tag: f.properties.tag, under: f.properties.under, km: km(f.geometry.coordinates), x: q.x, y: q.y }] })).values()].filter((t) => t.x > 0 && t.y > 0 && t.x < box.width && t.y < box.height)
+        const tags = seen('tag'), ids = new Set(tags.map((t) => t.id)), up = (t) => t.y + (t.under ? 28 : -28)
+        // A place with no tag has lost to one beside it, or to the dot that is the person. That one has to be nearer.
+        const dot = m.project(me)
+        // From its point to its far edge a tag is about 41 pixels tall. One that would touch the dot is left out, with the 2 pixels the map keeps around a tag.
+        const onDot = (t) => Math.abs(t.x - dot.x) < 42 && (t.under ? t.y - 13 < dot.y && t.y + 43 > dot.y - 10 : t.y - 43 < dot.y + 10 && t.y > dot.y - 13)
+        const without = seen('place').filter((t) => !ids.has(t.id) && t.tag && !onDot(t))
+        const rivals = (t) => tags.filter((o) => Math.abs(o.x - t.x) < 84 && Math.abs(up(o) - up(t)) < 46)
+        return { tags, wrong: without.filter((t) => rivals(t).length && rivals(t).every((o) => o.km > t.km + 0.01)).map((t) => `${t.tag} at ${Math.round(t.x - dot.x)},${Math.round(t.y - dot.y)} to ${rivals(t).map((o) => `${o.tag} at ${Math.round(o.x - dot.x)},${Math.round(o.y - dot.y)}`)}`), alone: without.filter((t) => !rivals(t).length).length, without: without.length }
+      })
+      await p.waitForTimeout(2500)
+      // The closer view of a phone holds only about 5.6 km to either side.
+      for (const [zoom, away] of [[11.4, 4], [10, 8]]) {
+        asked.length = 0
+        await p.evaluate((z) => window.dekatMap.jumpTo({ center: [101.6067, 3.0733], zoom: z }), zoom)
+        await p.waitForTimeout(3500)
+        const r = await read(), far = r.tags.filter((t) => t.km > away), note = `${r.tags.length} tags, ${far.length} of them farther than ${away} km: ${far.slice(0, 5).map((t) => t.tag).join(', ')}`
+        ok(`${what}, zoom ${zoom}: far places have a tag`, far.length >= 3, note)
+        ok(`${what}, zoom ${zoom}: every tag says minutes`, r.tags.length > 0 && r.tags.every((t) => /min|h/.test(t.tag)), r.tags.filter((t) => !/min|h/.test(t.tag)).map((t) => t.tag).join(', '))
+        ok(`${what}, zoom ${zoom}: the nearer one wins`, !r.wrong.length, `${r.wrong.length} lost to one farther away ${r.wrong.slice(0, 4).join('; ')}, ${r.alone} of ${r.without} have no tag and nothing beside them`)
+        ok(`${what}, zoom ${zoom}: one question to the road service at most`, asked.length <= 1 && asked.every((n) => n <= 40), asked.join(' and '))
+      }
+      asked.length = 0
+      await p.evaluate(() => window.dekatMap.panBy([2, 0], { duration: 0 }))
+      await p.waitForTimeout(2500)
+      ok(`${what}: the same view again asks nothing`, asked.length <= 1 && asked.every((n) => n < 10), asked.join(' and '))
+      ok(`${what}: no errors`, !p.errs.length, p.errs[0])
+      await p.screenshot({ path: `${S}out/far-${what}.png` })
+      await p.context().close()
+    }
+    // With no answer from the road service nothing on the map may look worked out.
+    const c = await open(LAPTOP, 'few')
+    await c.context().route('https://routing.openstreetmap.de/**', (r) => r.abort())
+    await c.evaluate(() => localStorage.removeItem('dekat.drives'))
+    await c.reload()
+    await c.waitForTimeout(4500)
+    const said = await c.evaluate(() => { window.dekatMap.jumpTo({ center: [101.6067, 3.1], zoom: 11 }); return new Promise((done) => setTimeout(() => done(window.dekatMap.queryRenderedFeatures({ layers: ['tag'] }).map((f) => [f.properties.name, f.properties.tag])), 2500)) })
+    ok('a drive nobody worked out is not given in minutes', said.length > 0 && said.filter(([n]) => /Tiga|Empat/.test(n)).every(([, t]) => /km/.test(t) || /about|~/.test(t)), said.map((x) => x.join(' ')).join(', '))
+    await c.context().close()
   },
   async stage(ok) {
     const p = await open(LAPTOP, 'many')

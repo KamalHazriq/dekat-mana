@@ -118,7 +118,7 @@ export function DecideSheet({ options: every, rated, kind: asked, onAhead, onOpe
   return (
     <Sheet tall title={TITLE[kind === 'is:coffee' ? 'cafe' : kind.startsWith('is:') ? 'food' : kind] ?? 'Where to?'} onClose={onClose}>
       <div className="flex flex-col">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Pill label="What for" value={kind} options={[...KINDS.filter((k) => k.value === kind || every.some((o) => isKind(o.place, k.value))), ...foods.map((f) => ({ value: `is:${f.value}`, label: f.label, group: 'Kind of food' }))]} onChange={setKind} />
           <Pill label="How far" value={reach} options={REACH} onChange={(r) => { shown.current = ''; setReach(r); save('reach', r) }} />
         </div>

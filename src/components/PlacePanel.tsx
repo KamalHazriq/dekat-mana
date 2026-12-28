@@ -128,10 +128,10 @@ export function PlacePanel({
             {!photo && closeButton}
           </div>
 
-          <div className="mt-4 flex items-end justify-between gap-4 empty:hidden">
+          <div className="mt-4 flex items-end justify-between gap-3 empty:hidden">
             {price && metres !== null && origin && located && (
               <p className="min-w-0 flex-1">
-                <span className="tnum flex items-baseline gap-1.5">
+                <span className="tnum flex items-end gap-1.5">
                   {price.figure && metres >= 30 && <b className="figure text-[4.5rem] leading-[0.76]">{price.figure}</b>}
                   <Beside price={price} />
                 </span>

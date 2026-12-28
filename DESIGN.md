@@ -54,6 +54,15 @@ Back closes the top form first, then the place, and only then leaves.
 
 On a wide screen, and on a phone held sideways, the list stands beside the map instead of over it.
 
+### Small and sideways
+
+The smallest phone is 320 px wide and 568 px high. There, and on a phone on its side:
+
+- The nearest place is one line, with its minutes at the top, so they show above the tab bar before anything is touched. Its photo is no larger than in the other lines, and its name is never cut for it.
+- On a page, the distance stands under "min drive" and not beside it, which leaves room for the rating.
+- A card from Pick for me keeps its minutes whole and gives up its dial and notes first. Held sideways it lies down: a board at the left with the minutes, what they are and how far in one column.
+- The choices in the header stand closer, so the last one can be seen.
+
 The ideas came from apps people already use to keep and rate places, such as Beli, and
 from dating apps for the cards. Left out on purpose: feeds, followers, streaks and scores.
 
@@ -85,10 +94,12 @@ route read the page's own colours, so a pin and the word beside it in the list n
 | key | `#a3121a` | `#ffa294` | The page you are on, in the tab bar |
 | go | `#ffc72c` | `#ffc72c` | The one thing to press |
 | page | `#fbf1eb` | `#1a110e` | What the cards lie on, and the colour of the glass |
-| bg | `#ffffff` | `#281b16` | Cards |
+| bg | `#fffdfb` | `#281b16` | Cards. Never pure white: a breath of the paper is in it |
 | ink / muted | `#26120d` / `#5e463b` | `#fbf0e8` / `#d2beb1` | Text |
 | food, cafe, activity, date | `#c9341f` `#80502c` `#0b7470` `#b5306a` | lighter | Small drawings and map tags, always next to a word |
 | me | `#1a73e8` | `#6aaeff` | You, and keyboard focus |
+
+The shade under what floats is made of the ink of the chosen colour, so it never looks grey.
 
 Text has at least 4.5 to 1 contrast on every surface it is used on, coloured marks at least
 3 to 1. On glass that is measured on the screen, against what shows through.
@@ -101,7 +112,8 @@ inside a page 20 px, names 19 to 30 px. Numbers in columns use figures of equal 
 
 Minutes and counts have a face of their own, `figure`: Sofia Sans Extra Condensed at one heavy
 weight. It is so narrow that a number can be twice as tall in the same column. Minutes are 40 px
-in a line, 72 px on a place page, 104 px for the nearest place and up to 136 px on a card. The file
+in a line, 72 px on a place page, 104 px for the nearest place and up to 136 px on a card. A number
+is one word: it never breaks over two lines and never shrinks to make room. The file
 is 2 KB, because it holds only digits and the few marks between them. So it is for numbers
 alone, and a word beside one is set in the family above.
 
@@ -109,7 +121,8 @@ alone, and a word beside one is set in the family above.
 
 Corners: 12 px pictures, 16 px buttons and fields, 22 px cards, 28 px sheets, and round for
 what floats on the map. Shadows only on things
-that float over the map. Things move when you move them, and stop when the phone asks
+that float over the map. Cards never lie inside cards: inside one, lines
+are set apart by a rule or by space. Things move when you move them, and stop when the phone asks
 for less motion. Everything you press is at least 44 px. With text at twice the size, lines
-wrap and headers scroll away instead of being cut. A message never stops a finger: only
+wrap, choices go under each other and headers scroll away instead of being cut. A message never stops a finger: only
 its Undo can be pressed.
