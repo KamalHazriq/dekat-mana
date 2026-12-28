@@ -113,8 +113,37 @@ function deliver() {
 /** When this test itself stood still, as it does for every picture it takes. A page that is silent only then is not at fault. */
 let stood = []
 { let last = Date.now(); setInterval(() => { const t = Date.now(); if (t - last > 3000) stood.push({ from: last, to: t }); last = t }, 500).unref() }
+/**
+ * What Safari itself is doing, asked of the Mac the first time a page does not answer: every page, its drawing and Safari are programs of the
+ * Mac here, and it can say which work each is in the middle of. The first lines under a program are what it was asked to do, the last what it is stuck on.
+ */
+let looking = null
+const lookInside = () => (looking ??= (async () => {
+  const ask = (cmd, args) => new Promise((ok) => execFile(cmd, args, { maxBuffer: 1e8, timeout: 90_000 }, (e, out) => ok(String(out ?? ''))))
+  const all = (await ask('ps', ['-axo', 'pid=,stat=,%cpu=,comm='])).split('\n').map((l) => l.trim().match(/^(\d+) +(\S+) +(\S+) +(.*)$/))
+    .filter((m) => m && /WebKit\.(WebContent|GPU)|MobileSafari|WebDriverAgentRunner-Runner$/.test(m[4]))
+  mkdirSync(SHOTS, { recursive: true })
+  for (const [, pid, stat, cpu, comm] of all) {
+    const name = comm.split('/').pop()
+    const file = `${SHOTS}/${name}-${pid}.txt`
+    await ask('sample', [pid, '2', '-mayDie', '-file', file])
+    const text = existsSync(file) ? readFileSync(file, 'utf8') : ''
+    // Its main thread comes first. The way down is followed as long as it goes deeper, which is where most of the time was spent.
+    const lines = (text.split('Call graph:')[1] ?? '').split('\n').slice(1)
+    const way = []
+    let deep = -1
+    for (const l of lines) {
+      const m = l.match(/^([ +!:|]*)(\d+) (.*)$/)
+      if (!m || m[1].length <= deep) break
+      deep = m[1].length
+      way.push(`${m[2]} ${m[3].replace(/ {2}\[0x.*$/, '').slice(0, 150)}`)
+    }
+    console.log(`INSIDE ${name} ${pid}, ${stat}, ${cpu}% of a processor, ${lines.filter((l) => /^ {4}\d+ Thread_/.test(l)).length} threads\n${way.map((l) => `    ${l}`).join('\n') || '    nothing could be read'}`)
+  }
+  if (!all.length) console.log('INSIDE: no Safari was found')
+})().catch((e) => console.log(`INSIDE: ${String(e).slice(0, 200)}`)))
 const js = (fn, ...args) => new Promise((ok, no) => {
-  const late = setTimeout(() => ((question = null), no(new Error('the page did not answer'))), 45_000)
+  const late = setTimeout(() => ((question = null), void lookInside(), no(new Error('the page did not answer'))), 45_000)
   question = { id: ++n, js: `(${fn}).apply(null,${JSON.stringify(args)})`, sent: false, heard: (a) => { clearTimeout(late); question = null; if (a.e) no(new Error(a.e)); else ok(a.v) } }
   deliver()
 })
@@ -154,9 +183,6 @@ const { sessionId, capabilities } = await begin().catch((e) => {
 })
 const at = `/session/${sessionId}`
 console.log(`iPhone: ${capabilities.deviceName ?? ''} iOS ${capabilities.platformVersion ?? ''}`)
-
-/** Appium presses Allow on what the iPhone asks. To find that, it reads the whole page every two seconds, also while nobody asks it for anything. On a slow Mac a page stood still for ten minutes and moved again the moment Appium's session ended. So it looks for a question only until the page has felt its first touch. */
-const answerQuestions = (yes) => send('POST', `${at}/appium/settings`, { settings: { autoClickAlertSelector: yes ? '**/XCUIElementTypeButton[`label BEGINSWITH "Allow"`]' : '' } })
 
 let folder = SHOTS
 const shot = (name) => { try { execFileSync('xcrun', ['simctl', 'io', UDID, 'screenshot', `${folder}/${name}.png`], { stdio: 'ignore' }) } catch { /* a picture is only for looking at */ } }
@@ -332,7 +358,6 @@ async function run(build) {
   held = []
   letGo = false
   opened = Date.now()
-  if (build !== builds[0]) await answerQuestions(true)
   await openUrl(`/?${Date.now()}${SENT}`)
   for (let i = 0; i < 60 && !(await js(function () { return !!document.querySelector('.sheet-scroll') })); i++) await wait(1000)
   // The page has to look like itself while the map is still on its way. If it does not, the map's stylesheet is let go, to see whether that was what it waited for.
@@ -355,7 +380,6 @@ async function run(build) {
   console.log(`${build}: styles ${first.on ? 'from the start' : look1.on ? 'after a while' : 'missing'}; ${look1.sheets.join(', ')}${after}\n  asked for: ${asked.join(' | ')}`)
   rows.push({ screen: 'Before the map', on: 'the page has its styles', ok: look1.on ? null : false, note: `${look1.sheets.join(', ')}${after}` })
   const seen = await aim('start')
-  await answerQuestions(false)
   console.log(`\n${build}: the page starts ${shift} points down the glass; first touch ${JSON.stringify(seen)}`)
 
   const list = [['the red header', '.board-head h1'], ['a place', '.sheet-body li button'], ['the filters', '.board-head [aria-pressed]'], ['back down', '.sheet-body li button', false]]
@@ -420,6 +444,9 @@ async function run(build) {
   // The old version is only there for its scrolling.
   for (const [on, ok] of Object.entries(lets)) rows.push({ screen: 'What the rules allow', on, ok: ok || !rules.set ? null : false, note: ok ? 'it works' : 'it does not work' })
 
+  return report(build)
+}
+async function report(build) {
   // A page that did not answer was either busy or not running, and this tells which, and whether the Mac was.
   const since = (l) => l.map((x) => `at ${Math.round((x.from - opened) / 1000)} s ${x.hidden ?? `for ${Math.round((x.to - x.from) / 1000)} s`}`).join(', ') || 'never'
   console.log(`${build}: the page stood still ${since(await js(function () { return window.__still }).catch(() => []))}\n  this test stood still ${since(stood)}\n  screens began ${rows.filter((r, i) => r.screen !== rows[i - 1]?.screen).map((r) => `${r.screen} ${r.at ?? '?'} s`).join(', ')}`)
@@ -434,10 +461,11 @@ let good = false
 try {
   // The first build is the one that has to pass. A second is only there to compare with.
   for (const [i, build] of builds.entries()) {
-    const ok = await run(build).catch((e) => (console.log(`${build}: ${e.message}`), shot('stopped'), false))
+    const ok = await run(build).catch((e) => (console.log(`${build}: ${e.message}`), shot('stopped'), report(build)).then(() => false, () => false))
     if (!i) good = ok
   }
 } finally {
+  await looking
   await Promise.race([send('DELETE', at).catch(() => {}), wait(15_000)])
 }
 process.exit(good ? 0 : 1)
