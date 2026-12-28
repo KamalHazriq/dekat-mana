@@ -383,11 +383,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   /** Takes a place off the list. A row the app wrote is deleted; one typed by hand is only hidden. */
   function remove(p: Place) {
-    if (p.addedInApp && backend.canRemove) {
+    // One that was saved twice has two rows, and taking away one of them would leave the other.
+    if (p.addedInApp && p.ids.length === 1 && backend.canRemove) {
       const row: NewRow = {
         id: p.ids[0], name: p.name, category: p.category, area: p.area, city: p.city, lat: p.lat ?? '', lng: p.lng ?? '', address: p.address, notes: p.notes,
         geo_confidence: p.confidence === 'none' ? 'skipped' : p.confidence, google_name: p.matchedName, place_id: p.placeId, source_link: p.link, cuisine: p.cuisine,
-        primary_type: p.type, price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, earlier_visits: p.earlier.join(', '), rating: p.stars || '', review: p.review, plan_at: p.planAt, hours: p.hours,
+        primary_type: p.type, google_rating: p.googleRating ?? '', google_reviews: p.googleReviews ?? '', price_raw: p.price, visited: p.visited, visited_at: p.visitedAt, earlier_visits: p.earlier.join(', '), rating: p.stars || '', review: p.review, plan_at: p.planAt, hours: p.hours,
       }
       store.change({ type: 'remove', id: p.ids[0] })
       setToast({ text: `Removed ${p.name}`, undo: () => store.change({ type: 'add', row }) })
@@ -440,18 +441,20 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const pickedTag = useMemo(() => (pickedPrice?.figure ? tagOf(pickedPrice) : null), [pickedPrice?.figure, pickedPrice?.unit, pickedPrice?.far])
 
   /** The map has come to rest and shows a tag for these. Those whose drive nobody has worked out are asked for, in one question. */
-  const askSeen = useRef<(ids: string[]) => boolean>(() => false)
+  const askSeen = useRef<(ids: string[]) => Promise<boolean> | null>(() => null)
   askSeen.current = (ids) => {
-    if (!origin || diaryMap || mode === 'preview' || !navigator.onLine) return false
+    if (!origin || diaryMap || mode === 'preview' || !navigator.onLine) return null
     const places = new Map(onMap.map((p) => [p.ids[0], p]))
     const ask = ids.map((id) => places.get(id)).filter((p): p is Place & Point => {
       if (!p || !hasLocation(p)) return false
       const metres = distance(origin, p)
       return !walks(metres, rough && metres < 500) && metres < TOO_FAR && !knownDrive(origin, p) && !hasNoRoad(origin, p)
     })
-    if (!ask.length) return false
-    void fetchDrives(origin, ask.slice(0, ASKED)).then(() => setTimes((n) => n + 1), () => {})
-    return true
+    if (!ask.length) return null
+    return fetchDrives(origin, ask.slice(0, ASKED)).then(() => {
+      setTimes((n) => n + 1)
+      return true
+    }, () => false)
   }
   const onSeen = useCallback((ids: string[]) => askSeen.current(ids), [])
 
@@ -840,7 +843,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   // ---------------------------------------------------------------- pieces that read the state above
 
   function whereText(): string {
-    if (tab === 'been') return `Been to ${shown.length} ${shown.length === 1 ? 'place' : 'places'}`
+    if (tab === 'been') return !shown.length ? 'Nowhere yet' : `Been to ${shown.length} ${shown.length === 1 ? 'place' : 'places'}`
     if (tab === 'new') {
       const look = trend.shelf[topic].look
       return (look && trendedIn(look.at)) || (look && trend.shelf[topic].mine ? `Trending near ${look.area}` : 'Trending now')
@@ -892,7 +895,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function headButton() {
     const look = 'on-board flex min-h-12 max-w-full shrink-0 items-center gap-2 rounded-ui bg-board-lift pr-4 pl-3.5 text-[1.0625rem] font-bold text-white hover:brightness-90 active:scale-[0.97] motion-safe:transition-transform'
     if (searching) return null
-    if (tab === 'insights') return near.length > 1 && <button type="button" className={look} onClick={() => { setOuting(null); setForm('dayout') }}><RouteIcon className="size-5.5" aria-hidden="true" /> Plan a day</button>
+    if (tab === 'insights') return near.length > 1 && <button type="button" className={look} onClick={() => { setOuting(null); setForm('dayout') }}><RouteIcon className="size-5.5" aria-hidden="true" /> <span>Plan<span className="max-[359px]:sr-only"> a day</span></span></button>
     if (tab === 'near') return near.length > 2 && <button type="button" className={look} onClick={() => setForm('decide')}><Dices className="size-5.5" aria-hidden="true" /> <span>Pick<span className="max-[359px]:sr-only"> for me</span></span></button>
     if (tab === 'new') return newFinds.some((f) => !onList(f)) && <button type="button" className={look} onClick={() => setForm('swipe')}><Layers className="size-5.5" aria-hidden="true" /> Swipe</button>
     const unrated = shown.filter((p) => !p.stars).length
@@ -917,6 +920,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     )
     if (searching) return <div className="h-2" />
     if (tab === 'new') return row('What to show', FILTERS.filter((f): f is { value: Topic; label: string } => f.value !== 'all'), topic, setTopic)
+    if (tab === 'been' && !shown.length) return <div className="h-2" />
     if (tab === 'been') return row('Order', [{ value: 'latest', label: 'Latest' }, { value: 'best', label: 'Best rated' }], order, setOrder)
     if (tab === 'insights') return origin ? row('How far', LIMITS.map((n) => ({ value: String(n), label: n === 60 ? '1 h' : <>{n}<span className="max-[359px]:sr-only"> min</span></> })), String(limit), (v) => setLimit(Number(v))) : <div className="h-2" />
     return row('What to show', FILTERS.filter((f) => f.value === 'all' || f.value === filter || snap.places.some(PASS[f.value])), filter, choose)
