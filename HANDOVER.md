@@ -189,7 +189,7 @@ files. This is what it does not say.
 
 **GitHub**
 
-- The iPhone check needs a Mac from GitHub and often waits for one. Before #18 passed it failed three times without opening the app: a page that did not open in time,
+- The iPhone check needs a Mac from GitHub and often waits for one. With none to be had it ends red without a single step ("not acquired by Runner"): nothing was tested. It asks for an Intel Mac, which is easier to get than `macos-latest`; by hand you can choose. Before #18 passed it failed three times without opening the app: a page that did not open in time,
   no Mac to be had, and a simulator that took over two minutes to start. It now waits longer and tries again. **Read the log before blaming the app:** a
   full run lists every screen and ends with a line like `dist: 25 scroll, 0 stuck, 7 with nothing to scroll`.
 - Changed `test/iphone/scroll.mjs`? Try it first with `NODE_PATH=$(npm root -g) node test/iphone/rehearse.cjs`. It runs the whole check in Chromium in two minutes, and shows
