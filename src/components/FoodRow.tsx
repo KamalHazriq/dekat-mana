@@ -38,7 +38,7 @@ export function FoodRow({ kinds, unknown, value, onChange, onSort }: {
       </div>
       {/* A finger pushes the row along. A mouse has nothing to push with. Keys reach every kind by themselves. */}
       {more && (
-        <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.7, behavior: 'smooth' })} className="mouse-only absolute top-2.5 right-1.5 size-11 place-items-center rounded-full bg-ink text-bg">
+        <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => row.current?.scrollBy({ left: row.current.clientWidth * 0.7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })} className="mouse-only absolute top-2.5 right-1.5 size-11 place-items-center rounded-full bg-ink text-bg">
           <ChevronRight className="size-5.5" strokeWidth={2.5} />
         </button>
       )}

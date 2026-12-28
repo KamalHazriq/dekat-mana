@@ -9,15 +9,15 @@ export function UpdateNotice() {
       })
     },
   })
-  if (!ready) return null
+  // The box is there before the words are, or a screen reader does not say them.
   return (
-    <button
+    <div role="status">{ready && <button
       type="button"
       onClick={() => void updateServiceWorker(true)}
       className="lift arrive fixed left-1/2 z-30 min-h-12 -translate-x-1/2 rounded-ui bg-ink px-5 font-bold whitespace-nowrap text-bg"
       style={{ top: 'calc(max(0.75rem, env(safe-area-inset-top)) + 4.25rem)' }}
     >
       New version ready. Tap to update
-    </button>
+    </button>}</div>
   )
 }

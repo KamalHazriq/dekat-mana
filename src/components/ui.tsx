@@ -98,12 +98,30 @@ function pullToClose(d: HTMLDialogElement, close: () => void) {
   d.addEventListener('change', chosen)
 }
 
+/** Where the keys were before the first form opened. A form that turns into another one hands this on. */
+let origin: Element | null = null
+/**
+ * A form that closes by its cross gives focus back by itself. One that is taken away after Save does not, and whoever uses keys
+ * would start again at the top of the page. The button may be gone by then, and the place it was on is the next best.
+ */
+function giveBack() {
+  setTimeout(() => {
+    if (document.querySelector('dialog[open]')) return
+    const to = origin
+    origin = null
+    if (document.activeElement !== document.body || !to) return
+    const back = to.isConnected && !to.closest('[inert]') ? to : document.querySelector('.sheet-body article h2[tabindex]')
+    if (back instanceof HTMLElement && !back.matches('input, textarea')) back.focus({ preventScroll: true })
+  })
+}
+
 /** A form that slides up over everything. The browser's own dialog handles focus, Escape and screen readers. */
 export function Sheet({ title, onClose, footer, tall = false, children }: { title: string; onClose: () => void; footer?: ReactNode; /** Holds a pile of cards, which may lean out of the sides. */ tall?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
     if (!d) return
+    if (document.activeElement && document.activeElement !== document.body && !document.activeElement.closest('dialog')) origin = document.activeElement
     if (!d.open) d.showModal()
     // Reading starts at the title. Without this the browser puts a ring around Close when nothing was tapped.
     if (document.activeElement?.getAttribute('aria-label') === 'Close') d.querySelector('h2')?.focus({ preventScroll: true })
@@ -113,6 +131,7 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
       rest?.()
       // What was behind it is under the finger now.
       dropSecondTap()
+      giveBack()
     }
   }, [])
   useBack(true, () => ref.current?.close())

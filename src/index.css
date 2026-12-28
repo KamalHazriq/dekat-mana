@@ -338,6 +338,14 @@
   .on-board :focus-visible {
     outline-color: #fff;
   }
+  /* A message is dark on a light page and light on a dark one, and the blue does not show on the light one. */
+  .bg-ink :focus-visible {
+    outline-color: currentColor;
+  }
+  /* A line of a list fills its card, which cuts off what is drawn around it. So its ring lies inside. */
+  li > :is(button, a):focus-visible {
+    outline-offset: -4px;
+  }
   ::selection {
     background: var(--c-go);
     color: var(--c-go-ink);
@@ -452,6 +460,10 @@
 }
 .over-tabs > .sheet-body {
   padding-bottom: calc(var(--tabs) + 0.5rem);
+}
+/* Whoever goes through the list by key must see the line they are on, and not have it under the header or the tab bar. */
+.over-tabs > .sheet-body :is(button, a):not(.board-head *) {
+  scroll-margin-block: 10rem calc(var(--tabs) + 1rem);
 }
 .board-head,
 .time-board {
