@@ -200,4 +200,22 @@ describe('what waits', () => {
     await phone(x.disk)
     expect([cell('rating'), cell('review'), cell('visited_at')]).toEqual([4, 'Go early', '2026-12-10'])
   })
+  it('is not mixed up by a second window while something is on its way', async () => {
+    const { x, phone, cell } = await sheet()
+    let go = () => {}
+    const { send } = x.backend
+    const gate = new Promise<void>((ok) => { go = ok })
+    x.backend.send = async (op) => { await gate; await send(op) }
+    x.store.change(up({ review: 'One' }))
+    for (let i = 0; i < 20; i++) await Promise.resolve()
+    // The other window has the same change waiting, and sends it first.
+    const other = await phone(x.disk)
+    expect(cell('review')).toBe('One')
+    x.store.change(up({ review: 'Two' }))
+    go()
+    await x.store.sync()
+    await x.store.sync()
+    await other.store.sync()
+    expect([cell('review'), x.store.get().waiting, other.store.get().waiting]).toEqual(['Two', 0, 0])
+  })
 })

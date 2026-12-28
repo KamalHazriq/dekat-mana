@@ -1,5 +1,5 @@
 import { PERSONAL, parseSheet, readPeople, type Cell, type Place } from '../lib/places'
-import { bringBack, gone as goneFrom, seenIn, together as withOthers } from './merge'
+import { bringBack, isGone, minds, placeIn, seenIn, together as withOthers, unseen, writtenOver } from './merge'
 import { BackendError, type Backend, type FreshRow, type NewRow, type Op, type Reading } from './backend'
 
 export interface Snapshot {
@@ -200,6 +200,9 @@ export class ListStore {
     let together = Boolean(backend.sendMany)
     /** Places that were put back already, so that it never goes round. */
     const back = new Set<string>()
+    /** The changes that were compared with the sheet, and those it took. */
+    const met = new Set<string>()
+    const sent: Op[] = []
     /** The place was taken off on another device. What was written about it brings it back. */
     const putBack = (op: Waiting): boolean => {
       const row = op.type === 'update' && !back.has(op.ids[0]) ? bringBack(op, this.saved.values, this.saved.who ?? '') : null
@@ -220,14 +223,19 @@ export class ListStore {
         refused = why
         return
       }
+      sent.push(op)
       this.saved.values = applyOps(this.saved.values, [op], this.saved.who)
       this.saved.fresh = this.saved.fresh?.filter((f) => !(op.type === 'add' && op.from?.tab === f.tab && op.from.key === f.key) && !(op.type === 'link' && op.tab === f.tab && op.keys.includes(f.key)))
     }
     this.dropSent()
     try {
-      if (this.stale()) await this.meet(backend)
-      if (this.closed) return
       while (this.saved.queue.length) {
+        // Also one that was made while others were on their way.
+        if (this.saved.queue.some((op) => minds(op) && op.seen && !met.has(nameOf(op)))) {
+          refused = (await this.meet(backend, met)) ?? refused
+          if (this.closed) return
+          continue
+        }
         const group = this.saved.queue.slice(0, together ? 25 : 1)
         const adds = group.flatMap((op) => (op.type === 'add' && !this.saved.tried?.includes(op.row.id) ? [op.row.id] : []))
         if (adds.length) {
@@ -265,10 +273,15 @@ export class ListStore {
       }
       const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
       parseSheet(got.rows)
-      // Something still waits for a place that is not in there any more. Its row is only known here, and not after this.
+      const over = writtenOver(sent, got.rows, this.saved.who ?? '').map(marked)
+      if (over.length) {
+        this.saved.queue.push(...over)
+        this.own(over)
+        this.again = true
+      }
+      // Something waits for a place that is not in there any more. Its row is only known here, and not after this.
       for (const op of [...this.saved.queue]) {
-        const id = op.type === 'update' ? op.ids[0] : ''
-        if (id && goneFrom(op, got.rows) && !this.saved.queue.some((q) => (q.type === 'add' && q.row.id === id) || (q.type === 'remove' && q.id === id))) putBack(op)
+        if (isGone(op, got.rows) && !this.saved.queue.some((q) => (q.type === 'add' ? q.row.id : q.type === 'remove' ? q.id : '') === placeIn(op))) putBack(op)
       }
       this.saved.values = got.rows
       this.saved.fresh = got.fresh
@@ -283,26 +296,36 @@ export class ListStore {
     }
   }
 
-  /** A change to a visit remembers what it was made from. */
+  /** A change to a visit, and one that takes a place off, remember what they were made from. */
   private knowing(op: Op): Op {
-    if (!this.backend || op.type !== 'update' || !PERSONAL.some((k) => op.patch[k] !== undefined)) return op
-    const seen = seenIn(applyOps(this.saved.values, this.saved.queue, this.saved.who), op.ids[0], this.saved.who ?? '', Date.now())
+    if (!this.backend || !minds(op)) return op
+    const seen = seenIn(applyOps(this.saved.values, this.saved.queue, this.saved.who), placeIn(op), this.saved.who ?? '')
     return seen ? { ...op, seen } : op
   }
 
-  /** Whether a change to a visit was made from a list that may be out of date by now. */
-  private stale(): boolean {
-    const old = Date.now() - (this.saved.readAt ?? 0) > 60_000
-    return this.saved.queue.some((op) => op.type === 'update' && op.seen && (old || Date.now() - op.seen.at > 10_000))
+  /**
+   * Before those go out the sheet is read, so that what another device wrote since is kept beside them. A place that somebody wrote
+   * about meanwhile is not taken off. That cannot be undone, and whoever took it off could not know.
+   */
+  private async meet(backend: Backend, met: Set<string>): Promise<BackendError | null> {
+    const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
+    const places = parseSheet(got.rows)
+    const waits = this.saved.queue
+    const who = got.who ?? ''
+    const stay = waits.filter((op) => unseen(op, got.rows, who, waits))
+    this.saved.queue = waits.filter((op) => !stay.includes(op)).map((op) => withOthers(op, got.rows, who, waits))
+    this.own(this.saved.queue)
+    for (const op of this.saved.queue) met.add(nameOf(op))
+    this.persist()
+    const name = places.find((p) => stay.some((op) => p.ids.includes(placeIn(op))))?.name
+    return name ? new BackendError('stays', `${name} stays on the list. Someone wrote about it on another phone.`, false) : null
   }
 
-  /** Before those go out the sheet is read, so that what another device wrote since is kept beside them. */
-  private async meet(backend: Backend) {
-    const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
-    parseSheet(got.rows)
-    this.saved.queue = this.saved.queue.map((op, _, queue) => withOthers(op, got.rows, got.who ?? '', queue))
-    this.own(this.saved.queue)
-    this.persist()
+  /** The rows of places that a change waits for. One may have to be put back. */
+  private waitedFor(queue: Op[]): Cell[][] {
+    const { values } = this.saved
+    const at = (values[0] ?? []).findIndex((h) => String(h ?? '').trim().toLowerCase() === 'id')
+    return values.filter((r, i) => !i || queue.some((op) => op.type === 'update' && op.ids.includes(String(r[at]))))
   }
 
   private own(ops: Waiting[]) {
@@ -355,7 +378,7 @@ export class ListStore {
         // A full phone. The copy of the list can be read from the sheet again and a change cannot, so the change stays.
         if (!this.backend) throw e
         if (names.length === this.stood.size && names.every((n) => this.stood.has(n))) this.kept = true
-        else put({ values: [], readAt: null, queue, who: this.saved.who, owner: this.saved.owner, tried: this.saved.tried })
+        else put({ values: this.waitedFor(queue), readAt: null, queue, who: this.saved.who, owner: this.saved.owner, tried: this.saved.tried })
       }
     } catch {
       /* storage full or blocked: the app still works while it is open, and says that it could not keep it */
