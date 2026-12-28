@@ -26,7 +26,7 @@ export function Tabs({ tab, onTab, onAdd }: { tab: Tab; onTab: (t: Tab) => void;
             type="button"
             aria-current={t.value === tab ? 'page' : undefined}
             onClick={() => onTab(t.value)}
-            className={`relative flex h-13 min-w-0 flex-col items-center justify-center gap-0.5 text-[min(0.875rem,15px)] leading-none active:opacity-60 [&_svg]:size-[min(1.5rem,26px)] ${t.value === tab ? 'font-extrabold text-key' : 'font-bold text-muted'}`}
+            className={`relative flex h-[min(3.25rem,64px)] min-w-0 flex-col items-center justify-center gap-0.5 text-[min(0.875rem,15px)] leading-none active:opacity-60 [&_svg]:size-[min(1.5rem,26px)] ${t.value === tab ? 'font-extrabold text-key' : 'font-bold text-muted'}`}
           >
             <span aria-hidden="true">{t.icon}</span>
             {t.label}

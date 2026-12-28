@@ -148,7 +148,8 @@ export default memo(function MapView(props: MapProps) {
         locale: { 'Map.Title': 'Map. The arrow keys move it, plus and minus zoom. The list has every place on it' },
         dragRotate: false,
         pitchWithRotate: false,
-        // Names appear at once. Fading each one in would draw the whole map again for every step of it.
+        // Must stay 0. With any fading the map places its names in bites of 2 ms and draws itself whole after each bite, so the
+        // slower the machine, the more often it draws: 19 times instead of 5 when Insights opened on a processor slowed 20 times.
         fadeDuration: 0,
         // An iPhone has three dots to a point. Drawing two of them looks the same on a map, and is less than half the work.
         pixelRatio: Math.min(window.devicePixelRatio, 2),

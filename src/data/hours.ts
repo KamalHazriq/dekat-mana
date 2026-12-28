@@ -29,7 +29,7 @@ export function readBook(text: string): Book {
 
 let loading: Promise<Book> | null = null
 export function loadBook(): Promise<Book> {
-  loading ??= fetch('./places/hours.txt').then((r) => {
+  loading ??= fetch('./places/hours.txt', { priority: 'low' }).then((r) => {
     if (!r.ok) throw new Error(`hours ${r.status}`)
     return r.text()
   }).then(readBook).catch((e) => {

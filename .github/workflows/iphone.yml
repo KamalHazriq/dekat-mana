@@ -61,11 +61,15 @@ jobs:
           xcrun simctl location "$UDID" set 3.0733,101.6067
       - name: Start Appium
         run: |
-          npm install -g appium@4
-          appium driver install xcuitest
-          appium driver run xcuitest download-wda -- --kind=sim --platform=iOS --outdir="$PWD/wda"
+          # Each of these fetches something, and a Mac now and then loses its connection for a moment.
+          again() { "$@" || { sleep 20; "$@"; }; }
+          again npm install -g appium@4
+          again appium driver install xcuitest
+          # It refuses a folder that is there already, such as one a broken download left behind.
+          wda() { rm -rf wda; appium driver run xcuitest download-wda -- --kind=sim --platform=iOS --outdir="$PWD/wda"; }
+          again wda
           echo "WDA=$(find "$PWD/wda" -maxdepth 3 -name '*.app' | head -1)" >> "$GITHUB_ENV"
-          nohup appium --port 4723 --log-level info:info --log-no-colors > appium.log 2>&1 &
+          nohup appium --port 4723 --log-level info:info --log-no-colors --log-timestamp > appium.log 2>&1 &
           for i in $(seq 40); do curl -sf http://127.0.0.1:4723/status && break; sleep 1; done
       - name: Drag a finger over every screen
         run: node test/iphone/scroll.mjs dist $([ -d old ] && echo old)

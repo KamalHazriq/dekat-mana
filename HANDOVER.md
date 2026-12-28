@@ -53,7 +53,7 @@ Everything up to #21 is merged, and every merge to `main` goes live by itself.
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
 | Unit tests | 308 pass |
-| iPhone check (Safari on a simulator) | Passed on `9ff8b88`, before forms could be pulled down and before the page had rules of its own. It runs again on #21, and its result stands there |
+| iPhone check (Safari on a simulator) | Passed on #21 as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
 | Script in the owner's sheet | Last published 27 December 2026, **before #21 changed it**, so it has to be published again: see "Changing the script in the sheet" |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
 | Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
@@ -91,6 +91,7 @@ All of it between 26 and 28 December 2026. The pull requests hold the details.
 | #17 | The glass look in five colours, and a much faster app |
 | #18 | Times with usual traffic, km on every place, bigger pins, cards that rise under a mouse, a solid header while scrolling |
 | #21 | Insights, a calmer look, minutes on far places too, the fixes of the audit, forms that can be pulled down, and rules for which code may run |
+| After #21 | A button for a photo in the message after a visit, and more room with very large letters |
 
 ## The audit of December 2026
 
@@ -194,6 +195,10 @@ files. This is what it does not say.
   full run lists every screen and ends with a line like `dist: 25 scroll, 0 stuck, 7 with nothing to scroll`.
 - Changed `test/iphone/scroll.mjs`? Try it first with `NODE_PATH=$(npm root -g) node test/iphone/rehearse.cjs`. It runs the whole check in Chromium in two minutes, and shows
   mistakes in the check itself. It says nothing about Safari.
+- A run that says "the page did not answer" on screen after screen: look at "the page stood still" near the end of the log first, and at the lines that begin with `INSIDE`. They show what Safari was in the middle of when the page
+  had been silent for half a minute. On 28 December 2026 the page stood still for two to ten minutes just after a screen opened (Area, Discover or Insights), in the version that was live as well, and then went on. The app's own code was not
+  it: opening Discover is 19 ms of work in Chromium. Appium looking for questions was not it either. The Mac's own tool for pictures of the screen hung too, for two to four minutes, once while the page was fine. That points to the drawing of
+  the iPhone's screen on a Mac without a graphics card, but was not proven when this was written. Since then the check takes a picture only when something went wrong, for half a minute at most.
 - It runs only when `src/`, `index.html`, `test/iphone/` or its own workflow changes. A change to text files alone skips it.
 - Tailwind looks for class names in every text file of the repo, this one too. So a change to words alone can make a new build, and people
   then see the update notice for nothing. Compare the names in `dist/assets` with the live ones before a merge.
@@ -230,7 +235,7 @@ In `test/browser`, all with made-up places. They need Python 3, curl, and Playwr
 
 ```sh
 test/browser/run.sh bash all.sh                              # everything without arguments, about six minutes. "bad" must be 0
-test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full swipe photo discover stage
+test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full swipe photo offer discover stage
 test/browser/run.sh node stress.cjs tap-phone 7               # broken tap-phone tap-laptop clock roads offline access policy large, and the seed for the tapping
 test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
 test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%
@@ -278,12 +283,8 @@ because the two are never updated together: see `src/data/bridge.ts` for how an 
 
 ## Ideas that are left
 
-Nothing here is promised. The first two are worth the most.
+Nothing here is promised. The first is worth the most.
 
-1. **More of the owner's own photos.** Free, and the best way left to more pictures: make adding one quicker right after a visit.
-2. **Better drive times.** Collect a few real comparisons from the owner and adjust the curve in `src/lib/traffic.ts`.
-3. Close a form by swiping it down.
-4. Shorter closing animations.
-5. A quiet placeholder where something takes more than a second to load.
-6. A named region and zoom buttons for the map, for people who use a screen reader or a keyboard.
-7. Haiku's trending search is built but unproven, because it needs the owner's own key at about 5 US cents a look.
+1. **Better drive times.** Collect a few real comparisons from the owner and adjust the curve in `src/lib/traffic.ts`.
+2. Shorter closing animations.
+3. Haiku's trending search is built but unproven, because it needs the owner's own key at about 5 US cents a look.
