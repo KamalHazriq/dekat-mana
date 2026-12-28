@@ -1317,3 +1317,83 @@ dialog.settling {
     padding-inline: 0.375rem;
   }
 }
+
+/*
+ * A phone on its side with letters at about twice the size. The search stands over the top of the map and the pages over its foot,
+ * so that the list has the whole height of the screen. Panel.tsx says when, because only the letters tell.
+ */
+[data-low] .shell {
+  --top: max(8px, env(safe-area-inset-top));
+  --tabs: env(safe-area-inset-bottom);
+  --side: max(8px, env(safe-area-inset-left));
+  --edge-right: max(8px, env(safe-area-inset-right));
+  /* Where the map begins. */
+  --map-at: calc(var(--side) + var(--side-width) + 8px);
+  --step: calc(min(3rem, 56px) + 6px);
+}
+/* The bar itself stays where it is, because the map asks it where the list ends. Only what is in it moves. */
+[data-low] .top-bar > * { position: fixed; top: var(--top); right: var(--edge-right); }
+[data-low] .top-bar > label + button { right: calc(var(--edge-right) + var(--step)); }
+[data-low] .top-bar > label { left: var(--map-at); right: calc(var(--edge-right) + 2 * var(--step)); }
+/* While something is typed or found the field needs all of it. The two buttons are back once the search is cleared. */
+[data-low] .top-bar > label:is(:focus-within, :has(> button)) {
+  z-index: 1;
+  right: var(--edge-right);
+  background: var(--c-bg);
+}
+[data-low] .tabs { left: var(--map-at); right: var(--edge-right); width: auto; }
+[data-low] .maplibregl-ctrl-top-right { top: calc(var(--top) + min(3rem, 60px) + 4px) !important; }
+[data-low] .beside-map { bottom: calc(var(--under) + min(4rem, 76px) + 8px); }
+/* Insights has the place of the map, and its page runs on under both. */
+[data-low] .stage {
+  padding-block: calc(var(--top) + min(3rem, 60px) + 8px) calc(var(--under) + min(4rem, 76px) + 8px);
+}
+/* What stands under the minutes or the day in a line of the list goes beside them, or a name would not be seen without scrolling. */
+[data-low] .over-tabs li > * > :is(.w-18, .w-15, .answer-price) { flex: 1; width: auto; min-width: 0; }
+[data-low] .over-tabs li > * > .w-18 > [aria-hidden], [data-low] .over-tabs li > * > .w-15, [data-low] .answer .answer-figure + span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.375rem;
+}
+[data-low] .answer .answer-price > [aria-hidden] { flex-wrap: nowrap; }
+[data-low] .answer .answer-figure + span { flex: 1 1 0; }
+[data-low] .over-tabs li > button > img { width: 2.5rem; height: 2.5rem; }
+/* Left out for the eye, and still read out. */
+[data-low] section:has(.answer) > h2 { position: absolute; clip-path: inset(50%); }
+/* Why the minutes may be wrong is never cut short. */
+[data-low] .board-head h1 button > [data-wrong] { -webkit-line-clamp: none; }
+/* The name on a page of its own has the whole width, so that a long word stays whole. */
+[data-low] article > [data-first] h2 { margin-inline: -0.875rem; }
+@media (max-width: 740px) {
+  [data-low] .shell { --side-width: calc(50vw - 8px); }
+  [data-low] .tabs { gap: 0; padding-inline: 4px; letter-spacing: -0.02em; }
+  [data-low] .over-tabs .card { margin: 4px 0.25rem 0; }
+  [data-low] .over-tabs li > :has(> .w-18, > .w-15), [data-low] .answer { padding: 0.3125rem 0.5rem; row-gap: 0.125rem; }
+  /* There is no room for the photo beside the minutes, so it comes last. */
+  [data-low] .over-tabs li > button > img { order: 10000; margin-right: auto; }
+  /* Nor for the button that saves a find. It has a line of its own. */
+  [data-low] .over-tabs li:has(> button + button) { flex-wrap: wrap; }
+  [data-low] .over-tabs li > button:first-child:not(:last-child) { flex-basis: 100%; }
+  [data-low] .over-tabs li > button + button { position: static; margin: 0 0.5rem 0.5rem auto; }
+  /* Of the two buttons with a word, the drawing says it. */
+  [data-low] :is(.tabs > button, .board-head .bg-board-lift) {
+    justify-content: center;
+    width: 48px;
+    min-width: 0;
+    height: 48px;
+    padding: 0;
+    gap: 0;
+    font-size: 0;
+  }
+  [data-low] .board-head .px-4 > .bg-board-lift { position: absolute; top: 4px; right: 8px; }
+  [data-low] .board-head .px-4:has(> .bg-board-lift) h1 button { min-height: 48px; padding-right: 44px; }
+  [data-low] .board-head h1 button > :last-child:not([data-wrong]) { position: absolute; clip-path: inset(50%); }
+  /* That line begins under the button in the corner, and has the whole width. */
+  [data-low] .board-head h1 button > :first-child:has(+ [data-wrong]) { min-height: 52px; }
+  [data-low] .board-head .px-4 h1 button > [data-wrong]:last-child { margin-right: -44px; padding-right: 0; }
+  /* The cards of Pick for me stand upright, with their two choices under them, and the form scrolls. */
+  [data-low] .deck-row { flex-direction: column; align-items: stretch; }
+  [data-low] .deck-row > .deck { flex: none; height: 22.5rem; }
+  [data-low] .deck-row > .deck-choices { grid-template-columns: 1fr 1fr; width: auto; }
+}

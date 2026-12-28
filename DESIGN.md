@@ -64,6 +64,7 @@ The smallest phone is 320 px wide and 568 px high. There, and on a phone on its 
 - On a page, the distance stands under "min drive" and not beside it, which leaves room for the rating.
 - A card from Pick for me keeps its minutes whole and gives up its dial and notes first. Held sideways it lies down: a board at the left with the minutes, what they are and how far in one column.
 - The choices in the header stand closer, so the last one can be seen.
+- On its side with letters at about twice the size there is no room for a place between the search and the pages. Both stand over the map then, and the list has the whole height.
 
 The ideas came from apps people already use to keep and rate places, such as Beli, and
 from dating apps for the cards. Left out on purpose: feeds, followers, streaks and scores.

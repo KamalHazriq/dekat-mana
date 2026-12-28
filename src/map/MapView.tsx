@@ -5,16 +5,20 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { GeoJSON as Geo, Point as GeoPoint } from 'geojson'
-import { memo, useEffect, useRef, useState, type RefObject } from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { Price } from '../components/PlaceCard'
+import { Sheet } from '../components/ui'
 import { headingNow, onHeading } from '../hooks/useCompass'
 import { distance, type Point } from '../lib/geo'
 import { sortOf, type Sort } from '../lib/kinds'
+import { useBack } from '../lib/layers'
 import type { Colour } from '../lib/theme'
 import { hasLocation, type Place } from '../lib/places'
 import { setHot, useHot } from './hot'
 import { PinCard } from './PinCard'
+import { SpotCard, SpotList } from './SpotCard'
+import { sharing } from './spots'
 import { INKS, mapStyle } from './style'
 import { ALL_FROM, firstZooms, type Tag, type Tags } from './tags'
 
@@ -83,6 +87,7 @@ const FIT_UNDER = { ...FIT, stretchY: [px(18, 24)] as [number, number][], conten
 const BESIDE_ME = 400
 const cut = (name: string) => (name.length > 44 ? `${name.slice(0, 42).trimEnd()}…` : name)
 function features(places: Place[], tags: Tags, me: Point | null, afar = false) {
+  const spots = sharing(places)
   const rank = new Map([...tags.keys()].map((id, i) => [id, i]))
   const all = places.filter(hasLocation).map((p) => ({ p, order: rank.get(p.ids[0]) ?? Infinity, under: Boolean(me && p.lat < me.lat && distance(me, p) < BESIDE_ME) })).sort((a, b) => a.order - b.order)
   // Close by, every tag is tried anyway.
@@ -91,10 +96,11 @@ function features(places: Place[], tags: Tags, me: Point | null, afar = false) {
     type: 'FeatureCollection' as const,
     features: all.map(({ p, under }, i) => {
       const tag = tags.get(p.ids[0])
+      const more = (spots.get(p.ids[0])?.length ?? 1) - 1
       return {
         type: 'Feature' as const,
         geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
-        properties: { id: p.ids[0], name: cut(p.name), sort: sortOf(p), been: p.visited, tag: tag?.says ?? '', far: tag?.far ?? '', order: i, from: from[i] ?? ALL_FROM, under },
+        properties: { id: p.ids[0], name: more ? `${cut(p.name)} and ${more} more` : cut(p.name), sort: sortOf(p), been: p.visited, tag: tag?.says ?? '', far: tag?.far ?? '', order: i, from: from[i] ?? ALL_FROM, under },
       }
     }),
   }
@@ -125,6 +131,10 @@ export default memo(function MapView(props: MapProps) {
   latest.current = props
   /** Goes up when a style has been drawn and its sources can be filled. */
   const [ready, setReady] = useState(0)
+  /** Places that share one spot, once it was tapped. */
+  const [group, setGroup] = useState<Place[] | null>(null)
+  /** The map has no room for their list, so it opens as a form does. */
+  const [tight, setTight] = useState(false)
   const framed = useRef('')
   /** What the tags on the map say, and whether some that cannot be seen should say something else by now. */
   const drawnTags = useRef<Tags>(NO_TAGS)
@@ -250,10 +260,16 @@ export default memo(function MapView(props: MapProps) {
     }
     m.on('click', (e) => {
       const id = under(e.point, 12)
+      setGroup(null)
       if (!id) return
       setHot('')
-      latest.current.onPick(id)
+      // One that is open already has its page. The others on its spot are what is meant.
+      const open = latest.current.picked
+      const all = sharing(latest.current.places).get(id)?.filter((p) => p.ids[0] !== open?.ids[0]) ?? []
+      if (all.length > 1) setGroup(all)
+      else latest.current.onPick(all[0]?.ids[0] ?? id)
     })
+    m.on('movestart', () => setGroup(null))
     if (matchMedia('(hover: hover)').matches) {
       let next = 0
       m.on('mousemove', (e) => {
@@ -422,7 +438,7 @@ export default memo(function MapView(props: MapProps) {
 
   // The place under the mouse rises from the map as a card, leaning away from the edges.
   const hotId = useHot()
-  const hot = hotId && !props.picked ? props.places.find((p) => p.ids[0] === hotId) : undefined
+  const hot = hotId && !props.picked && !group ? props.places.find((p) => p.ids[0] === hotId) : undefined
   const [card] = useState(() => {
     const el = document.createElement('div')
     el.className = 'hot'
@@ -441,11 +457,65 @@ export default memo(function MapView(props: MapProps) {
     return () => void mark.remove()
   }, [hot, card])
 
+  // The list of a spot, over the map and never under the panel.
+  const [stand] = useState(() => {
+    const el = document.createElement('div')
+    el.className = 'hot'
+    el.style.pointerEvents = 'auto'
+    // What happens on it is not meant for the map.
+    for (const x of ['click', 'dblclick', 'mousedown', 'mousemove', 'touchstart', 'touchmove', 'wheel']) el.addEventListener(x, (e) => e.stopPropagation(), { passive: true })
+    return el
+  })
+  useLayoutEffect(() => {
+    const m = map.current
+    const p = group?.[0]
+    // The next one is first tried on the map again.
+    if (!m || !p || !hasLocation(p)) return setTight(false)
+    const at = m.project([p.lng, p.lat])
+    const { clientWidth: w, clientHeight: h } = m.getContainer()
+    const c = latest.current.covered()
+    // Under the credits, clear of the panel, and beside the round buttons.
+    const [top, bottom] = [c.top + CREDITS, h - c.bottom - 8]
+    const room = bottom - top < LEAST * parseFloat(getComputedStyle(document.documentElement).fontSize)
+    setTight(room)
+    if (room) return
+    stand.style.setProperty('--most', `${Math.min(360, bottom - top)}px`)
+    const mark = new Marker({ element: stand, anchor: 'top' }).setLngLat([p.lng, p.lat]).addTo(m)
+    const [wide, tall] = [stand.offsetWidth, stand.offsetHeight]
+    // Above the pin, or under it, or over it when neither has the room.
+    const y = at.y - 14 - tall >= top ? at.y - 14 - tall : at.y + 14 + tall <= bottom ? at.y + 14 : Math.max(top, bottom - tall)
+    const x = Math.max(c.left + 8 + wide / 2, Math.min(w - 68 - wide / 2, at.x))
+    mark.setOffset([x - at.x, y - at.y])
+    const press = (e: KeyboardEvent) => e.key === 'Escape' && setGroup(null)
+    window.addEventListener('keydown', press)
+    // The panel pulled over it closes it. At the side it is never in the way, and neither is one that is not seen.
+    const pulled = (e: Event) => {
+      const [panel, own] = [(e.target as ParentNode).querySelector(':scope:not([inert]) > .sheet-body')?.getBoundingClientRect(), stand.getBoundingClientRect()]
+      if (panel && panel.top < own.bottom && panel.left < own.right && panel.right > own.left) setGroup(null)
+    }
+    document.addEventListener('scroll', pulled, { capture: true, passive: true })
+    return () => {
+      window.removeEventListener('keydown', press)
+      document.removeEventListener('scroll', pulled, { capture: true })
+      mark.remove()
+    }
+  }, [group, stand])
+  useEffect(() => setGroup(null), [props.places, props.picked])
+  // As a form it takes its own step.
+  useBack(group !== null && !tight, () => setGroup(null))
+
+  const choose = (id: string) => {
+    setGroup(null)
+    props.onPick(id)
+  }
+
   // The library sets its own position on this box, so its size is given directly.
   return (
     <>
       <div ref={box} className="size-full" aria-label="Map of your places" role="region" />
       {hot && createPortal(<PinCard place={hot} price={props.costOf(hot)} />, card)}
+      {group && !tight && createPortal(<SpotCard places={group} costOf={props.costOf} onOpen={choose} />, stand)}
+      {group && tight && <Sheet title={`${group.length} places here`} onClose={() => setGroup(null)}><SpotList places={group} onOpen={choose} /></Sheet>}
     </>
   )
 })
@@ -462,6 +532,10 @@ const CLOSE = 13
 const REST = 700
 /** One question holds 40 places. A wide map with a long list can show more, so what is left may be asked for twice more. */
 const QUESTIONS = 3
+/** The map's credits, in its top corner, are this tall with the air around them. */
+const CREDITS = 36
+/** What the list of a spot needs, in letters: its heading and two places. */
+const LEAST = 11
 /** The dot that is you, with a little air, in pixels. */
 const ROOM = 20
 /** A map this wide has room to show more than the three nearest. */
