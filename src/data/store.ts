@@ -1,4 +1,5 @@
 import { PERSONAL, parseSheet, readPeople, type Cell, type Place } from '../lib/places'
+import { bringBack, seenIn, together as withOthers } from './merge'
 import { BackendError, type Backend, type FreshRow, type NewRow, type Op, type Reading } from './backend'
 
 export interface Snapshot {
@@ -147,7 +148,7 @@ export class ListStore {
   /** Several changes at once, sent one after another. */
   changeAll(ops: Op[]) {
     if (!ops.length) return
-    const all = ops.map(marked)
+    const all = ops.map((op) => marked(this.knowing(op)))
     this.saved.queue.push(...all)
     this.own(all)
     this.persist()
@@ -157,7 +158,7 @@ export class ListStore {
 
   /** Shows the change now, saves it on the phone, then sends it. */
   change(change: Op) {
-    const op = marked(change)
+    const op = marked(this.knowing(change))
     // Undoing an add that was never sent needs no trip to the sheet, unless it is being sent right now.
     const pending = op.type === 'remove' && !this.busy
       ? this.saved.queue.findIndex((q) => q.type === 'add' && q.row.id === op.id)
@@ -195,7 +196,19 @@ export class ListStore {
     // A change the sheet would not take. The list is still read, so it never goes stale behind it.
     let refused: BackendError | null = null
     let together = Boolean(backend.sendMany)
+    /** Places that were put back already, so that it never goes round. */
+    const back = new Set<string>()
     const settle = (op: Waiting, why: BackendError | null) => {
+      // The place was taken off on another device. What was written about it brings it back.
+      const row = why?.code === 'not_found' && op.type === 'update' && !back.has(op.ids[0]) ? bringBack(op, this.saved.values, this.saved.who ?? '') : null
+      if (row) {
+        back.add(row.id)
+        const again = marked({ type: 'add', row })
+        this.saved.queue = this.saved.queue.flatMap((q) => (q === op ? [again, op] : [q]))
+        this.own([again])
+        refused = new BackendError('back', `${row.name} was taken off the list on another phone. It is back, because of what you wrote about it here.`, false)
+        return
+      }
       this.saved.queue = this.saved.queue.filter((q) => q !== op)
       if (op.type === 'add') this.saved.tried = this.saved.tried?.filter((id) => id !== op.row.id)
       // It said no for good. Drop it, or it would block everything behind it.
@@ -208,6 +221,8 @@ export class ListStore {
     }
     this.dropSent()
     try {
+      if (this.stale()) await this.meet(backend)
+      if (this.closed) return
       while (this.saved.queue.length) {
         const group = this.saved.queue.slice(0, together ? 25 : 1)
         const adds = group.flatMap((op) => (op.type === 'add' && !this.saved.tried?.includes(op.row.id) ? [op.row.id] : []))
@@ -257,6 +272,28 @@ export class ListStore {
     } catch (e) {
       this.publish({ loading: false, problem: asError(e) })
     }
+  }
+
+  /** A change to a visit remembers what it was made from. */
+  private knowing(op: Op): Op {
+    if (!this.backend || op.type !== 'update' || (op.patch.visited_at === undefined && op.patch.review === undefined)) return op
+    const seen = seenIn(applyOps(this.saved.values, this.saved.queue, this.saved.who), op.ids[0], this.saved.who ?? '', Date.now())
+    return seen ? { ...op, seen } : op
+  }
+
+  /** Whether a change to a visit was made from a list that may be out of date by now. */
+  private stale(): boolean {
+    const old = Date.now() - (this.saved.readAt ?? 0) > 60_000
+    return this.saved.queue.some((op) => op.type === 'update' && op.seen && (old || Date.now() - op.seen.at > 10_000))
+  }
+
+  /** Before those go out the sheet is read, so that what another device wrote since is kept beside them. */
+  private async meet(backend: Backend) {
+    const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
+    parseSheet(got.rows)
+    this.saved.queue = this.saved.queue.map((op) => withOthers(op, got.rows, got.who ?? ''))
+    this.own(this.saved.queue)
+    this.persist()
   }
 
   private own(ops: Waiting[]) {
