@@ -1,4 +1,4 @@
-// spots.cjs [part] : several places on one spot of the map can each be opened. Parts: open full look large beside. Uses the real map, so it needs a way to tiles.openfreemap.org.
+// spots.cjs [part] : several places on one spot of the map can each be opened. Parts: open full look large beside way stand. Uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright')
 const HEAD = ['id', 'name', 'category', 'lat', 'lng', 'geo_confidence', 'visited', 'rating']
 const row = (i, name, category, lat, lng, visited = false, rating = '') => [`fo-${String(i).padStart(8, '0')}`, name, category, lat, lng, 'high', visited, rating]
@@ -180,6 +180,71 @@ const parts = {
       ok(`${w} x ${h}: no errors`, !p.errs.length, p.errs[0])
       await p.context().close()
     }
+  },
+  /** Back closes the list first. */
+  async way(ok) {
+    const p = await open(PHONE)
+    const url = p.url(), home = () => p.evaluate(() => Boolean(window.dekatMap))
+    await tapSpot(p, TWO)
+    const shown = await list(p).count()
+    await back(p)
+    ok('Back closes the list and stays in Dekat', shown === 1 && p.url() === url && await home() && await list(p).count() === 0, p.url())
+    if (p.url() !== url) return
+    await tapSpot(p, THREE)
+    await press(p, list(p).getByRole('button', { name: 'Galeri Empat' }))
+    await p.waitForTimeout(1600)
+    await tapSpot(p, THREE, false)
+    const both = await list(p).count()
+    await back(p)
+    ok('with a place open, Back closes the list and leaves the place', both === 1 && await list(p).count() === 0 && await title(p) === 'Galeri Empat', await title(p))
+    await back(p)
+    ok('and once more closes the place', await title(p) === '' && p.url() === url, await title(p))
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+  },
+  /** The list stands clear of the panel, whatever happened before it opened and whatever happens to the screen. */
+  async stand(ok) {
+    const p = await open(PHONE)
+    // Pulled up or down, the panel never lies on half of the list.
+    for (const to of [0, 9999]) {
+      await tapSpot(p, TWO)
+      const was = await list(p).count()
+      await p.evaluate((to) => [...document.querySelectorAll('.sheet-scroll')].find((e) => !e.inert).scrollTo({ top: to, behavior: 'smooth' }), to)
+      await p.waitForTimeout(900)
+      const lies = await p.evaluate(() => {
+        const c = document.querySelector('[role=group][aria-label$="places here"]')?.getBoundingClientRect()
+        const s = [...document.querySelectorAll('.sheet-scroll')].find((e) => !e.inert).querySelector('.sheet-body').getBoundingClientRect()
+        return c ? Math.round(c.bottom - s.top) : null
+      })
+      ok(`the panel pulled ${to ? 'up' : 'down'} does not lie on the list`, was === 1 && (lies === null || lies <= 0), lies)
+      await p.evaluate(() => window.dekatMap.panBy([1, 0], { duration: 0 }))
+      await p.evaluate(() => [...document.querySelectorAll('.sheet-scroll')].find((e) => !e.inert).scrollTo({ top: 200, behavior: 'instant' }))
+      await p.waitForTimeout(300)
+    }
+    await tapSpot(p, TWO)
+    await p.setViewportSize({ width: 844, height: 390 })
+    await p.waitForTimeout(900)
+    ok('a phone that is turned closes it', await list(p).count() === 0, await list(p).count())
+    ok('no errors', !p.errs.length, p.errs[0])
+    await p.context().close()
+    // Opened as a form where there was no room, and then again where there is.
+    const q = await open({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }, { letters: '200%' })
+    await tapSpot(q, MANY)
+    const form = await q.locator('dialog[open]').count()
+    await back(q)
+    await q.setViewportSize({ width: 390, height: 844 })
+    await q.addStyleTag({ content: 'html{font-size:16px!important}' })
+    await q.waitForTimeout(1200)
+    const where = async () => { await tapSpot(q, MANY); const r = await list(q).boundingBox(); await q.keyboard.press('Escape'); await q.waitForTimeout(400); return r && [r.x, r.y, r.width, r.height].map(Math.round).join() }
+    const [first, second] = [await where(), await where()]
+    ok('after a form, the list on the map stands where it should at once', form === 1 && first && first === second, `${form} form, ${first} and then ${second}`)
+    // The same letters again on a phone held sideways: the layout for very large ones comes and goes with them.
+    await q.setViewportSize({ width: 667, height: 375 })
+    const low = async (size) => { await q.addStyleTag({ content: `html{font-size:${size}!important}` }); await q.waitForTimeout(400); return q.evaluate(() => document.documentElement.hasAttribute('data-low')) }
+    const came = [await low('100%'), await low('200%'), await low('100%')]
+    ok('sideways, the room for very large letters comes and goes with them', came.join() === 'false,true,false', came.join())
+    ok('no errors after that', !q.errs.length, q.errs[0])
+    await q.context().close()
   },
 }
 ;(async () => {

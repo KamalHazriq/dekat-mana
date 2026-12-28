@@ -71,6 +71,8 @@ export function Panel({
 }) {
   /** How far up each height was, when last measured. */
   const was = useRef<Record<Stop, number> | null>(null)
+  /** As tall as a letter. */
+  const letter = useRef<HTMLElement>(null)
   // The heights come from the screen's size and the first card, and are worked out again whenever those change.
   useLayoutEffect(() => {
     const el = panel.ref.current
@@ -99,6 +101,8 @@ export function Panel({
       cover()
     })
     watch.observe(el)
+    // The letters can be made larger or smaller while it is open, and the panel itself keeps its size then.
+    if (letter.current) watch.observe(letter.current)
     return () => {
       el.removeEventListener('scroll', cover)
       watch.disconnect()
@@ -112,6 +116,7 @@ export function Panel({
       </div>
       <section aria-label={label} className="sheet-body">
         <div className="sheet-pane" aria-hidden="true" />
+        <i ref={letter} aria-hidden="true" className="invisible absolute top-0 size-4" />
         {head}
         <Grip>{children}</Grip>
       </section>

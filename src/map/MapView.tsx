@@ -12,6 +12,7 @@ import { Sheet } from '../components/ui'
 import { headingNow, onHeading } from '../hooks/useCompass'
 import { distance, type Point } from '../lib/geo'
 import { sortOf, type Sort } from '../lib/kinds'
+import { useBack } from '../lib/layers'
 import type { Colour } from '../lib/theme'
 import { hasLocation, type Place } from '../lib/places'
 import { setHot, useHot } from './hot'
@@ -468,7 +469,8 @@ export default memo(function MapView(props: MapProps) {
   useLayoutEffect(() => {
     const m = map.current
     const p = group?.[0]
-    if (!m || !p || !hasLocation(p)) return
+    // The next one is first tried on the map again.
+    if (!m || !p || !hasLocation(p)) return setTight(false)
     const at = m.project([p.lng, p.lat])
     const { clientWidth: w, clientHeight: h } = m.getContainer()
     const c = latest.current.covered()
@@ -486,12 +488,21 @@ export default memo(function MapView(props: MapProps) {
     mark.setOffset([x - at.x, y - at.y])
     const press = (e: KeyboardEvent) => e.key === 'Escape' && setGroup(null)
     window.addEventListener('keydown', press)
+    // The panel pulled over it closes it. At the side it is never in the way.
+    const pulled = (e: Event) => {
+      const [panel, own] = [(e.target as ParentNode).querySelector('.sheet-body')?.getBoundingClientRect(), stand.getBoundingClientRect()]
+      if (panel && panel.top < own.bottom && panel.left < own.right && panel.right > own.left) setGroup(null)
+    }
+    document.addEventListener('scroll', pulled, { capture: true, passive: true })
     return () => {
       window.removeEventListener('keydown', press)
+      document.removeEventListener('scroll', pulled, { capture: true })
       mark.remove()
     }
   }, [group, stand])
   useEffect(() => setGroup(null), [props.places, props.picked])
+  // As a form it takes its own step.
+  useBack(group !== null && !tight, () => setGroup(null))
 
   const choose = (id: string) => {
     setGroup(null)
