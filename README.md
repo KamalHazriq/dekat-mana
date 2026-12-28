@@ -239,7 +239,8 @@ npm run build
 | `test/iphone` | Drags a finger over every screen in Safari on an iPhone simulator, on every pull request that changes the app |
 | `connect/connect.mjs` | Puts the script into the sheet and publishes it |
 
-[`PRODUCT.md`](PRODUCT.md) says who it is for, [`DESIGN.md`](DESIGN.md) why it looks as it does.
+[`PRODUCT.md`](PRODUCT.md) says who it is for, [`DESIGN.md`](DESIGN.md) why it looks as it does. Taking over the work,
+or asking another AI to? Start with [`HANDOVER.md`](HANDOVER.md).
 
 The app is on GitHub Pages at **https://kamalhazriq.github.io/dekat-mana/**, and every
 merge to `main` updates it. If you rename the repo the address changes, so add the app
