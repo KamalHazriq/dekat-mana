@@ -103,6 +103,10 @@ interface Toast {
   undo?: () => void
   /** The place just visited, when it has no photo of one's own yet. */
   photo?: string
+  /** Which visit it is about, for what is said about its photo later. */
+  visit?: symbol
+  /** A photo is being chosen or saved, so it waits. */
+  hold?: boolean
 }
 
 type Filter = 'all' | 'food' | 'cafe' | 'activity' | 'date'
@@ -177,10 +181,10 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** A place that is not on the list, which they say they have been to. */
   const [told, setTold] = useState<Find | null>(null)
   const toldId = useRef('')
-  /** For the photo that can be added from the message after a visit, and that message, so its Undo is there again afterwards. */
+  /** For the photo that can be added from the message after a visit. */
   const photoFile = useRef<HTMLInputElement>(null)
   const pictured = useRef<Toast | null>(null)
-  const undone = useRef<Toast['undo'] | null>(null)
+  const lastVisit = useRef<symbol>(undefined)
   const [allPlans, setAllPlans] = useState(false)
   /** Places planned for the same day, to be put in order. */
   const [outing, setOuting] = useState<{ day: string; ids: string[] } | null>(null)
@@ -223,7 +227,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), toast.undo ? 7000 : 4000)
+    const t = setTimeout(() => setToast(null), toast.hold ? 60_000 : toast.undo ? 7000 : 4000)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -398,7 +402,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const row = { ...rowOf(f), ...visit } as NewRow
     store.change({ type: 'add', row })
     void copyPicture(f.ids[0], row.id)
-    setToast({ text: visit ? `${row.name} is in your diary` : `Saved ${row.name}`, undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined, photo: bare ? row.id : undefined })
+    lastVisit.current = Symbol()
+    setToast({ text: visit ? `${row.name} is in your diary` : `Saved ${row.name}`, undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined, photo: bare ? row.id : undefined, visit: lastVisit.current })
     // The page turns into the place's own.
     if (pickedId === f.ids[0]) setPickedId(row.id)
     return row.id
@@ -424,7 +429,19 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   function patch(p: Place, change: Patch, done: string, undo: Patch | null, bare = false) {
     store.change({ type: 'update', ids: p.ids, patch: change })
-    setToast({ text: done, undo: undo ? () => store.change({ type: 'update', ids: p.ids, patch: undo }) : undefined, photo: bare ? p.ids[0] : undefined })
+    lastVisit.current = Symbol()
+    setToast({ text: done, undo: undo ? () => store.change({ type: 'update', ids: p.ids, patch: undo }) : undefined, photo: bare ? p.ids[0] : undefined, visit: lastVisit.current })
+  }
+
+  /**
+   * Keeps the photo of a visit. What became of it goes into the message about that visit, as long as it is there. A message that
+   * was undone, replaced or has gone by then never comes back, and its Undo neither.
+   */
+  function keepPhoto(id: string, f: File, visit = lastVisit.current) {
+    void ownPhoto(id, f).then(
+      () => setToast((now) => (now?.photo && now.visit === visit ? { text: 'Visit and photo saved', undo: now.undo, visit } : now)),
+      () => setToast((now) => (now && now.visit === visit ? { text: 'Visit saved, but not the photo', undo: now.undo, photo: id, visit } : now ? { ...now, text: `${now.text}. The earlier photo was not saved` } : { text: 'That photo could not be saved' })),
+    )
   }
 
   const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, ...(origin && { drive: knownDrive(origin, p), bearing: bearing(origin, p) }) })
@@ -751,10 +768,10 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         <VisitSheet
           place={told} photo="" onNever={() => {}} onClose={() => setTold(null)}
           onSave={(visit, _undo, pictured) => (toldId.current = saveFind(told, visit, !pictured))}
-          onPhoto={(f) => void ownPhoto(toldId.current, f).catch(() => setToast({ text: 'That photo could not be saved' }))}
+          onPhoto={(f) => keepPhoto(toldId.current, f)}
         />
       )}
-      {byId(visiting) && <Visit place={byId(visiting)!} again={again} onDone={() => { setVisiting(null); setAgain(false) }} onPatch={patch} onSay={(text) => setToast({ text })} />}
+      {byId(visiting) && <Visit place={byId(visiting)!} again={again} onDone={() => { setVisiting(null); setAgain(false) }} onPatch={patch} onPhoto={keepPhoto} />}
       {byId(planning) && (
         <PlanSheet
           place={byId(planning)!}
@@ -850,14 +867,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         onChange={(e) => {
           const f = e.target.files?.[0]
           e.target.value = ''
-          const visit = pictured.current
-          if (!f || !visit?.photo) return
-          // A photo takes a moment. The visit may have been undone by then, or something else said since.
-          const say = (now: Toast | null, done: Toast, late = now) => (undone.current === visit.undo ? now : now && now.undo !== visit.undo ? late : done)
-          void ownPhoto(visit.photo, f).then(
-            () => setToast((now) => say(now, { text: 'Photo saved. Undo takes back only the visit', undo: visit.undo })),
-            () => setToast((now) => say(now, { ...visit, text: 'Visit saved, but not the photo' }, now && { ...now, text: `${now.text}. The earlier photo was not saved` })),
-          )
+          const about = pictured.current
+          if (f && about?.photo) keepPhoto(about.photo, f, about.visit)
         }}
       />
       <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 beside:right-auto beside:left-(--side) beside:w-(--side-width) ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
@@ -870,7 +881,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
                 className="pointer-events-auto min-h-[max(44px,2rem)] shrink-0 rounded-ui px-2.5 font-extrabold underline underline-offset-4"
                 onClick={() => {
                   pictured.current = toast
-                  photoFile.current?.click()
+                  setToast({ ...toast, hold: true })
+                  photoFile.current!.oncancel = () => setToast((now) => (now && now.visit === toast.visit ? { ...now, hold: false } : now))
+                  photoFile.current!.click()
                 }}
               >
                 Add photo
@@ -882,7 +895,6 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
                 className="pointer-events-auto min-h-[max(44px,2rem)] shrink-0 rounded-ui px-2.5 font-extrabold underline underline-offset-4"
                 onClick={() => {
                   toast.undo?.()
-                  undone.current = toast.undo
                   setToast(null)
                 }}
               >
@@ -1265,7 +1277,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 }
 
 /** The visit form, with the person's own photo if they have one. */
-function Visit({ place, again, onDone, onPatch, onSay }: { place: Place; again: boolean; onDone: () => void; onPatch: (p: Place, change: Patch, done: string, undo: Patch | null, bare?: boolean) => void; onSay: (text: string) => void }) {
+function Visit({ place, again, onDone, onPatch, onPhoto }: { place: Place; again: boolean; onDone: () => void; onPatch: (p: Place, change: Patch, done: string, undo: Patch | null, bare?: boolean) => void; onPhoto: (id: string, f: File) => void }) {
   const pic = usePicture(place)
   return (
     <VisitSheet
@@ -1274,7 +1286,7 @@ function Visit({ place, again, onDone, onPatch, onSay }: { place: Place; again: 
       went={tripsToAsk().filter((t) => place.ids.includes(t.id)).map((t) => dayKey(new Date(t.at)))[0]}
       photo={pic?.own ? pic.src : ''}
       onSave={(change, undo, pictured) => { endTrip(place.ids); onPatch(place, change, place.visited && !again ? 'Saved' : 'In your diary', undo, !pictured) }}
-      onPhoto={(f) => void ownPhoto(place.ids[0], f).catch(() => onSay('That photo could not be saved'))}
+      onPhoto={(f) => onPhoto(place.ids[0], f)}
       onNever={() => onPatch(place, { visited: false, visited_at: '', rating: '', ...(place.earlier.length ? { earlier_visits: '' } : {}) }, 'Back on your wishlist', { visited: true, visited_at: place.visitedAt, rating: place.stars || '', ...(place.earlier.length ? { earlier_visits: place.earlier.join(', ') } : {}) })}
       onClose={onDone}
     />
