@@ -54,6 +54,16 @@ describe('nothing typed in the sheet is lost', () => {
       expect(listed(b).map((p) => p.name)).toEqual(['Senja Grill'])
     }
   })
+  it('leaves a row whose tick was taken out', () => {
+    const food = foodies()
+    const b = loadBridge(table(), { tabs: { Foodies: food } })
+    b.call('add', { row: { ...roti } })
+    b.call('update', { ids: [roti.id], patch: { visited: true } })
+    food[2][4] = false
+    b.call('remove', { id: roti.id })
+    expect(food[2].slice(1, 5)).toEqual(['Warung Hijau', 'Kajang', 'Roti', false])
+    expect(listed(b).map((p) => p.name)).toEqual(['Senja Grill'])
+  })
   it('empties a row that says only what the app wrote, with a visit on it too', () => {
     const food = foodies()
     const b = loadBridge(table(), { tabs: { Foodies: food } })

@@ -472,8 +472,8 @@ function rowOf_(s, r, cols) {
 function asWritten_(o, row) {
   var tab = OWN_TABS.filter(function (t) { return t.kinds.indexOf(row.category) >= 0; })[0];
   var said = [['name', row.name], ['area', row.area || row.city], ['what', row.cuisine || row.primary_type], ['price', row.price_raw], ['link', row.source_link],
-    ['done', row.visited === 'true'], ['stars', stars_(row.rating)], ['date', row.visited === 'true' ? row.visited_at : row.plan_at]];
-  return Boolean(tab) && tab.tab === o.item.tab && said.every(function (f) { return !o.item[f[0]] || o.item[f[0]] === f[1]; });
+    ['stars', stars_(row.rating)], ['date', row.visited === 'true' ? row.visited_at : row.plan_at]];
+  return Boolean(tab) && tab.tab === o.item.tab && o.item.done === (row.visited === 'true') && said.every(function (f) { return !o.item[f[0]] || o.item[f[0]] === f[1]; });
 }
 
 // ---------------------------------------------------------------- your own tabs
