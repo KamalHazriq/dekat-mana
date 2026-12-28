@@ -221,6 +221,17 @@ const parts = {
       await p.evaluate(() => [...document.querySelectorAll('.sheet-scroll')].find((e) => !e.inert).scrollTo({ top: 200, behavior: 'instant' }))
       await p.waitForTimeout(300)
     }
+    // With a place open the list of all places waits unseen behind it, and measures itself again when its minutes change.
+    await tapSpot(p, THREE)
+    await press(p, list(p).getByRole('button', { name: 'Galeri Empat' }))
+    await p.waitForTimeout(1600)
+    await tapSpot(p, THREE, false)
+    const opened = await list(p).count()
+    const unseen = await p.evaluate(() => { const e = [...document.querySelectorAll('.sheet-scroll')].find((e) => e.inert); e?.scrollTo({ top: 9999, behavior: 'instant' }); return e ? Math.round(e.scrollTop) : -1 })
+    await p.waitForTimeout(400)
+    ok('a panel that is not seen does not close it', opened === 1 && unseen > 0 && await list(p).count() === 1, `${opened} open, scrolled to ${unseen}, ${await list(p).count()} left`)
+    await back(p)
+    await back(p)
     await tapSpot(p, TWO)
     await p.setViewportSize({ width: 844, height: 390 })
     await p.waitForTimeout(900)

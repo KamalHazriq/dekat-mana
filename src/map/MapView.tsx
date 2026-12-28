@@ -488,9 +488,9 @@ export default memo(function MapView(props: MapProps) {
     mark.setOffset([x - at.x, y - at.y])
     const press = (e: KeyboardEvent) => e.key === 'Escape' && setGroup(null)
     window.addEventListener('keydown', press)
-    // The panel pulled over it closes it. At the side it is never in the way.
+    // The panel pulled over it closes it. At the side it is never in the way, and neither is one that is not seen.
     const pulled = (e: Event) => {
-      const [panel, own] = [(e.target as ParentNode).querySelector('.sheet-body')?.getBoundingClientRect(), stand.getBoundingClientRect()]
+      const [panel, own] = [(e.target as ParentNode).querySelector(':scope:not([inert]) > .sheet-body')?.getBoundingClientRect(), stand.getBoundingClientRect()]
       if (panel && panel.top < own.bottom && panel.left < own.right && panel.right > own.left) setGroup(null)
     }
     document.addEventListener('scroll', pulled, { capture: true, passive: true })
