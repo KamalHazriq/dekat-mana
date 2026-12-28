@@ -80,6 +80,8 @@ const parts = {
     await p.getByRole('button', { name: 'Plan and share' }).click()
     await p.getByRole('button', { name: /^Plan a day out/ }).click()
     const d = p.getByRole('dialog')
+    // The app ignores a tap that comes right after a form has closed, so that a double tap does nothing by accident.
+    await p.waitForTimeout(900)
     for (const n of ['Kedai Tiga', 'Kedai Empat']) await d.locator('label', { hasText: n }).first().click()
     await d.getByRole('button', { name: /^Put 2/ }).click()
     await d.getByText(/Done around/).waitFor()
