@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { walkThrough } from '../src/lib/dayout'
 import { signOf } from '../src/lib/hours'
 import { busyAt, inTraffic } from '../src/lib/traffic'
 import { dayKey, soon, there } from '../src/lib/visits'
@@ -25,3 +26,14 @@ for (const zone of ['Asia/Kuala_Lumpur', 'Europe/London', 'America/Los_Angeles',
     expect(dayKey(there(new Date('2026-12-29T16:05:00Z')))).toBe('2026-12-30')
   })
 }
+
+it('adds minutes by that clock too, in the night the phone’s own clock is changed', () => {
+  process.env.TZ = 'America/New_York'
+  // There the clock jumps from 2 to 3 am on 14 March 2027, and falls back from 2 to 1 am on 7 November. In Malaysia it does not.
+  for (const day of ['2027-03-14', '2027-11-07']) {
+    vi.useFakeTimers({ now: new Date(`${day}T00:30:00+08:00`), toFake: ['Date'] })
+    expect(signOf('Mo-Su 18:00-04:00')?.text).toBe('Open until 4 am')
+    const [first, second] = walkThrough([0, 1], () => 30, [180, 60], there(), () => null)
+    expect([first.arrive, first.leave, second.arrive].map((d) => `${d.getHours()}:${d.getMinutes()}`)).toEqual(['1:0', '4:0', '4:30'])
+  }
+})

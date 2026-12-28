@@ -15,7 +15,7 @@ import { INK, sortOf, type Sort } from '../lib/kinds'
 import { astray, describe, type Place } from '../lib/places'
 import { useHot } from '../map/hot'
 import { trafficAt } from '../lib/traffic'
-import { dayKey, parseDay, soon } from '../lib/visits'
+import { dayKey, parseDay, plus, soon } from '../lib/visits'
 import { DayCurve } from './DayCurve'
 import { Mark } from './Mark'
 import { PlaceRow, type Away } from './PlaceCard'
@@ -85,7 +85,7 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
   const minutes = useMemo(() => (only ? minutesAt(shown, when) : every), [only, shown, every, when])
   const shut = useMemo(() => new Set(shown.flatMap((s, i) => {
     const hours = of(s.place)
-    return hours && openAt(hours, new Date(when.getTime() + minutes[i] * 60_000)) === false ? [s.place.ids[0]] : []
+    return hours && openAt(hours, plus(when, minutes[i])) === false ? [s.place.ids[0]] : []
   })), [shown, minutes, when, of])
   const curve = useMemo(() => dayCurve(shown, limit, date, from), [shown, limit, date, from])
   const n = minutes.filter((m) => m <= limit).length

@@ -1,5 +1,5 @@
 import type { Category } from './places'
-import { there } from './visits'
+import { plus, there } from './visits'
 
 /** How long people stay, in minutes. It can be changed for each stop. */
 export const STAY: Record<Category, number> = { food: 60, cafe: 60, activity: 120, date: 120, travel: 180 }
@@ -17,8 +17,6 @@ export interface Stop {
   open: boolean | null
 }
 
-const later = (d: Date, minutes: number) => new Date(d.getTime() + minutes * 60_000)
-
 /** How many minutes from row `from` to column `to` when leaving at that time. */
 export type Ride = (from: number, to: number, at: Date) => number
 
@@ -28,8 +26,8 @@ export function walkThrough(order: number[], minutes: Ride, stays: number[], sta
   let from = 0
   return order.map((i) => {
     const ride = Math.max(1, Math.round(minutes(from, i + 1, now)))
-    const arrive = later(now, ride)
-    now = later(arrive, stays[i])
+    const arrive = plus(now, ride)
+    now = plus(arrive, stays[i])
     from = i + 1
     return { i, ride, arrive, leave: now, open: isOpen(i, arrive) }
   })

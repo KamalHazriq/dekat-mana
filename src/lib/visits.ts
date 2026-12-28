@@ -9,6 +9,13 @@ export function there(at = new Date()): Date {
   return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCHours(), d.getUTCMinutes(), d.getUTCSeconds(), d.getUTCMilliseconds())
 }
 
+/** So many minutes later on that clock. Adding them to the time itself would follow the phone's own summer time. */
+export function plus(at: Date, minutes: number): Date {
+  const d = new Date(at)
+  d.setMinutes(d.getMinutes() + Math.round(minutes))
+  return d
+}
+
 /** Days are kept the way the sheet keeps them, 2026-12-26, and mean the day where the phone is. */
 export function dayKey(d = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`

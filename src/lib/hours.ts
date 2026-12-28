@@ -4,7 +4,7 @@
  * in the sheet. What people type and what captions say is turned into that.
  */
 
-import { there } from './visits'
+import { plus, there } from './visits'
 
 const DAY = 1440
 const WEEK = 7 * DAY
@@ -123,7 +123,7 @@ export function signOf(hours: string, away = 0, now = there()): Sign | null {
   if (!spans) return null
   const { open, left } = doorAt(spans, now)
   if (left === null) return open ? { state: 'open', text: 'Open 24 hours' } : { state: 'closed', text: 'Closed' }
-  const then = new Date(now.getTime() + left * 60_000)
+  const then = plus(now, left)
   const time = sayTime(then.getHours() * 60 + then.getMinutes())
   if (open) {
     if (left <= away) return { state: 'closed', text: `Closes ${time}, before you get there` }
