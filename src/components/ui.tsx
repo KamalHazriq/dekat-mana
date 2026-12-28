@@ -27,6 +27,77 @@ function aboveKeyboard(el: HTMLElement) {
   }
 }
 
+/** What someone would have to do again: words in a field, a star, a photo, a choice that waits for Save. */
+function unsaved(d: HTMLElement, before: Map<Element, string>, chose: boolean): boolean {
+  if (chose) return true
+  return [...d.querySelectorAll<HTMLInputElement>('input, textarea')].some((f) =>
+    (f.matches('textarea') ? !f.readOnly : /^(text|url|tel|email|number|date)$/.test(f.type)) && f.value.trim() !== '' && f.value !== before.get(f))
+}
+
+/**
+ * Pulls a form down by its title and closes it. Only the title: a finger on the rest scrolls, as an iPhone expects, so the two can
+ * never fight. With something unsaved in it the form gives a little and comes back, and only the cross closes it.
+ */
+function pullToClose(d: HTMLDialogElement, close: () => void) {
+  const head = d.querySelector<HTMLElement>('.form-head')
+  if (!head) return
+  const before = new Map([...d.querySelectorAll<HTMLInputElement>('input, textarea')].map((f) => [f as Element, f.value]))
+  let chose = false
+  let going = false
+  let pull: { id: number; y: number; x: number; held: boolean; stuck: boolean; far: number; trail: { at: number; y: number }[] } | null = null
+  const move = (far: number) => d.style.setProperty('transform', `translateY(${far}px)`)
+  const rest = () => {
+    pull = null
+    d.classList.add('settling')
+    d.style.removeProperty('transform')
+  }
+  const down = (e: PointerEvent) => {
+    // With the keyboard up the whole form may have to scroll by its title. On a wide screen it stands in the middle and there is nowhere to pull it to.
+    if (pull || going || e.pointerType !== 'touch' || !e.isPrimary || d.hasAttribute('data-keyboard') || window.innerWidth >= 640 || (e.target as Element).closest('button')) return
+    pull = { id: e.pointerId, y: e.clientY, x: e.clientX, held: false, stuck: unsaved(d, before, chose), far: 0, trail: [{ at: e.timeStamp, y: e.clientY }] }
+  }
+  const drag = (e: PointerEvent) => {
+    if (!pull || e.pointerId !== pull.id) return
+    const far = e.clientY - pull.y
+    if (!pull.held) {
+      if (Math.abs(far) < 8) return
+      if (far < 0 || Math.abs(e.clientX - pull.x) > far) return void (pull = null)
+      pull.held = true
+      d.classList.remove('settling')
+      head.setPointerCapture(e.pointerId)
+    }
+    pull.far = Math.max(0, far)
+    pull.trail.push({ at: e.timeStamp, y: e.clientY })
+    move(pull.stuck ? Math.min(28, pull.far * 0.2) : pull.far)
+  }
+  const up = (e: PointerEvent) => {
+    if (!pull || e.pointerId !== pull.id) return
+    const { held, stuck, far, trail } = pull
+    if (!held) return void (pull = null)
+    // Judged by its last moments, so a finger that stops and thinks again has not thrown it.
+    const from = trail.findLast((t) => e.timeStamp - t.at >= 90) ?? trail[0]
+    const speed = (e.clientY - from.y) / Math.max(1, Math.min(90, e.timeStamp - from.at))
+    if (stuck || e.type === 'pointercancel' || !(far > Math.min(140, d.offsetHeight * 0.35) ? speed > -0.2 : far > 28 && speed > 0.5)) return rest()
+    going = true
+    pull = null
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return close()
+    d.classList.add('settling')
+    move(d.offsetHeight)
+    setTimeout(close, 170)
+  }
+  const chosen = (e: Event) => {
+    const t = e.target as HTMLElement
+    // Without a Save at the foot a choice has already been kept.
+    if (d.querySelector('.form-foot') && (e.type === 'change' ? t.matches('input[type=file], input[type=checkbox], input[type=radio]') : t.closest('.sheet-words [aria-pressed], .sheet-words [role=radio]'))) chose = true
+  }
+  head.addEventListener('pointerdown', down)
+  head.addEventListener('pointermove', drag)
+  head.addEventListener('pointerup', up)
+  head.addEventListener('pointercancel', up)
+  d.addEventListener('click', chosen)
+  d.addEventListener('change', chosen)
+}
+
 /** A form that slides up over everything. The browser's own dialog handles focus, Escape and screen readers. */
 export function Sheet({ title, onClose, footer, tall = false, children }: { title: string; onClose: () => void; footer?: ReactNode; /** Holds a pile of cards, which may lean out of the sides. */ tall?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -37,6 +108,7 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
     // Reading starts at the title. Without this the browser puts a ring around Close when nothing was tapped.
     if (document.activeElement?.getAttribute('aria-label') === 'Close') d.querySelector('h2')?.focus({ preventScroll: true })
     const rest = aboveKeyboard(d)
+    pullToClose(d, () => d.close())
     return () => {
       rest?.()
       // What was behind it is under the finger now.
@@ -53,14 +125,15 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
       className={`m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-clip rounded-t-sheet sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet ${tall ? 'sheet-cards' : ''}`}
     >
       <div className={`sheet-in flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-clip' : ''}`}>
-        <div className="form-head flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
+        <div className="form-head relative flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
+          <span aria-hidden="true" className="form-grip absolute top-1.5 left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-current opacity-25 sm:hidden" />
           <h2 tabIndex={-1} className="form-title line-clamp-2 text-[1.625rem] leading-tight font-extrabold text-balance outline-none">{title}</h2>
           <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel active:bg-press">
             <X className="size-5" />
           </RoundButton>
         </div>
         <div className={`sheet-words no-bar relative min-h-0 flex-1 overscroll-contain px-5 pt-2 ${tall ? 'overflow-x-hidden overflow-y-auto' : 'overflow-y-auto'} ${footer ? 'pb-5' : 'pb-safe'}`}>{children}</div>
-        {footer && <div className="shrink-0 border-t border-rule px-5 pt-3 pb-safe">{footer}</div>}
+        {footer && <div className="form-foot shrink-0 border-t border-rule px-5 pt-3 pb-safe">{footer}</div>}
       </div>
     </dialog>
   )

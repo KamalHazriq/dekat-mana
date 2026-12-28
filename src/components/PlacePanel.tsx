@@ -205,7 +205,11 @@ export function PlacePanel({
             <span className="sr-only">Change it</span>
             <Pencil className="size-4.5 shrink-0 text-muted" aria-hidden="true" />
           </button>
-          {place.visitedAt !== dayKey() && <Button onClick={onAgain} className="mt-2.5 w-full"><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I went again</Button>}
+          <div className="mt-2.5 flex flex-wrap gap-2.5 empty:hidden [&>button]:flex-1 [&>button]:basis-36 [&>button]:px-2">
+            {/* Right after a visit is when there is a photo to add. */}
+            {!photo && <Button onClick={() => file.current?.click()}><Camera className="size-5" aria-hidden="true" /> Add my photo</Button>}
+            {place.visitedAt !== dayKey() && <Button onClick={onAgain}><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I went again</Button>}
+          </div>
           </>
         ) : (
           <div className="mt-4 grid grid-cols-2 gap-2.5 [&>button]:px-2">
@@ -253,7 +257,7 @@ export function PlacePanel({
             </Line>
           )}
           <Line icon={<Send className="size-5" />} onClick={() => void tell(place.name, located ? mapsUrl(place) : mapsSearchUrl([place.name, where].filter(Boolean).join(' '))).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}>Send to a friend</Line>
-          {!photo && <Line icon={<Camera className="size-5" />} onClick={() => file.current?.click()}>Add a photo of your own</Line>}
+          {!photo && !place.visited && <Line icon={<Camera className="size-5" />} onClick={() => file.current?.click()}>Add a photo of your own</Line>}
           <Line icon={<Pencil className="size-5" />} onClick={() => setEditing(true)}>Edit or remove</Line>
         </ul>
       </div>
