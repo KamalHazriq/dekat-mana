@@ -1,5 +1,5 @@
 // audit.cjs [part] : what the audit of December 2026 found on the screen, each checked on its own, and the map when it is zoomed out.
-// Parts: removed typing offline guess sheets far stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
+// Parts: removed typing offline guess sheets far full stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -189,6 +189,31 @@ const parts = {
     await p.waitForTimeout(1500)
     ok('a yes changes it', await on() === 'TWO' && heard.TWO.length > 0)
     await c.close()
+  },
+  /** A phone with no room left says so, and stops saying it once there is room. */
+  async full(ok) {
+    const p = await open(PHONE, 'few')
+    await p.evaluate(() => { const put = Storage.prototype.setItem; window.room = false; Storage.prototype.setItem = function (k, v) { if (k === 'dekat.list' && !window.room) throw new DOMException('full', 'QuotaExceededError'); return put.call(this, k, v) } })
+    const been = async (name) => {
+      await p.locator('.sheet-body li button', { hasText: name }).first().click()
+      await p.getByRole('button', { name: 'I’ve been' }).click()
+      await p.waitForTimeout(500)
+      await p.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+      await p.waitForTimeout(500)
+      await p.getByRole('button', { name: 'Back to the list' }).click()
+      await p.waitForTimeout(600)
+    }
+    const words = () => p.locator('.sheet-body').first().innerText()
+    await been('Kedai Tiga')
+    ok('a full phone says that a change is not kept', /no room/i.test(await words()), (await words()).split('\n').find((l) => /room|kept/i.test(l)))
+    await p.evaluate(() => { window.room = true })
+    await been('Kedai Empat')
+    ok('and stops saying it once there is room', !/no room/i.test(await words()))
+    await p.reload()
+    await p.waitForTimeout(1500)
+    const left = await ids(p)
+    ok('both changes are there afterwards', !left.includes('fo-00000004') && !left.includes('fo-00000005'), left.join(' '))
+    await p.context().close()
   },
   async stage(ok) {
     const p = await open(LAPTOP, 'many')

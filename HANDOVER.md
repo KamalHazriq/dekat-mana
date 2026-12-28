@@ -52,7 +52,7 @@ Everything up to #20 is merged and live. What is new is on the branch above and 
 | Thing | State |
 | --- | --- |
 | App on `main` | `40d7d6d`, live on GitHub Pages, checked on the live site on 28 December 2026 |
-| Unit tests | 301 pass on the branch |
+| Unit tests | 303 pass on the branch |
 | iPhone check (Safari on a simulator) | Passed on #18. **Not run for the branch.** `scroll.mjs` was changed for the new first card and for Insights, and only its way of finding things was tried, in Chromium |
 | Script in the owner's sheet | Last published 27 December 2026, the same as on `main`. **The branch changes it**, so it has to be published again after the release: see "Changing the script in the sheet" |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
@@ -225,7 +225,7 @@ In `test/browser`, all with made-up places. They need Python 3, curl, and Playwr
 
 ```sh
 test/browser/run.sh bash all.sh                              # everything without arguments, about four minutes. "bad" must be 0
-test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets far stage
+test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets far full stage
 test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
 test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%
 test/browser/run.sh node shapes.cjs small 320 568 light red  # one shape: name, width, height, scheme, colour, glass, size of text
