@@ -18,6 +18,14 @@ describe('places on one spot', () => {
     expect(names(s.get('a'))).toEqual(['a', 'b'])
     expect(s.has('c')).toBe(false)
   })
+  it('are each counted once, wherever they stand', () => {
+    // A coordinate with four decimals lies on the line between two squares, where adding a ten-thousandth can round either way.
+    for (let i = 0; i < 4000; i++) {
+      const [lat, lng] = [Number((3 + i / 1e4).toFixed(4)), Number((101 + (i * 7) / 1e4).toFixed(4))]
+      expect(sharing([at('a', lat, lng)]).size, `${lat}, ${lng}`).toBe(0)
+      expect(names(sharing([at('a', lat, lng), at('b', lat - 2e-5, lng - 2e-5)]).get('a')), `${lat}, ${lng}`).toEqual(['a', 'b'])
+    }
+  })
   it('leave out what has no pin', () => {
     expect(sharing([at('a', null, null), at('b', null, null)]).size).toBe(0)
   })
