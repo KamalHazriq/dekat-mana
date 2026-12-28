@@ -1361,6 +1361,10 @@ dialog.settling {
 [data-low] .over-tabs li > button > img { width: 2.5rem; height: 2.5rem; }
 /* Left out for the eye, and still read out. */
 [data-low] section:has(.answer) > h2 { position: absolute; clip-path: inset(50%); }
+/* Why the minutes may be wrong is never cut short. */
+[data-low] .board-head h1 button > [data-wrong] { -webkit-line-clamp: none; }
+/* The name on a page of its own has the whole width, so that a long word stays whole. */
+[data-low] article > [data-first] h2 { margin-inline: -0.875rem; }
 @media (max-width: 740px) {
   [data-low] .shell { --side-width: calc(50vw - 8px); }
   [data-low] .tabs { gap: 0; padding-inline: 4px; letter-spacing: -0.02em; }
@@ -1384,7 +1388,10 @@ dialog.settling {
   }
   [data-low] .board-head .px-4 > .bg-board-lift { position: absolute; top: 4px; right: 8px; }
   [data-low] .board-head .px-4:has(> .bg-board-lift) h1 button { min-height: 48px; padding-right: 44px; }
-  [data-low] .board-head h1 button > :last-child { position: absolute; clip-path: inset(50%); }
+  [data-low] .board-head h1 button > :last-child:not([data-wrong]) { position: absolute; clip-path: inset(50%); }
+  /* That line begins under the button in the corner, and has the whole width. */
+  [data-low] .board-head h1 button > :first-child:has(+ [data-wrong]) { min-height: 52px; }
+  [data-low] .board-head .px-4 h1 button > [data-wrong]:last-child { margin-right: -44px; padding-right: 0; }
   /* The cards of Pick for me stand upright, with their two choices under them, and the form scrolls. */
   [data-low] .deck-row { flex-direction: column; align-items: stretch; }
   [data-low] .deck-row > .deck { flex: none; height: 22.5rem; }

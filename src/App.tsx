@@ -628,7 +628,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
                       {searching ? (shown.length ? `${shown.length} on your list` : extra.length ? `${extra.length} ${extra.length === 1 ? 'place' : 'places'} to save` : 'Nothing on your list') : head}
                       {!searching && tab !== 'been' && <ChevronDown className="ml-0.5 inline-block size-5 align-[-0.1em]" strokeWidth={3} aria-hidden="true" />}
                     </span>
-                    <span className="line-clamp-2 text-[1rem] leading-snug text-board-soft">{searching ? `for “${query.trim()}”${shown.length || !extra.length ? '' : ', none on your list yet'}` : whereDetail()}</span>
+                    <span data-wrong={(!searching && !!whereWrong() && whereDetail() === whereWrong()) || undefined} className="line-clamp-2 text-[1rem] leading-snug text-board-soft">{searching ? `for “${query.trim()}”${shown.length || !extra.length ? '' : ', none on your list yet'}` : whereDetail()}</span>
                   </button>
                 </h1>
                 {headButton()}
@@ -942,6 +942,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     return 'Where are you?'
   }
 
+  /** Why the minutes may be wrong, or ''. This is never left out for want of room. See [data-wrong] in index.css. */
+  function whereWrong(): string {
+    if (area) return ''
+    if (here) return here.accuracy > 500 ? `Only accurate to ${formatDistance(here.accuracy)}. Turn on Precise Location` : ''
+    if (!gps || loc.status === 'finding') return ''
+    return `${loc.status === 'off' ? 'Location is off' : 'No GPS signal'}${last ? `, last seen ${ago(last.at)}` : ''}`
+  }
+
   function whereDetail(): string {
     if (tab === 'been') {
       const month = shown.filter((p) => p.visitedAt.startsWith(dayKey().slice(0, 7))).length
@@ -961,13 +969,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       return `${shown.length} to go${been ? `, ${been} been` : ''}`
     }
     if (area) return gps ? 'Tap to go back to your location' : 'Tap to change'
-    if (here && here.accuracy > 500) return `Only accurate to ${formatDistance(here.accuracy)}. Turn on Precise Location`
+    if (whereWrong()) return whereWrong()
     if (here) {
       const n = near.filter((x) => x.metres < 5_000).length
       return n ? `${n} within 5 km` : 'Nothing within 5 km'
     }
     if (gps && loc.status === 'finding') return last ? 'Checking where you are now' : 'Allow location when your phone asks'
-    if (gps) return `${loc.status === 'off' ? 'Location is off' : 'No GPS signal'}${last ? `, last seen ${ago(last.at)}` : ''}`
     return 'Tap to choose an area'
   }
 
