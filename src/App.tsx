@@ -105,8 +105,8 @@ interface Toast {
   photo?: string
   /** Which visit it is about, for what is said about its photo later. */
   visit?: symbol
-  /** A photo is being chosen or saved, so it waits. */
-  hold?: boolean
+  /** A photo for it is being chosen or saved, so it waits. While one is saved, no other can be chosen. */
+  hold?: 'choosing' | 'saving'
 }
 
 type Filter = 'all' | 'food' | 'cafe' | 'activity' | 'date'
@@ -868,21 +868,23 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           const f = e.target.files?.[0]
           e.target.value = ''
           const about = pictured.current
-          if (f && about?.photo) keepPhoto(about.photo, f, about.visit)
+          if (!f || !about?.photo) return
+          setToast((now) => (now && now.visit === about.visit ? { ...now, hold: 'saving' } : now))
+          keepPhoto(about.photo, f, about.visit)
         }}
       />
       <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 beside:right-auto beside:left-(--side) beside:w-(--side-width) ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
         {toast && (
           <div className="lift arrive mx-auto flex min-h-[min(3.5rem,60px)] max-w-[28rem] flex-wrap items-center justify-end gap-x-1 rounded-ui bg-ink py-1 pr-2 pl-5 text-bg">
             <span className="mr-2 line-clamp-2 min-w-24 flex-1 font-bold">{toast.text}</span>
-            {toast.photo && (
+            {toast.photo && toast.hold !== 'saving' && (
               <button
                 type="button"
                 className="pointer-events-auto min-h-[max(44px,2rem)] shrink-0 rounded-ui px-2.5 font-extrabold underline underline-offset-4"
                 onClick={() => {
                   pictured.current = toast
-                  setToast({ ...toast, hold: true })
-                  photoFile.current!.oncancel = () => setToast((now) => (now && now.visit === toast.visit ? { ...now, hold: false } : now))
+                  setToast({ ...toast, hold: 'choosing' })
+                  photoFile.current!.oncancel = () => setToast((now) => (now && now.visit === toast.visit ? { ...now, hold: undefined } : now))
                   photoFile.current!.click()
                 }}
               >

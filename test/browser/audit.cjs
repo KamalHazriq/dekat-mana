@@ -445,6 +445,8 @@ const parts = {
     await p.evaluate(() => { window.slow = 1500 })
     await been('Warung Dua')
     await slowly()
+    await p.waitForTimeout(200)
+    ok('no other photo can be chosen while one is saved', await undo.count() === 1 && await add.count() === 0)
     await back()
     await been('Warung Satu', () => d.locator('input[type=file]').setInputFiles(png))
     await p.waitForTimeout(1800)
