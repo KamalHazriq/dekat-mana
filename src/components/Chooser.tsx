@@ -77,11 +77,11 @@ export function Chooser({ items, value, most, above, onChange }: {
   return (
     <>
       {above}
-      <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2">
+      <div className="@container"><div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-2 @max-[15rem]:grid-cols-1">
         <label htmlFor={id} className="sr-only">Find a place on your list</label>
         <input id={id} type="search" className={field} value={words} onChange={(e) => setWords(e.target.value)} placeholder="Find a place" autoComplete="off" enterKeyHint="search" />
         <KindPill places={places} value={kind} onChange={setKind} />
-      </div>
+      </div></div>
       <div className="mt-1 flex min-h-11 items-center justify-between gap-3">
         <p className="text-muted" aria-live="polite">{room > 0 ? (value.length ? `${value.length} chosen` : `Up to ${most}`) : `${most} is the most`}</p>
         {ids.length > 1 && ids.length <= most && (every || lacking <= room) && (

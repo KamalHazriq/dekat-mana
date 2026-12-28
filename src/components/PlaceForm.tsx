@@ -294,22 +294,22 @@ export function AddSheet({
               <ul className="mt-2 divide-y divide-rule overflow-hidden rounded-ui border-2 border-rule" aria-label="Matching places">
                 {ideas.map((c, i) => (
                   <li key={i}>
-                    <button type="button" onClick={() => choose(c, true)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-panel active:bg-press">
-                      <Mark place={{ category: c.category ?? 'food', cuisine: '', type: '', name: c.name, matchedName: '' }} />
+                    <button type="button" onClick={() => choose(c, true)} className="flex min-h-14 w-full items-center gap-3 px-3 py-2 @max-[17.5rem]:flex-wrap @max-[17.5rem]:gap-y-0 text-left hover:bg-panel active:bg-press">
+                      <Mark className="@max-[10.5rem]:hidden" place={{ category: c.category ?? 'food', cuisine: '', type: '', name: c.name, matchedName: '' }} />
                       <span className="min-w-0 flex-1 leading-tight">
-                        <span className="line-clamp-1 font-bold">{c.name}</span>
-                        <span className="line-clamp-1 text-[0.9375rem] text-muted">{c.address}</span>
+                        <span className="line-clamp-1 @max-[17.5rem]:line-clamp-3 font-bold">{c.name}</span>
+                        <span className="line-clamp-1 @max-[17.5rem]:line-clamp-2 text-[0.9375rem] text-muted">{c.address}</span>
                       </span>
-                      {near && <span className="tnum shrink-0 text-muted">{formatDistance(distance(near, c))}</span>}
+                      {near && <span className="tnum shrink-0 text-muted @max-[17.5rem]:basis-full @max-[17.5rem]:pl-8 @max-[10.5rem]:pl-0">{formatDistance(distance(near, c))}</span>}
                     </button>
                   </li>
                 ))}
               </ul>
             )}
             {twin && (
-              <p className="mt-2 flex items-center justify-between gap-3 rounded-ui bg-panel py-1 pr-1 pl-3">
-                <span>You already have <b>{twin.name}</b>.</span>
-                <Button look="quiet" className="shrink-0" onClick={() => finish(() => onOpen(twin))}>Open it</Button>
+              <p className="mt-2 flex items-center justify-between gap-3 rounded-ui bg-panel py-1 pr-1 pl-3 @max-[17.5rem]:flex-wrap @max-[17.5rem]:gap-y-0">
+                <span className="@max-[17.5rem]:basis-full @max-[17.5rem]:pt-1.5">You already have <b>{twin.name}</b>.</span>
+                <Button look="quiet" className="shrink-0 @max-[17.5rem]:-ml-3" onClick={() => finish(() => onOpen(twin))}>Open it</Button>
               </p>
             )}
           </Field>

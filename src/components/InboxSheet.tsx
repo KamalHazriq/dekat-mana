@@ -91,10 +91,10 @@ function Group({ title, about, rows, on, onFlip, detail }: {
 }) {
   const all = rows.every(on)
   return (
-    <section className="mb-7 last:mb-2">
-      <div className="flex items-center justify-between gap-4">
+    <section className="@container mb-7 last:mb-2">
+      <div className="flex items-center justify-between gap-4 @max-[15rem]:flex-wrap @max-[15rem]:gap-y-0">
         <h3 className={heading}>{title} <span className="tnum font-normal text-muted">{rows.length}</span></h3>
-        <Button look="quiet" className="-mr-4 shrink-0" onClick={() => onFlip(rows, !all)}>{all ? 'Untick all' : 'Tick all'}</Button>
+        <Button look="quiet" className="-mr-4 shrink-0 @max-[15rem]:mr-0 @max-[15rem]:-ml-4" onClick={() => onFlip(rows, !all)}>{all ? 'Untick all' : 'Tick all'}</Button>
       </div>
       <p className="mb-2 text-[0.9375rem] leading-snug text-muted">{about}</p>
       <ul className="divide-y divide-rule border-y border-rule">
@@ -103,7 +103,7 @@ function Group({ title, about, rows, on, onFlip, detail }: {
             <label className="flex min-h-14 cursor-pointer items-center gap-3 py-2 active:opacity-70">
               <span className="min-w-0 flex-1 leading-snug">
                 <span className="line-clamp-2 font-bold">{r.item.name}</span>
-                <span className="line-clamp-1 text-[0.9375rem] text-muted">{detail(r)}</span>
+                <span className="line-clamp-1 @max-[15rem]:line-clamp-2 text-[0.9375rem] text-muted">{detail(r)}</span>
               </span>
               <input type="checkbox" className="tick" checked={on(r)} onChange={(e) => onFlip([r], e.target.checked)} />
             </label>

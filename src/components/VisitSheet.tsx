@@ -47,9 +47,9 @@ export function DayPick({ label, value, quick, max, min, unsure, onChange }: {
   onChange: (day: string) => void
 }) {
   const other = value !== '' && !quick.some((q) => q.day === value)
-  const look = (on: boolean) => `relative inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-3 font-bold max-[359px]:gap-1.5 max-[359px]:px-1.5 last:odd:col-span-2 ${on ? 'bg-ink text-bg' : 'bg-panel hover:bg-press active:bg-press'}`
+  const look = (on: boolean) => `relative inline-flex min-h-12 items-center justify-center gap-2 rounded-ui px-3 font-bold max-[359px]:gap-1.5 max-[359px]:px-1.5 last:odd:col-span-2 @max-[9.5rem]:last:odd:col-span-1 ${on ? 'bg-ink text-bg' : 'bg-panel hover:bg-press active:bg-press'}`
   return (
-    <div role="group" aria-label={label} className="grid grid-cols-2 gap-2">
+    <div className="@container"><div role="group" aria-label={label} className="grid grid-cols-2 gap-2 @max-[9.5rem]:grid-cols-1">
       {quick.map((q) => (
         <button key={q.day} type="button" aria-pressed={value === q.day} onClick={() => onChange(q.day)} className={look(value === q.day)}>{q.label}</button>
       ))}
@@ -57,7 +57,7 @@ export function DayPick({ label, value, quick, max, min, unsure, onChange }: {
         {other ? sayDay(value).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase()) : 'Another day'}
       </DayButton>
       {unsure && <button type="button" aria-pressed={value === ''} onClick={() => onChange('')} className={look(value === '')}>{unsure}</button>}
-    </div>
+    </div></div>
   )
 }
 
