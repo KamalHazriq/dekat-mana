@@ -1,7 +1,48 @@
+import { createHash } from 'node:crypto'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
+import type { Plugin } from 'vite'
+
+/**
+ * Which code may run on the page: the app's own files, and Google Maps for those who added a key. The few lines in
+ * index.html that set the colours before anything is drawn are allowed by their exact content.
+ *
+ * Pictures come from many sites and the sheet answers from another address than it is asked at, so for those any https
+ * address will do. A rule that is too tight there would cut somebody off from their own list.
+ * Not on the dev server, which puts scripts of its own in the page.
+ */
+function policy(): Plugin {
+  return {
+    name: 'dekat-policy',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`)
+        const rules = {
+          'default-src': ["'self'"],
+          'script-src': ["'self'", ...inline, 'https://maps.googleapis.com', 'https://maps.gstatic.com'],
+          'worker-src': ["'self'", 'blob:'],
+          // React and the map set sizes and places on the elements themselves.
+          'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          // The small font for the figures is part of the stylesheet.
+          'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          'img-src': ["'self'", 'https:', 'data:', 'blob:'],
+          'connect-src': ["'self'", 'https:', 'data:', 'blob:'],
+          'frame-src': ['https://www.tiktok.com', 'https://www.google.com'],
+          'object-src': ["'none'"],
+          'base-uri': ["'none'"],
+          'form-action': ["'self'"],
+        }
+        const content = Object.entries(rules).map(([k, v]) => `${k} ${v.join(' ')}`).join('; ')
+        // It counts from where it stands, so it comes before every script.
+        return html.replace(/<meta charset="UTF-8" \/>/, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${content}" />`)
+      },
+    },
+  }
+}
 
 /**
  * Every path is relative, so the same build works at any address: renaming the
@@ -15,6 +56,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
+    mode !== 'artifact' && policy(),
     VitePWA({
       disable: mode === 'artifact',
       registerType: 'prompt',

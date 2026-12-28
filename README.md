@@ -243,6 +243,10 @@ npm run build
 | `scripts` | `directory.py` makes the directory, `hours.mjs` the opening hours, `icons.cjs` the icons |
 | `connect/connect.mjs` | Puts the script into the sheet and publishes it |
 
+The built page carries a Content-Security-Policy, made in `vite.config.ts`: only the app's own files, and Google Maps for
+those who added a key, may run as code. Something new that loads a script, a font or a frame from elsewhere has to be added there.
+The dev server has no such rule, so try it in a build.
+
 [`PRODUCT.md`](PRODUCT.md) says who it is for, [`DESIGN.md`](DESIGN.md) why it looks as it does. Taking over the work,
 or asking another AI to? Start with [`HANDOVER.md`](HANDOVER.md).
 

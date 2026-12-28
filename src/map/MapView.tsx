@@ -5,7 +5,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import type { GeoJSON as Geo, Point as GeoPoint } from 'geojson'
-import { memo, useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { Price } from '../components/PlaceCard'
 import { headingNow, onHeading } from '../hooks/useCompass'
@@ -46,6 +46,8 @@ export interface MapProps {
   /** Pixels hidden behind the panel. */
   covered: () => { top: number; right: number; bottom: number; left: number }
   onPick: (id: string) => void
+  /** Filled in with a way to zoom, for the buttons beside the map. */
+  zoomer: RefObject<((by: number) => void) | null>
   onFail: () => void
 }
 
@@ -143,6 +145,7 @@ export default memo(function MapView(props: MapProps) {
         minZoom: 4,
         maxZoom: 19,
         attributionControl: false,
+        locale: { 'Map.Title': 'Map. The arrow keys move it, plus and minus zoom. The list has every place on it' },
         dragRotate: false,
         pitchWithRotate: false,
         // Names appear at once. Fading each one in would draw the whole map again for every step of it.
@@ -155,6 +158,7 @@ export default memo(function MapView(props: MapProps) {
       return
     }
     map.current = m
+    latest.current.zoomer.current = (by) => m.easeTo({ zoom: Math.round((m.getZoom() + by) * 2) / 2, duration: 250 })
     m.touchZoomRotate.disableRotation()
     m.addControl(new AttributionControl({ compact: true }), 'top-right')
     if (import.meta.env.DEV || location.hostname === 'localhost') Object.assign(window, { dekatMap: m })
@@ -279,7 +283,7 @@ export default memo(function MapView(props: MapProps) {
         if (map.current !== m || m.isMoving() || !m.getLayer('tag')) return
         const { clientWidth: w, clientHeight: h } = m.getContainer()
         const c = latest.current.covered()
-        const bounds = m.getBounds()
+        const bounds = inSight(m)
         const answer = latest.current.onSeen((p) => bounds.contains([p.lng, p.lat]), () => {
           const [open, under]: string[][] = [[], []]
           for (const f of m.queryRenderedFeatures({ layers: ['tag'] })) {
@@ -306,6 +310,7 @@ export default memo(function MapView(props: MapProps) {
     dot.current = { marker: new Marker({ element: el }), el }
     return () => {
       clearTimeout(soon)
+      latest.current.zoomer.current = null
       map.current = null
       dot.current = null
       m.remove()
@@ -339,7 +344,7 @@ export default memo(function MapView(props: MapProps) {
   // Most answers about drives are for places that cannot be seen. Those tags are drawn when the map next moves.
   useEffect(() => {
     if (tags === drawnTags.current) return
-    const seen = map.current?.getBounds()
+    const seen = map.current && inSight(map.current)
     const old = drawnTags.current
     const plain = tags.size === old.size && !props.places.some((p) => {
       const [a, b] = [tags.get(p.ids[0]), old.get(p.ids[0])]
@@ -444,6 +449,11 @@ export default memo(function MapView(props: MapProps) {
   )
 })
 
+/** What can be seen of the map, and a little more: a tag may reach into it from a place just outside. */
+function inSight(m: MapLibre) {
+  const { clientWidth: w, clientHeight: h } = m.getContainer()
+  return new LngLatBounds(m.unproject([-60, h + 60]), m.unproject([w + 60, -60]))
+}
 const BOLD_FONT = ['Noto Sans Bold']
 /** From this zoom on a tag has its second line. A whole number, because the map lays its words out for whole ones. */
 const CLOSE = 13

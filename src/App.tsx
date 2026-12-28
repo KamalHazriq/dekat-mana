@@ -1,4 +1,4 @@
-import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Route as RouteIcon, Search, Settings2, Star, Users, X } from 'lucide-react'
+import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Minus, Plus, Route as RouteIcon, Search, Settings2, Star, Users, X } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AreaSheet, type PickedArea } from './components/AreaSheet'
 import { addFresh, InboxSheet } from './components/InboxSheet'
@@ -11,6 +11,7 @@ import { FindPanel } from './components/FindPanel'
 import { FoodRow, type FoodPick } from './components/FoodRow'
 import { FoodRun } from './components/FoodRun'
 import { IdeasRun } from './components/IdeasRun'
+import { InsightsWaiting } from './components/InsightsWaiting'
 import { Grabber, Grip, hiddenBelow, Panel, usePanel } from './components/Panel'
 import { RateRun } from './components/RateRun'
 import { SearchIdeas } from './components/SearchIdeas'
@@ -424,6 +425,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     return origin ? [...nearestFirst(rest, origin).map(({ place, metres }) => ({ place, away: away(place, metres) })), ...rest.filter((p) => !hasLocation(p)).map((place) => ({ place, away: null }))] : rest.map((place) => ({ place, away: null }))
   }
   const noMap = !map
+  const zoomer = useRef<((by: number) => void) | null>(null)
   // Without the map there is no gap above the list, so it must not stay scrolled past where the gap was.
   useEffect(() => {
     if (noMap) list.go('half', false)
@@ -517,6 +519,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               covered={covered}
               onPick={openId}
               onFail={dropMap}
+              zoomer={zoomer}
             />
           </Suspense>
         </MapGuard>
@@ -562,11 +565,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         hidden={picked !== null}
         overTabs
         label={searching ? 'Search results' : tab === 'new' ? 'Trending places' : tab === 'been' ? 'Places you have been to' : tab === 'insights' ? 'Insights' : 'Your places, nearest first'}
-        floating={gps && map && !staged && (
-          <RoundButton label="Show where I am" onClick={locate} className={`floats size-[min(3rem,56px)] ${here && !area ? 'text-me' : 'text-muted'}`}>
+        floating={map && !staged && (<>
+          {/* Two fingers do this on a phone. A mouse without a wheel and a keyboard have nothing else. */}
+          <RoundButton label="Zoom in" onClick={() => zoomer.current?.(1)} className="floats hidden size-[min(3rem,56px)] text-muted any-pointer-fine:beside:grid"><Plus className="size-5.5" /></RoundButton>
+          <RoundButton label="Zoom out" onClick={() => zoomer.current?.(-1)} className="floats hidden size-[min(3rem,56px)] text-muted any-pointer-fine:beside:grid"><Minus className="size-5.5" /></RoundButton>
+          {gps && <RoundButton label="Show where I am" onClick={locate} className={`floats size-[min(3rem,56px)] ${here && !area ? 'text-me' : 'text-muted'}`}>
             {here || loc.status === 'finding' ? <LocateFixed className="size-5.5" /> : <LocateOff className="size-5.5" />}
-          </RoundButton>
-        )}
+          </RoundButton>}
+        </>)}
         head={
           <header className="board-head on-board sticky top-0 z-10 mx-1.5 rounded-card bg-board text-white">
             <Grip>
@@ -952,7 +958,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       <>
         {(!origin || !snap.places.length) && empty()}
         <MapGuard onFail={() => setToast({ text: 'That page could not be opened. Try again when there is signal' })}>
-          <Suspense fallback={null}>
+          <Suspense fallback={origin && <InsightsWaiting stage={stage} beside={beside} />}>
             <Insights
               places={snap.places} origin={origin} rough={rough} limit={limit} drives={times} look={`${look.colour}${dark}${look.glass}`} stage={stage} beside={beside}
               onOpen={openPlace} onKind={seeKind} onDayOut={seeDayOut} onRate={seeRates} onIdeas={seeIdeas} onFoods={seeFoods}
