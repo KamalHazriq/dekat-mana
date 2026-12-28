@@ -264,7 +264,7 @@ describe('a change that another phone wrote over in the same moment', () => {
     for (let i = 0; i < 4; i++) await x.store.sync()
     expect([sent, cell('review'), x.store.get().waiting]).toEqual([1, kept, 0])
   })
-  it.each([['Go early', '5'], ['Table 6 is best', '5'], ['6', 0.5], ['8/10', '2026-10-09'], ['8/10', '5'], ['12:30', '0.5'], ['TRUE', 'false'], ['-', '5']] as [string, Cell][])('keeps %s beside %s, which another phone wrote', async (words, theirs) => {
+  it.each([['Go early', '5'], ['Table 6 is best', '5'], ['6', 0.5], ['8/10', '2026-10-09'], ['8/10', '5'], ['12:30', '0.5'], ['12:30 is too late', '1899-12-30'], ['5', '1899-12-30'], ['TRUE', 'false'], ['-', '5']] as [string, Cell][])('keeps %s beside %s, which another phone wrote', async (words, theirs) => {
     const { cell, apart } = await sheet()
     await apart([{ review: words }], [{ review: theirs }])
     expect(cell('review')).toBe(`${theirs}\n${words}`)

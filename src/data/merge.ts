@@ -75,7 +75,7 @@ function knownTo(ops: Op[], id: string, who: string): { first: Seen; lines: Set<
  * number of "50%" or "RM5". It never does so to a friend's words.
  */
 function isSame(mine: string, kept: string): boolean {
-  if (kept === '1899-12-30') return /^\d{1,2}(:\d\d|\s*[ap]m)/i.test(mine)
+  if (kept === '1899-12-30') return /^\d{1,2}((:\d\d){1,2}|(:\d\d)*\s*[ap]m)$/i.test(mine)
   if (/^\d{4}-\d\d-\d\d$/.test(kept)) return /^\d+(\s*[-/.]\s*\d+){1,2}$/.test(mine) && mine.match(/\d+/g)!.every((n) => kept.split('-').some((k) => Number(k) === Number(n) || Number(k) - 2000 === Number(n)))
   const number = mine.replace(/^rm|[,%\s]/gi, '')
   if (number && kept) return Math.abs(Number(number) / (mine.endsWith('%') ? 100 : 1) - Number(kept)) < 1e-9 || mine.toLowerCase() === kept
