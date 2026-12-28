@@ -53,7 +53,7 @@ Everything up to #21 is merged, and every merge to `main` goes live by itself.
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
 | Unit tests | 308 pass |
-| iPhone check (Safari on a simulator) | Passed on `9ff8b88`, before forms could be pulled down and before the page had rules of its own. It runs again on #21, and its result stands there |
+| iPhone check (Safari on a simulator) | Passed on #21 as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
 | Script in the owner's sheet | Last published 27 December 2026, **before #21 changed it**, so it has to be published again: see "Changing the script in the sheet" |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
 | Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
@@ -91,6 +91,7 @@ All of it between 26 and 28 December 2026. The pull requests hold the details.
 | #17 | The glass look in five colours, and a much faster app |
 | #18 | Times with usual traffic, km on every place, bigger pins, cards that rise under a mouse, a solid header while scrolling |
 | #21 | Insights, a calmer look, minutes on far places too, the fixes of the audit, forms that can be pulled down, and rules for which code may run |
+| After #21 | A button for a photo in the message after a visit, more room with very large letters, and less work for the map while it moves |
 
 ## The audit of December 2026
 
