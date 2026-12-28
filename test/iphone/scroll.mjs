@@ -165,10 +165,15 @@ setInterval(() => {
   looks++
   looking = looking.then(() => lookInside(since)).catch((e) => console.log(`INSIDE: ${String(e).slice(0, 200)}`))
 }, 1000).unref()
+const ask = (cmd, args) => new Promise((ok) => execFile(cmd, args, { maxBuffer: 1e8, timeout: 90_000 }, (e, out) => ok(String(out ?? ''))))
+/** Every program of the Mac, and in one line how busy it is. With hundreds waiting for a processor a page stands still that has nothing wrong with it. */
+async function busy() {
+  const every = (await ask('ps', ['-axo', 'pid=,stat=,%cpu=,comm='])).split('\n').map((l) => l.trim().match(/^(\d+) +(\S+) +(\S+) +(.*)$/)).filter(Boolean).sort((a, b) => b[3] - a[3])
+  return { every, line: `${loadavg()[0].toFixed(1)} programs waiting for ${cpus().length} processors: ${every.slice(0, 8).map((m) => `${m[4].split('/').pop()} ${m[3]}%`).join(', ')}` }
+}
 async function lookInside(since) {
-  const ask = (cmd, args) => new Promise((ok) => execFile(cmd, args, { maxBuffer: 1e8, timeout: 90_000 }, (e, out) => ok(String(out ?? ''))))
-  const every = (await ask('ps', ['-axo', 'pid=,stat=,%cpu=,comm='])).split('\n').map((l) => l.trim().match(/^(\d+) +(\S+) +(\S+) +(.*)$/)).filter(Boolean)
-  console.log(`INSIDE the Mac, at ${Math.round((Date.now() - opened) / 1000)} s, the page silent since ${Math.round((since - opened) / 1000)} s, ${loadavg()[0].toFixed(1)} programs waiting for ${cpus().length} processors: ${every.sort((a, b) => b[3] - a[3]).slice(0, 8).map((m) => `${m[4].split('/').pop()} ${m[3]}%`).join(', ')}`)
+  const { every, line } = await busy()
+  console.log(`INSIDE the Mac, at ${Math.round((Date.now() - opened) / 1000)} s, the page silent since ${Math.round((since - opened) / 1000)} s, ${line}`)
   // In this order, because each takes a while to read: the page, its drawing, what draws the screen, Safari, and the finger.
   const wanted = [/WebKit\.WebContent/, /WebKit\.GPU/, /SimRenderServer|SimMetalHost/, /backboardd$/, /MobileSafari$/, /WebDriverAgentRunner-Runner$/, /simctl$/]
   const all = wanted.flatMap((w) => every.filter((m) => w.test(m[4])))
@@ -233,6 +238,7 @@ const { sessionId, capabilities } = await begin().catch((e) => {
 })
 const at = `/session/${sessionId}`
 console.log(`iPhone: ${capabilities.deviceName ?? ''} iOS ${capabilities.platformVersion ?? ''}`)
+console.log(`The Mac before the first page, ${(await busy()).line}`)
 
 let folder = SHOTS
 /**
@@ -588,6 +594,7 @@ async function run(build) {
 async function report(build) {
   // A page that did not answer was either busy or not running, and this tells which, and whether the Mac was.
   const since = (l) => l.map((x) => `at ${Math.round((x.from - opened) / 1000)} s ${x.hidden ?? `for ${Math.round((x.to - x.from) / 1000)} s`}`).join(', ') || 'never'
+  console.log(`${build}: the Mac at the end, ${(await busy()).line}`)
   console.log(`${build}: the page stood still ${since(await js(function () { return window.__still }).catch(() => []))}\n  this test stood still ${since(stood)}\n  pictures ${pictures.join(', ') || 'none'}\n  screens began ${rows.filter((r, i) => r.screen !== rows[i - 1]?.screen).map((r) => `${r.screen} ${r.at ?? '?'} s`).join(', ')}`)
   for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
   writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))

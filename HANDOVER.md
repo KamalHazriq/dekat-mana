@@ -199,8 +199,9 @@ files. This is what it does not say.
   Its log has a line that begins with `TIME` for each opening. It is never a pass: it says so in its name and in its last line, and a pull request always runs the whole check. The rehearsal takes the same as `ONLY` and `TIMES`.
 - A run that says "the page did not answer" on screen after screen: look at "the page stood still" near the end of the log first, and at the lines that begin with `INSIDE`. They show what Safari was in the middle of when the page
   had been silent for half a minute. On 28 December 2026 the page stood still for two to ten minutes just after a screen opened (Area, Discover or Insights), in the version that was live as well, and then went on. The app's own code was not
-  it: opening Discover is 19 ms of work in Chromium. Appium looking for questions was not it either. The Mac's own tool for pictures of the screen hung too, for two to four minutes, once while the page was fine. That points to the drawing of
-  the iPhone's screen on a Mac without a graphics card, but was not proven when this was written. Since then the check takes a picture only when something went wrong, for half a minute at most.
+  it: opening Discover is 19 ms of work in Chromium. The Mac was: three times out of three `mediaanalysisd` stood at the top of its programs with 143 to 176% of a processor, and 286 to 556 programs waited for four processors.
+  That is a new iPhone going through its photo library. Since then the workflow freezes it, and the log says how busy the Mac was before the first page and at the end. A few programs waiting is good. With hundreds, a page that did not
+  answer says nothing about the app. The check also takes a picture only when something went wrong.
 - It runs only when `src/`, `index.html`, `test/iphone/` or its own workflow changes. A change to text files alone skips it.
 - Tailwind looks for class names in every text file of the repo, this one too. So a change to words alone can make a new build, and people
   then see the update notice for nothing. Compare the names in `dist/assets` with the live ones before a merge.
