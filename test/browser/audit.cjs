@@ -333,6 +333,14 @@ const parts = {
     const [fx, fy] = await head()
     await pull(fx, fy, 260)
     ok('on a full phone what was saved stays while the app is open', /Pesan yang pedas/.test(await p.locator('article').innerText()))
+    // Words taken out are a change as well.
+    await p.getByRole('button', { name: /^You went/ }).click()
+    await p.waitForTimeout(500)
+    const [cx, cy] = await head()
+    await d.getByLabel('Worth remembering').fill('')
+    await d.locator('h2').evaluate(() => document.activeElement?.blur())
+    await pull(cx, cy, 260)
+    ok('words taken out and not saved yet hold the form open', await d.count() === 1 && await home())
     ok('no errors', !p.errs.length, p.errs[0])
     await p.context().close()
   },

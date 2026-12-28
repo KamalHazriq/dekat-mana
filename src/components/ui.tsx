@@ -27,11 +27,11 @@ function aboveKeyboard(el: HTMLElement) {
   }
 }
 
-/** What someone would have to do again: words in a field, a star, a photo, a choice that waits for Save. */
+/** What someone would have to do again: words put in a field or taken out of it, a star, a photo, a choice that waits for Save. */
 function unsaved(d: HTMLElement, before: Map<Element, string>, chose: boolean): boolean {
   if (chose) return true
   return [...d.querySelectorAll<HTMLInputElement>('input, textarea')].some((f) =>
-    (f.matches('textarea') ? !f.readOnly : /^(text|url|tel|email|number|date)$/.test(f.type)) && f.value.trim() !== '' && f.value !== before.get(f))
+    (f.matches('textarea') ? !f.readOnly : /^(text|url|tel|email|number|date)$/.test(f.type)) && f.value.trim() !== (before.get(f) ?? '').trim())
 }
 
 /**
