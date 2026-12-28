@@ -44,7 +44,7 @@ const KEY = 'dekat.tryout'
 
 /** Where changes made before a sheet is connected are kept: apart from the real list, so sample places never mix with it. */
 export const tryout = (storage: Shelf): Shelf => ({
-  getItem: () => storage.getItem(KEY),
+  getItem: (k) => storage.getItem(k === 'dekat.list' ? KEY : k),
   // Only the changes. The sample places come with the app.
   setItem: (_, v) => storage.setItem(KEY, JSON.stringify({ values: [], readAt: null, queue: (JSON.parse(v) as { queue: Op[] }).queue })),
   removeItem: () => storage.removeItem(KEY),

@@ -49,6 +49,13 @@ describe('driving times', () => {
     expect(calls[0]).toContain('/101.605,3.071;')
     expect(knownDrive(home, cafe)).toBeUndefined()
   })
+  it('does not ask again about a place no road leads to', async () => {
+    const { calls, fetchDrives, hasNoRoad } = await fresh(60, 100)
+    await fetchDrives(home, [cafe])
+    expect(hasNoRoad(home, cafe)).toBe(true)
+    await fetchDrives(home, [cafe])
+    expect(calls).toHaveLength(1)
+  })
   it('guesses more minutes for a longer trip, always', async () => {
     const { guessMinutes } = await fresh()
     const m = [900, 5000, 14_999, 15_001, 80_000].map(guessMinutes)

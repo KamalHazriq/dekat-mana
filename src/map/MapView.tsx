@@ -16,21 +16,19 @@ import { hasLocation, type Place } from '../lib/places'
 import { setHot, useHot } from './hot'
 import { PinCard } from './PinCard'
 import { INKS, mapStyle } from './style'
+import { firstZooms, type Tag, type Tags } from './tags'
 
 setWorkerUrl(workerUrl)
-
-export interface Tag {
-  says: string
-  /** A second, smaller line. */
-  far?: string
-}
 
 export interface MapProps {
   dark: boolean
   colour: Colour
   places: Place[]
-  /** What the tag of a place says, for those that get one: its minutes and distance as in the list, or their own stars. The first ones win where there is no room. */
-  tags: Record<string, Tag>
+  /** What the tag of a place says: its minutes and distance as in the list, or their own stars. The first ones win where there is no room. */
+  tags: Tags
+  pickedTag: Tag | null
+  /** Told once the map has come to rest: whose tags can be seen, those clear of the panel first. Says whether that led to a question, because one is enough until it moves again. */
+  onSeen: (ids: string[]) => boolean
   /** What it takes to get to any place. The same function always, so the map is not redrawn for it. */
   costOf: (p: Place) => Price | null
   /** Shows all the places at once, not only the nearest few. */
@@ -61,9 +59,9 @@ const inksOf = (p: MapProps) => INKS[p.colour][p.dark ? 'dark' : 'light']
 const SORTS: Sort[] = ['food', 'cafe', 'activity', 'date']
 const RATIO = 3
 
-/** A price tag with a point under it. The middle stretches to fit what it says. */
-async function drawTag(fill: string, ring: string): Promise<ImageData> {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${40 * RATIO}" height="${36 * RATIO}" viewBox="0 0 40 36"><path d="M9 3h22a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6h-6.5L20 32.5 15.5 27H9a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6Z" fill="${fill}" stroke="${ring}" stroke-width="2.4" stroke-linejoin="round"/></svg>`
+/** A price tag with a point under it, or over it for a tag that hangs below its place. The middle stretches to fit what it says. */
+async function drawTag(fill: string, ring: string, under = false): Promise<ImageData> {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${40 * RATIO}" height="${36 * RATIO}" viewBox="0 0 40 36"><path${under ? ' transform="matrix(1 0 0 -1 0 36)"' : ''} d="M9 3h22a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6h-6.5L20 32.5 15.5 27H9a6 6 0 0 1-6-6V9a6 6 0 0 1 6-6Z" fill="${fill}" stroke="${ring}" stroke-width="2.4" stroke-linejoin="round"/></svg>`
   const img = new Image()
   img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`
   await img.decode()
@@ -77,14 +75,28 @@ async function drawTag(fill: string, ring: string): Promise<ImageData> {
 const px = (...n: number[]) => n.map((x) => x * RATIO)
 const FIT = { pixelRatio: RATIO, stretchX: [px(10, 14), px(26, 30)] as [number, number][], stretchY: [px(12, 18)] as [number, number][], content: px(8, 5, 32, 25) as [number, number, number, number] }
 
-const features = (places: Place[], tags: Record<string, Tag> = {}, rank = Object.keys(tags)) => ({
-  type: 'FeatureCollection' as const,
-  features: places.filter(hasLocation).map((p) => ({
-    type: 'Feature' as const,
-    geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
-    properties: { id: p.ids[0], name: p.name.length > 44 ? `${p.name.slice(0, 42).trimEnd()}…` : p.name, sort: sortOf(p), been: p.visited, tag: tags[p.ids[0]]?.says ?? '', far: tags[p.ids[0]]?.far ?? '', order: (rank.indexOf(p.ids[0]) + 1000) % 1000 },
-  })),
-})
+const FIT_UNDER = { ...FIT, stretchY: [px(18, 24)] as [number, number][], content: px(8, 11, 32, 31) as [number, number, number, number] }
+
+/** A tag this close to the person would lie under their dot when its place is to the south, so it hangs below its place instead. */
+const BESIDE_ME = 400
+const cut = (name: string) => (name.length > 44 ? `${name.slice(0, 42).trimEnd()}…` : name)
+function features(places: Place[], tags: Tags, me: Point | null) {
+  const rank = new Map([...tags.keys()].map((id, i) => [id, i]))
+  const all = places.filter(hasLocation).map((p) => ({ p, order: rank.get(p.ids[0]) ?? Infinity, under: Boolean(me && p.lat < me.lat && distance(me, p) < BESIDE_ME) })).sort((a, b) => a.order - b.order)
+  const from = firstZooms(all.filter((x) => x.order < Infinity).map(({ p, under }) => ({ lat: p.lat, lng: p.lng, under })))
+  return {
+    type: 'FeatureCollection' as const,
+    features: all.map(({ p, under }, i) => {
+      const tag = tags.get(p.ids[0])
+      return {
+        type: 'Feature' as const,
+        geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
+        properties: { id: p.ids[0], name: cut(p.name), sort: sortOf(p), been: p.visited, tag: tag?.says ?? '', far: tag?.far ?? '', order: i, from: from[i] ?? 0, under },
+      }
+    }),
+  }
+}
+const NO_TAGS: Tags = new Map()
 
 const lineOf = (line: [number, number][] | null) => ({
   type: 'FeatureCollection' as const,
@@ -111,6 +123,8 @@ export default memo(function MapView(props: MapProps) {
   /** Goes up when a style has been drawn and its sources can be filled. */
   const [ready, setReady] = useState(0)
   const framed = useRef('')
+  /** The road service has been asked about what is seen, and the map has not moved since. */
+  const asked = useRef(false)
 
   useEffect(() => {
     let m: MapLibre
@@ -141,16 +155,20 @@ export default memo(function MapView(props: MapProps) {
 
     const dress = async () => {
       const c = paint()
-      const drawn = await Promise.all([...SORTS.map((x) => drawTag(c[x], c.ring)), drawTag(c.go, c.case)])
+      const drawn = await Promise.all([...SORTS.map((x) => drawTag(c[x], c.ring)), drawTag(c.go, c.case), ...SORTS.map((x) => drawTag(c[x], c.ring, true))])
       if (map.current !== m || m.getSource('places')) return
       ;[...SORTS, 'go'].forEach((x, i) => m.addImage(`tag-${x}`, drawn[i], FIT))
+      SORTS.forEach((x, i) => m.addImage(`tag-${x}-under`, drawn[SORTS.length + 1 + i], FIT_UNDER))
+      m.addImage('room', new ImageData(ROOM * RATIO, ROOM * RATIO), { pixelRatio: RATIO })
       const ink = inksOf(latest.current)
       const colour: ExpressionSpecification = ['match', ['get', 'sort'], 'food', c.food, 'cafe', c.cafe, 'activity', c.activity, c.date]
       const tagged: ExpressionSpecification = ['!=', ['get', 'tag'], '']
+      const tried: ExpressionSpecification = ['all', tagged, ['>=', ['zoom'], ['get', 'from']]]
       m.addSource('halo', { type: 'geojson', data: NOTHING })
       m.addSource('route', { type: 'geojson', data: NOTHING })
       m.addSource('places', { type: 'geojson', data: NOTHING })
       m.addSource('picked', { type: 'geojson', data: NOTHING })
+      m.addSource('me', { type: 'geojson', data: NOTHING })
       m.addLayer({ id: 'halo', type: 'fill', source: 'halo', paint: { 'fill-color': c.me, 'fill-opacity': 0.12 } })
       m.addLayer({ id: 'route-case', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.case, 'line-width': 9 } })
       m.addLayer({ id: 'route', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.go, 'line-width': 5.5 } })
@@ -170,26 +188,33 @@ export default memo(function MapView(props: MapProps) {
         paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': 1.8 },
       })
       const says: ExpressionSpecification = ['case', ['!=', ['get', 'far'], ''], ['format', ['get', 'tag'], {}, '\n', {}, ['get', 'far'], { 'font-scale': 0.8 }], ['format', ['get', 'tag'], {}]]
+      // From afar the minutes alone are said, a little smaller, so that more of them fit.
+      const saysFromAfar: ExpressionSpecification = ['step', ['zoom'], ['format', ['get', 'tag'], { 'font-scale': 0.88 }], CLOSE, says]
+      const under = <T,>(yes: T, no: T) => ['case', ['get', 'under'], yes, no]
       // Where tags would run into each other the first one given keeps its own, and the other place is still a dot.
       const tagLayout = {
         'icon-text-fit': 'both',
-        'text-font': BOLD_FONT, 'text-anchor': 'bottom', 'text-line-height': 1.1, 'icon-text-fit-padding': [4, 3, 0, 3],
-      } as const
+        'text-font': BOLD_FONT, 'text-line-height': 1.1, 'icon-text-fit-padding': [4, 3, 0, 3],
+      }
       m.addLayer({
-        id: 'tag-name', type: 'symbol', source: 'places', filter: tagged, minzoom: 12,
+        id: 'tag-name', type: 'symbol', source: 'places', filter: tried, minzoom: 12,
         layout: {
-          'text-field': ['get', 'name'], 'text-font': BOLD_FONT, 'text-size': 12, 'text-max-width': 9, 'text-anchor': 'top', 'text-offset': [0, 0.55], 'symbol-sort-key': ['get', 'order'],
-        },
+          'text-field': ['get', 'name'], 'text-font': BOLD_FONT, 'text-size': 12, 'text-max-width': 9, 'text-anchor': under('bottom', 'top'), 'text-offset': under(['literal', [0, -0.55]], ['literal', [0, 0.55]]), 'symbol-sort-key': ['get', 'order'],
+        } as never,
         paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': 1.8 },
       })
       m.addLayer({
-        id: 'tag', type: 'symbol', source: 'places', filter: tagged,
-        layout: { ...tagLayout, 'icon-image': ['concat', 'tag-', ['get', 'sort']], 'text-field': says, 'text-size': 16, 'text-offset': [0, -1.15], 'symbol-sort-key': ['get', 'order'] } as never,
+        id: 'tag', type: 'symbol', source: 'places', filter: tried,
+        layout: { ...tagLayout, 'icon-image': ['concat', 'tag-', ['get', 'sort'], under('-under', '')], 'text-field': saysFromAfar, 'text-size': 16, 'text-anchor': under('top', 'bottom'), 'text-offset': under(['literal', [0, 1.15]], ['literal', [0, -1.15]]), 'symbol-sort-key': ['get', 'order'],
+          // Smaller letters sit lower on their line.
+          'icon-text-fit-padding': ['step', ['zoom'], ['literal', [1, 3, 2, 3]], CLOSE, ['literal', tagLayout['icon-text-fit-padding']]] } as never,
         paint: { 'text-color': c.glyph },
       })
+      // Nothing to see: it keeps other tags from ending up under the dot that is you.
+      m.addLayer({ id: 'me-room', type: 'symbol', source: 'me', layout: { 'icon-image': 'room', 'icon-allow-overlap': true, 'icon-padding': 0 } })
       m.addLayer({
         id: 'picked', type: 'symbol', source: 'picked',
-        layout: { ...tagLayout, 'icon-image': 'tag-go', 'text-field': ['case', tagged, says, ['format', ['get', 'name'], {}]], 'text-size': 18, 'text-offset': [0, -0.8], 'text-max-width': 30, 'icon-allow-overlap': true, 'text-allow-overlap': true } as never,
+        layout: { ...tagLayout, 'icon-image': 'tag-go', 'text-anchor': 'bottom', 'text-field': ['case', tagged, says, ['format', ['get', 'name'], {}]], 'text-size': 18, 'text-offset': [0, -0.8], 'text-max-width': 30, 'icon-allow-overlap': true, 'text-allow-overlap': true } as never,
         paint: { 'text-color': c.goInk },
       })
       setReady((n) => n + 1)
@@ -201,8 +226,8 @@ export default memo(function MapView(props: MapProps) {
       const to = (f: MapGeoJSONFeature) => {
         const [lng, lat] = (f.geometry as GeoPoint).coordinates
         const p = m.project([lng, lat])
-        // A tag stands above the spot it marks.
-        return Math.hypot(p.x - at.x, p.y - (f.layer.id === 'place' ? 0 : 30) - at.y)
+        // A tag stands above the spot it marks, or hangs below it.
+        return Math.hypot(p.x - at.x, p.y - (f.layer.id === 'place' ? 0 : f.layer.id === 'tag' && f.properties.under ? -30 : 30) - at.y)
       }
       const hit = hits.sort((a, b) => to(a) - to(b))[0]
       return hit ? String(hit.properties.id) : ''
@@ -228,11 +253,30 @@ export default memo(function MapView(props: MapProps) {
       m.getCanvas().addEventListener('pointerout', () => { cancelAnimationFrame(next); setHot('') })
       m.on('movestart', () => setHot(''))
     }
+    // Whoever is still looking around is not done yet, so the drives are asked for a moment after the map has stopped.
+    let soon: ReturnType<typeof setTimeout> | undefined
+    m.on('movestart', () => {
+      clearTimeout(soon)
+      asked.current = false
+    })
+    m.on('idle', () => {
+      clearTimeout(soon)
+      if (asked.current) return
+      soon = setTimeout(() => {
+        if (map.current !== m || m.isMoving() || !m.getLayer('tag')) return
+        const { clientWidth: w, clientHeight: h } = m.getContainer()
+        const c = latest.current.covered()
+        const ids = (box: [[number, number], [number, number]]) => m.queryRenderedFeatures(box, { layers: ['tag'] }).map((f) => String(f.properties.id))
+        const open = c.left < w - c.right && c.top < h - c.bottom ? ids([[c.left, c.top], [w - c.right, h - c.bottom]]) : []
+        asked.current = latest.current.onSeen([...new Set([...open, ...ids([[0, 0], [w, h]])])])
+      }, REST)
+    })
     const el = document.createElement('div')
     el.className = 'me'
     el.innerHTML = '<b></b><i></i>'
     dot.current = { marker: new Marker({ element: el }), el }
     return () => {
+      clearTimeout(soon)
       map.current = null
       dot.current = null
       m.remove()
@@ -252,8 +296,13 @@ export default memo(function MapView(props: MapProps) {
     void (map.current?.getSource(id) as GeoJSONSource | undefined)?.setData(data)
   }
 
-  useEffect(() => fill('places', features(props.picked ? props.places.filter((p) => p !== props.picked) : props.places, props.picked ? {} : props.tags)), [ready, props.places, props.tags, props.picked])
-  useEffect(() => fill('picked', features(props.picked ? [props.picked] : [], props.tags)), [ready, props.picked, props.tags])
+  // About 10 m. Which way a tag hangs does not change with every step.
+  const spot = props.me && `${props.me.lat.toFixed(4)},${props.me.lng.toFixed(4)}`
+  const tags = props.picked ? NO_TAGS : props.tags
+  useEffect(() => { asked.current = false }, [props.places, spot])
+  useEffect(() => fill('places', features(props.picked ? props.places.filter((p) => p !== props.picked) : props.places, tags, props.me)), [ready, props.places, tags, props.picked, spot])
+  useEffect(() => fill('picked', features(props.picked ? [props.picked] : [], props.picked && props.pickedTag ? new Map([[props.picked.ids[0], props.pickedTag]]) : NO_TAGS, null)), [ready, props.picked, props.pickedTag])
+  useEffect(() => fill('me', props.me ? { type: 'Point', coordinates: [props.me.lng, props.me.lat] } : NOTHING), [ready, spot])
   useEffect(() => fill('route', lineOf(props.route)), [ready, props.route])
   useEffect(() => {
     fill('halo', props.me && !props.rough && props.me.accuracy > 25 ? halo(props.me, props.me.accuracy) : NOTHING)
@@ -349,6 +398,12 @@ export default memo(function MapView(props: MapProps) {
 })
 
 const BOLD_FONT = ['Noto Sans Bold']
+/** From this zoom on a tag has its second line. A whole number, because the map lays its words out for whole ones. */
+const CLOSE = 13
+/** How long the map lies still before the drives to what it shows are asked for. */
+const REST = 700
+/** The dot that is you, with a little air, in pixels. */
+const ROOM = 20
 /** A map this wide has room to show more than the three nearest. */
 const ROOMY = 1000
 /** Extra room at the top keeps things clear of the map's credits. */

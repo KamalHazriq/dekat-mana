@@ -25,10 +25,14 @@ interface Saved {
   tabs?: Record<string, string[]>
   who?: string
   owner?: string
+  /** Places whose adding was sent and not answered yet. The sheet may have them. */
+  tried?: string[]
 }
 
 type Storage_ = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 const KEY = 'dekat.list'
+/** Which list this phone is on. It changes when another sheet or a friend's list is opened. */
+const listNow = (s: Storage_ | null) => `${s?.getItem('dekat.connection')}|${s?.getItem('dekat.fromFile')}`
 
 /** Somebody else's visit goes under their name, as the sheet does it, and leaves the owner's columns alone. */
 function under(who: string, change: object, cell: Cell = ''): Record<string, Cell | undefined> {
@@ -80,6 +84,10 @@ export class ListStore {
   private busy: Promise<void> | null = null
   private again = false
   private closed = false
+  /** Every change this window has had, so those of a second window can be told apart. */
+  private mine = new Set<string>()
+  private written = ''
+  private on = ''
 
   constructor(
     private backend: Backend | null,
@@ -88,6 +96,7 @@ export class ListStore {
   ) {
     this.saved.values = starter
     try {
+      this.on = listNow(storage)
       const raw = storage?.getItem(KEY)
       if (raw) {
         const s = JSON.parse(raw) as Saved
@@ -97,6 +106,7 @@ export class ListStore {
     } catch {
       /* unreadable copy: start from the sheet */
     }
+    this.own(this.saved.queue)
     this.publish({})
   }
 
@@ -120,6 +130,7 @@ export class ListStore {
   changeAll(ops: Op[]) {
     if (!ops.length) return
     this.saved.queue.push(...ops)
+    this.own(ops)
     this.persist()
     this.publish({})
     void this.sync()
@@ -133,7 +144,9 @@ export class ListStore {
       : -1
     // What was changed on it since goes too.
     if (pending >= 0 && op.type === 'remove') this.saved.queue = this.saved.queue.filter((q, i) => i !== pending && !(q.type === 'update' && q.ids.includes(op.id)))
-    else this.saved.queue.push(op)
+    // When only the answer was lost the sheet has it, so the sheet is told as well.
+    if (pending < 0 || (op.type === 'remove' && this.saved.tried?.includes(op.id))) this.saved.queue.push(op)
+    this.own([op])
     this.persist()
     this.publish({})
     void this.sync()
@@ -164,6 +177,7 @@ export class ListStore {
     let together = Boolean(backend.sendMany)
     const settle = (op: Op, why: BackendError | null) => {
       this.saved.queue.shift()
+      if (op.type === 'add') this.saved.tried = this.saved.tried?.filter((id) => id !== op.row.id)
       // It said no for good. Drop it, or it would block everything behind it.
       if (why) {
         refused = why
@@ -175,6 +189,12 @@ export class ListStore {
     try {
       while (this.saved.queue.length) {
         const group = this.saved.queue.slice(0, together ? 25 : 1)
+        const adds = group.flatMap((op) => (op.type === 'add' && !this.saved.tried?.includes(op.row.id) ? [op.row.id] : []))
+        if (adds.length) {
+          this.saved.tried = [...(this.saved.tried ?? []), ...adds]
+          // The app may be closed before the answer comes.
+          this.persist()
+        }
         try {
           if (group.length > 1) {
             const said = await backend.sendMany!(group)
@@ -186,7 +206,11 @@ export class ListStore {
           }
         } catch (e) {
           const err = asError(e)
-          if (err.code === 'offline') throw err
+          if (err.code === 'offline') {
+            if (!err.unsure) this.saved.tried = this.saved.tried?.filter((id) => !adds.includes(id))
+            this.persist()
+            throw err
+          }
           if (err.retry) {
             refused = err
             break
@@ -214,10 +238,21 @@ export class ListStore {
     }
   }
 
+  private own(ops: Op[]) {
+    for (const op of ops) this.mine.add(JSON.stringify(op))
+  }
+
   private persist() {
-    if (this.closed) return
+    if (this.closed || !this.storage) return
     try {
-      this.storage?.setItem(KEY, JSON.stringify(this.saved))
+      // A second window has moved on to another list, and this one must not be written over it.
+      if (listNow(this.storage) !== this.on) return
+      const there = this.storage.getItem(KEY)
+      let queue = this.saved.queue
+      // A second window on the same list may have changes of its own waiting. They stay.
+      if (there && there !== this.written) queue = [...queue, ...waitingIn(there).filter((op) => !this.mine.has(JSON.stringify(op)))]
+      this.written = JSON.stringify({ ...this.saved, queue })
+      this.storage.setItem(KEY, this.written)
     } catch {
       /* storage full or blocked: the app still works while it is open */
     }
@@ -257,6 +292,15 @@ export class ListStore {
     })
     const last = this.snap.places
     return kept.length === last.length && kept.every((p, i) => p === last[i]) ? last : kept
+  }
+}
+
+function waitingIn(text: string): Op[] {
+  try {
+    const { queue } = JSON.parse(text) as Saved
+    return Array.isArray(queue) ? queue : []
+  } catch {
+    return []
   }
 }
 
