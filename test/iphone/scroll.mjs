@@ -13,6 +13,7 @@
 import { execFile, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, request } from 'node:http'
+import { cpus, loadavg } from 'node:os'
 import { extname, join } from 'node:path'
 
 const { UDID, SHOTS = 'iphone-shots', WDA } = process.env
@@ -120,8 +121,9 @@ let stood = []
 let looking = null
 const lookInside = () => (looking ??= (async () => {
   const ask = (cmd, args) => new Promise((ok) => execFile(cmd, args, { maxBuffer: 1e8, timeout: 90_000 }, (e, out) => ok(String(out ?? ''))))
-  const all = (await ask('ps', ['-axo', 'pid=,stat=,%cpu=,comm='])).split('\n').map((l) => l.trim().match(/^(\d+) +(\S+) +(\S+) +(.*)$/))
-    .filter((m) => m && /WebKit\.(WebContent|GPU)|MobileSafari|WebDriverAgentRunner-Runner$/.test(m[4]))
+  const every = (await ask('ps', ['-axo', 'pid=,stat=,%cpu=,comm='])).split('\n').map((l) => l.trim().match(/^(\d+) +(\S+) +(\S+) +(.*)$/)).filter(Boolean)
+  console.log(`INSIDE the Mac, at ${Math.round((Date.now() - opened) / 1000)} s, ${loadavg()[0].toFixed(1)} programs waiting for ${cpus().length} processors: ${every.sort((a, b) => b[3] - a[3]).slice(0, 8).map((m) => `${m[4].split('/').pop()} ${m[3]}%`).join(', ')}`)
+  const all = every.filter((m) => /WebKit\.(WebContent|GPU)|MobileSafari|WebDriverAgentRunner-Runner$/.test(m[4]))
   mkdirSync(SHOTS, { recursive: true })
   for (const [, pid, stat, cpu, comm] of all) {
     const name = comm.split('/').pop()
