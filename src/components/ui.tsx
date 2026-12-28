@@ -103,7 +103,7 @@ export function Pill<T extends string>({ label, value, options, onChange }: { la
   const line = (o: { value: T; label: string }) => <option key={o.value} value={o.value}>{o.label}</option>
   const groups = [...new Set(options.flatMap((o) => (o.group ? [o.group] : [])))]
   return (
-    <span className="relative inline-flex min-h-12 min-w-0 flex-1 items-center justify-between gap-1.5 rounded-ui bg-panel pr-3 pl-4 max-[359px]:flex-auto max-[359px]:pr-2 max-[359px]:pl-3 font-bold hover:bg-press has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me">
+    <span className="relative inline-flex min-h-12 min-w-0 flex-1 basis-32 items-center justify-between gap-1.5 rounded-ui bg-panel pr-3 pl-4 max-[359px]:flex-auto max-[359px]:pr-2 max-[359px]:pl-3 font-bold hover:bg-press has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me">
       <span className="truncate" aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
       <ChevronDown className="size-5 shrink-0 text-muted" strokeWidth={2.5} aria-hidden="true" />
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="absolute inset-0 size-full cursor-pointer appearance-none bg-bg text-ink opacity-0">
@@ -118,7 +118,7 @@ export function Choice<T extends string>({
   label, value, options, onChange,
 }: { label: string; value: T; options: { value: T; label: string; icon?: ReactNode }[]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-ui bg-panel p-1">
+    <div role="group" aria-label={label} className="flex flex-wrap rounded-ui bg-panel p-1">
       {options.map((o) => (
         <button
           key={o.value}

@@ -51,7 +51,7 @@ export function SettingsSheet({
                 {c.value === look.colour && <Check className="size-5.5" strokeWidth={3} />}
                 <span className="absolute -right-0.5 -bottom-0.5 size-4.5 rounded-full border-2 border-page bg-go" />
               </span>
-              <span className={`mt-1 text-[0.9375rem] ${c.value === look.colour ? 'font-extrabold' : 'text-muted'}`}>{c.label}</span>
+              <span className={`mt-1 text-[min(0.9375rem,17px)] ${c.value === look.colour ? 'font-extrabold' : 'text-muted'}`}>{c.label}</span>
             </button>
           ))}
         </div>
