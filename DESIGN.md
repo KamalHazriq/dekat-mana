@@ -6,13 +6,16 @@ A warung's menu board, behind frosted glass, over the map. The board is the head
 list is the menu, and where a menu has its price, a place has its minutes. You read down
 the numbers and pick. The map is always there underneath, so its colours show through.
 
+Faint rings run over the board. Each ring is a few more minutes from where you are, which is
+how the whole app sees a map. Insights draws the same rings with the places on them.
+
 What it is not: a green map app with pills, or a cream page with fine serifs.
 
 ## Rules
 
-1. **Minutes lead.** The biggest thing on any screen is how long it takes to get there. The nearest place is set larger, because it is the answer the app is opened for.
+1. **Minutes lead.** The biggest thing on any screen is how long it takes to get there. The nearest place gets a card of its own at the top, with minutes three times as tall as in the lines under it, because it is the answer the app is opened for. Beside them is its photo, or a small dial with north at the top that points to it.
 2. **One colour means go.** Add, Directions, the route and the chosen tag. It is yellow, or orange on the blue board. Nothing else has it, so there is one obvious thing to press.
-3. **One board a screen.** It says where you are and what is shown. Forms and place pages do without it.
+3. **One board a screen.** It says where you are and what is shown. Forms and place pages do without it. On Insights the board runs on under the header: the count, the finding and the day are the same board, not a second one. On a wide screen that part stands at the head of the stage.
 4. **No stand-in pictures.** A place without a photo has none, like most lines on a menu. A small drawing in the colour of its kind says what it is, always beside the word. On a card its minutes fill a signboard in the colour of its kind instead, with a dial that points to it when there is room.
 5. **The map uses the same numbers.** The nearest few carry a tag with their minutes over their distance, as in the list. The rest are dots. On Been the tags carry the person's own stars, because the trip is behind them. Roads stay quieter than any tag: the places are the brightest thing on the map.
 6. **One tap first, the rest later.** A star, a save or a "yes" is enough. Dates fill themselves in, and words and photos are never asked for. Everything can be undone.
@@ -23,16 +26,25 @@ What it is not: a green map app with pills, or a cream page with fine serifs.
 11. **Minutes with the distance under them.** The minutes are for the usual traffic at that hour, so they
    stay honest at six in the evening. A walk carries a pair of footprints. A pin that was matched to the
    wrong place says so, and shows neither the rating nor the kind of that other place.
-12. **A mouse can point.** On a wide screen, resting on a line raises its card on the map, and resting on
+12. **A shape beside every colour.** Where a chart shows the kinds, food is a circle, a cafe a square, an activity a triangle and a date a diamond. The colours of food and a cafe look the same to many people who are colour-blind, so a colour never says it alone.
+13. **A finding, then the figures.** Each part of Insights opens with one sentence that says what the numbers mean, and the numbers under it show why. Every place in it can be opened. A part with too little to say stays away.
+14. **A mouse can point.** On a wide screen, resting on a line raises its card on the map, and resting on
    a pin marks its line. A finger gets there with one tap instead.
 
 ## Pages
 
-Nearby, Discover and Been sit at the bottom, where a thumb reaches, with Add always in the
-same corner. Each page has one button in its header that turns the list into a game of one
-at a time: Pick for me, Swipe, Rate. All three are the same pile of cards or the same big
-stars, so there is one thing to learn. A card can be dragged, thrown, tapped or moved with
-the arrow keys.
+Nearby, Discover, Insights and Been sit at the bottom, where a thumb reaches, with Add always in
+the same corner. On a narrow phone Add is only its plus, because four pages need the room.
+
+Three of the pages have one button in their header that shows the list one at a time: Pick for
+me, Swipe, Rate. All three are the same pile of cards or the same big stars, so there is one
+thing to learn. A card can be dragged, thrown, tapped or moved with the arrow keys. On Insights
+that button is Plan a day.
+
+Insights answers one question: how much of the list is in reach, and when. You choose the
+minutes in the header, and the count, the rings and the list all follow. On a phone it is one
+page to scroll. On a wide screen the list keeps its place at the side, and the rest has the room
+of the map: the board beside the rings, and under them the other findings in two columns.
 
 Whatever needs a second person, or more than one place, is behind one button beside
 Settings: choose together, plan a day out, send places, share the list. They use the same
@@ -54,6 +66,8 @@ to read lies on a clearer card on top of it, so a busy map never gets behind sma
 - A blur is worked out again for every frame that something moves in front of it or behind it. So only the pane and the tab bar have one, and the pane turns to paint while it covers the map. The search bar and the round buttons are nearly solid instead. Forms cover the list, not the map, so they are paint.
 - Nothing on the map moves for ever. The dot pulses three times and stops.
 - It can be turned off in settings, and it is off when the phone asks for less transparency or cannot blur. Then every surface is simply its own colour.
+- The bar has a cut edge: a line of light along its upper lip and a little shade along the lower one. Both are drawn, not blurred, so they cost nothing.
+- Insights on a wide screen has no map behind it, so nothing there is glass. Its ground is paint.
 - Buttons on the pane and buttons on a card are different colours (panel and tint), because they lie on different things.
 
 ## Colour
@@ -83,8 +97,13 @@ Text has at least 4.5 to 1 contrast on every surface it is used on, coloured mar
 
 Sofia Sans Semi Condensed, one family, hosted with the app. Narrow enough for long
 Malay names beside a big number. Body 17 px, details 15 px, headings
-inside a page 20 px, names 19 to 30 px, minutes
-30 to 44 px, and up to 100 px on a card. Numbers in columns use figures of equal width.
+inside a page 20 px, names 19 to 30 px. Numbers in columns use figures of equal width.
+
+Minutes and counts have a face of their own, `figure`: Sofia Sans Extra Condensed at one heavy
+weight. It is so narrow that a number can be twice as tall in the same column. Minutes are 40 px
+in a line, 72 px on a place page, 104 px for the nearest place and up to 136 px on a card. The file
+is 2 KB, because it holds only digits and the few marks between them. So it is for numbers
+alone, and a word beside one is set in the family above.
 
 ## Shape and movement
 

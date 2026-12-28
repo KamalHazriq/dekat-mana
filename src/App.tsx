@@ -1,4 +1,4 @@
-import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Search, Settings2, Star, Users, X } from 'lucide-react'
+import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Route as RouteIcon, Search, Settings2, Star, Users, X } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AreaSheet, type PickedArea } from './components/AreaSheet'
 import { addFresh, InboxSheet } from './components/InboxSheet'
@@ -18,7 +18,7 @@ import { Compass } from './components/Way'
 import { Tabs, type Tab } from './components/Tabs'
 import { PlanSheet, VisitSheet } from './components/VisitSheet'
 import { ConnectForm } from './components/ConnectForm'
-import { minutesAway, PlaceRow, priceOf, walkMinutes, walks, type Away, type Price } from './components/PlaceCard'
+import { minutesAway, PlaceRow, priceOf, type Away, type Price } from './components/PlaceCard'
 import { pointing } from './map/hot'
 import type { Tag } from './map/MapView'
 import { AddSheet, hasDraft } from './components/PlaceForm'
@@ -37,13 +37,14 @@ import { sortInbox } from './data/inbox'
 import { copyPicture, ownPhoto, usePicture } from './data/pictures'
 import { fetchDrives, fetchRoute, guessMinutes, knownDrive, type Route } from './data/routes'
 import type { ListStore } from './data/store'
+import { BESIDE, useBeside } from './hooks/useBeside'
 import { useCompass } from './hooks/useCompass'
 import { Hours, useClock } from './hooks/useHours'
 import { useLocation } from './hooks/useLocation'
 import { useTrending } from './hooks/useTrending'
 import { ago, keepStorage, load, save } from './lib/device'
-import { BANDS, bandOf, bearing, distance, formatDistance, type Point } from './lib/geo'
-import { foodOf, foodsIn } from './lib/foods'
+import { BANDS, bandOf, bearing, distance, formatDistance, walkMinutes, walks, type Point } from './lib/geo'
+import { foodOf, foodsIn, type Food } from './lib/foods'
 import { placeless } from './lib/ideas'
 import { useBack } from './lib/layers'
 import { rowFrom, type Arrival } from './lib/pack'
@@ -52,9 +53,11 @@ import { dropSecondTap } from './lib/taps'
 import { useTheme } from './lib/theme'
 import { endTrip, tripsToAsk } from './lib/trips'
 import { keepSearch } from './lib/searches'
-import { byMonth, byStars, dayKey, sayDay, taste, trendedIn } from './lib/visits'
+import { byMonth, byStars, dayKey, sayDay, soon, taste, trendedIn } from './lib/visits'
 
 const MapView = lazy(() => import('./map/MapView'))
+/** A page of its own, so the list does not wait for it. */
+const Insights = lazy(() => import('./components/Insights'))
 /** "9 min" over "5.2 km", as in the list. */
 const tagOf = ({ figure, unit, far }: Price): Tag => (!figure || figure === '0' ? { says: 'Here' } : { says: unit === 'drive' ? figure : `${figure} ${unit.split(' ')[0]}`, far })
 
@@ -111,11 +114,15 @@ const PASS: Record<Filter, (p: Place) => boolean> = {
 const TAGS = 7
 /** A wide map has room for more of them. */
 const TAGS_WIDE = 16
-const TAB = (t: string): Tab => (t === 'new' || t === 'been' ? t : 'near')
+const TAB = (t: string): Tab => (t === 'new' || t === 'insights' || t === 'been' ? t : 'near')
 const NOUN: Record<Topic, [one: string, many: string]> = { food: ['place to eat', 'places to eat'], cafe: ['cafe', 'cafes'], activity: ['thing to do', 'things to do'], date: ['idea for a date', 'ideas for a date'] }
 /** A few new names in the sheet are added without asking. More than that, or a possible double, is shown first. */
 const QUIET = 8
 const PAGE = 30
+/** How many minutes count as in reach, on Insights. */
+const LIMITS = [10, 20, 30, 45, 60]
+/** One question to the road service holds 40 places. The rest of a long list is guessed from the distance. */
+const ASKED = 40
 const OLD_FIX = 6 * 3600_000
 
 export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello, start, arrival, onArrived, onLink, onBegin, linkFor, guestOf, onHome }: Props) {
@@ -131,6 +138,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const [topic, setTopic] = useState<Topic>(() => ((t: Topic) => (TOPICS.includes(t) ? t : 'food'))(load('topic', 'food')))
   const [food, setFood] = useState<FoodPick>('')
   const [order, setOrder] = useState<'latest' | 'best'>('latest')
+  const [limit, setLimit] = useState(() => ((n: number) => (LIMITS.includes(n) ? n : 20))(load('limit', 20)))
   const [area, setArea] = useState<PickedArea | null>(() => load('area', null))
   const [typed, setQuery] = useState('')
   /** What is searched for. It may be a letter behind the box, so the letters never wait for the list. */
@@ -160,6 +168,10 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** Results of a search that are not on the list. */
   const [extra, setExtra] = useState<Find[]>([])
 
+  const beside = useBeside()
+  /** Where Insights goes when the list stands beside it. */
+  const [stage, setStage] = useState<HTMLElement | null>(null)
+
   const list = usePanel()
   const detail = usePanel()
   const input = useRef<HTMLInputElement>(null)
@@ -169,8 +181,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   useEffect(() => save('filter', filter), [filter])
   useEffect(() => save('topic', topic), [topic])
   useEffect(() => save('area', area), [area])
+  useEffect(() => save('limit', limit), [limit])
   useEffect(() => setCount(PAGE), [tab, filter, query, food])
-  useEffect(() => setFood(''), [filter])
 
   // Read the sheet on opening, on coming back to the app, and when the signal returns.
   useEffect(() => {
@@ -224,7 +236,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const eating = tab === 'near' && !searching && (filter === 'food' || filter === 'cafe')
   const isFood = (p: Place) => !food || !eating || (foodOf(p) || 'other') === food
   const shown = useMemo<Place[]>(
-    () => (searching ? snap.places.filter((p) => matches(p, query)) : tab === 'new' ? newFinds : tab === 'been' ? snap.places.filter((p) => p.visited) : snap.places.filter((p) => PASS[filter](p) && isFood(p))),
+    () => (searching ? snap.places.filter((p) => matches(p, query)) : tab === 'new' ? newFinds : tab === 'been' ? snap.places.filter((p) => p.visited) : tab === 'insights' ? snap.places.filter(PASS.all) : snap.places.filter((p) => PASS[filter](p) && isFood(p))),
     [snap.places, newFinds, tab, filter, query, searching, food],
   )
   // By length of trip, then by the minutes shown beside each place.
@@ -273,7 +285,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }, [inbox, snap.loading])
 
   // Driving times for what is on screen first.
-  const visible: { place: Place & Point }[] = [...extra.flatMap((f) => (hasLocation(f) ? [{ place: f as Find & Point }] : [])), ...near.slice(0, count)]
+  const visible: { place: Place & Point }[] = [...extra.flatMap((f) => (hasLocation(f) ? [{ place: f as Find & Point }] : [])), ...near.slice(0, tab === 'insights' && !searching ? ASKED : count)]
   const askFor = visible.map((n) => n.place.ids[0]).join()
   useEffect(() => {
     if (!origin || !visible.length || mode === 'preview') return
@@ -329,12 +341,34 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     setQuery('')
     setAsking(false)
     // The same tab again goes back to the top, as it does everywhere else.
-    if (t === tab && !searching) list.go('half')
+    const rest = t === 'insights' ? 'full' : 'half'
+    if (t === tab && !searching) list.go(rest)
     else {
       setTab(t)
-      requestAnimationFrame(() => list.go('half', false))
+      requestAnimationFrame(() => list.go(rest, false))
     }
   }
+
+  /** Another filter starts with every kind of food, unless one is asked for with it. */
+  function choose(f: Filter, kind: FoodPick = '') {
+    if (f !== filter || kind) setFood(kind)
+    setFilter(f)
+  }
+  const seeKind = useCallback((sort: Exclude<Filter, 'all'>, kind: Food | '') => {
+    setFood(kind)
+    setFilter(sort)
+    setTab('near')
+    requestAnimationFrame(() => list.go('half', false))
+  }, [])
+  /** Up to four that lie close together, for today or, once the evening is well on, for tomorrow. */
+  const seeDayOut = useCallback((places: Place[]) => {
+    const [today, tomorrow] = soon()
+    setOuting({ day: (new Date().getHours() >= 20 ? tomorrow : today).day, ids: places.slice(0, 4).map((p) => p.ids[0]) })
+    setForm('dayout')
+  }, [])
+  const seeRates = useCallback(() => setForm('rate'), [])
+  const seeIdeas = useCallback(() => setForm('ideas'), [])
+  const seeFoods = useCallback(() => setForm('foods'), [])
 
   const onList = (f: Find) => findDuplicate(snap.places, f.name, f.placeId)
   /** Puts it on the list, or straight into the diary when they have been. Gives back its new id. */
@@ -412,7 +446,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
   const covered = useCallback(() => {
     const box = bar.current?.getBoundingClientRect()
-    if (matchMedia('(min-width: 860px), (min-width: 560px) and (max-height: 500px)').matches) return { top: 0, right: 0, bottom: 0, left: (box?.right ?? 0) + 12 }
+    if (matchMedia(BESIDE).matches) return { top: 0, right: 0, bottom: 0, left: (box?.right ?? 0) + 12 }
     const open = detail.ref.current ?? list.ref.current
     return { top: box?.bottom ?? 0, right: 0, bottom: hiddenBelow(open), left: 0 }
   }, [])
@@ -427,12 +461,16 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const onMap = useMemo(() => (extra.length ? [...shown, ...extra] : shown), [shown, extra])
   const head = whereText()
   const clock = useClock()
+  // Without a position Insights has no board of its own to join to the header.
+  const page = searching || (tab === 'insights' && !origin) ? undefined : tab
+  /** The dashboard has the place of the map. */
+  const staged = beside && tab === 'insights' && !searching && !picked
 
   return (
     // Left and right only mean something from where the phone really is.
     <Compass.Provider value={here && !area ? compass : null}>
     <Hours.Provider value={clock}>
-    <div className={`shell fixed inset-0 overflow-hidden bg-panel ${noMap ? 'no-map' : ''}`}>
+    <div data-page={page} className={`shell fixed inset-0 overflow-hidden bg-panel ${noMap ? 'no-map' : ''}`}>
       {map && (
         <MapGuard onFail={() => setMap(false)}>
           <Suspense fallback={null}>
@@ -456,6 +494,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           </Suspense>
         </MapGuard>
       )}
+
+      {/* A place that is open has the map. The page waits behind it and keeps its place. */}
+      {beside && tab === 'insights' && !searching && <div ref={setStage} role="region" aria-label="Your list as a whole" className={`stage ${picked ? 'invisible' : ''}`} />}
 
       <div ref={bar} role="search" className="top-bar absolute inset-x-0 top-0 z-20 flex gap-2.5 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <label className="floats flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full pl-4.5 focus-within:outline-3 focus-within:outline-me">
@@ -489,11 +530,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
 
       <Panel
         panel={list}
+        start={tab === 'insights' ? 'full' : 'half'}
         fits={`${tab}${searching}${near[0]?.place.ids[0] ?? ''}`}
         hidden={picked !== null}
         overTabs
-        label={searching ? 'Search results' : tab === 'new' ? 'Trending places' : tab === 'been' ? 'Places you have been to' : 'Your places, nearest first'}
-        floating={gps && map && (
+        label={searching ? 'Search results' : tab === 'new' ? 'Trending places' : tab === 'been' ? 'Places you have been to' : tab === 'insights' ? 'Insights' : 'Your places, nearest first'}
+        floating={gps && map && !staged && (
           <RoundButton label="Show where I am" onClick={locate} className={`floats size-12 ${here && !area ? 'text-me' : 'text-muted'}`}>
             {here || loc.status === 'finding' ? <LocateFixed className="size-5.5" /> : <LocateOff className="size-5.5" />}
           </RoundButton>
@@ -522,7 +564,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       >
         <div className="pb-6" {...pointing}>
           {asking && !searching && <SearchIdeas onPick={(words) => { setQuery(words); input.current?.blur() }} />}
-          {searching ? results() : tab === 'new' ? discover() : tab === 'been' ? diary() : nearby()}
+          {searching ? results() : tab === 'new' ? discover() : tab === 'been' ? diary() : tab === 'insights' ? insights() : nearby()}
         </div>
       </Panel>
 
@@ -590,7 +632,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       )}
       {form === 'foods' && (
         <FoodRun
-          places={snap.places.filter((p) => PASS[filter](p) && !foodOf(p) && (p.category === 'food' || p.category === 'cafe'))}
+          places={snap.places.filter((p) => PASS[tab === 'insights' ? 'all' : filter](p) && !foodOf(p) && (p.category === 'food' || p.category === 'cafe'))}
           onSay={(p, change) => store.change({ type: 'update', ids: p.ids, patch: change })}
           onClose={() => { setForm(null); setFood('') }}
         />
@@ -785,11 +827,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       const look = trend.shelf[topic].look
       return (look && trendedIn(look.at)) || (look && trend.shelf[topic].mine ? `Trending near ${look.area}` : 'Trending now')
     }
-    if (area) return `Near ${area.name}`
+    const from = tab === 'insights'
+    if (area) return `${from ? 'From' : 'Near'} ${area.name}`
     if (here || last) {
       const spot = here ?? last!
       const by = areas.map((a) => ({ a, m: distance(spot, a) })).sort((x, y) => x.m - y.m)[0]
       const name = by && by.m < 3_000 ? by.a.name : ''
+      if (from) return name ? `From ${name}` : here ? 'From where you are' : 'From your last position'
       if (here) return name ? `Near ${name}` : 'Near you'
       return name ? `Last near ${name}` : 'Your last position'
     }
@@ -811,6 +855,10 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       const past = trendedIn(look.at)
       return mine ? (past ? `${n} near ${look.area}` : n) : past ? n : `${n}, found ${sayDay(dayKey(new Date(look.at)))}`
     }
+    if (tab === 'insights' && origin) {
+      const been = snap.places.filter((p) => p.visited).length
+      return `${shown.length} to go${been ? `, ${been} been` : ''}`
+    }
     if (area) return gps ? 'Tap to go back to your location' : 'Tap to change'
     if (here && here.accuracy > 500) return `Only accurate to ${formatDistance(here.accuracy)}. Turn on Precise Location`
     if (here) {
@@ -826,6 +874,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function headButton() {
     const look = 'on-board flex min-h-12 shrink-0 items-center gap-2 rounded-ui bg-board-lift pr-4 pl-3.5 text-[1.0625rem] font-bold text-white hover:brightness-90 active:scale-[0.97] motion-safe:transition-transform'
     if (searching) return null
+    if (tab === 'insights') return near.length > 1 && <button type="button" className={look} onClick={() => { setOuting(null); setForm('dayout') }}><RouteIcon className="size-5.5" aria-hidden="true" /> Plan a day</button>
     if (tab === 'near') return near.length > 2 && <button type="button" className={look} onClick={() => setForm('decide')}><Dices className="size-5.5" aria-hidden="true" /> <span>Pick<span className="max-[359px]:sr-only"> for me</span></span></button>
     if (tab === 'new') return newFinds.some((f) => !onList(f)) && <button type="button" className={look} onClick={() => setForm('swipe')}><Layers className="size-5.5" aria-hidden="true" /> Swipe</button>
     const unrated = shown.filter((p) => !p.stars).length
@@ -851,7 +900,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (searching) return <div className="h-2" />
     if (tab === 'new') return row('What to show', FILTERS.filter((f): f is { value: Topic; label: string } => f.value !== 'all'), topic, setTopic)
     if (tab === 'been') return row('Order', [{ value: 'latest', label: 'Latest' }, { value: 'best', label: 'Best rated' }], order, setOrder)
-    return row('What to show', FILTERS.filter((f) => f.value === 'all' || f.value === filter || snap.places.some(PASS[f.value])), filter, setFilter)
+    if (tab === 'insights') return origin ? row('How far', LIMITS.map((n) => ({ value: String(n), label: n === 60 ? '1 h' : `${n} min` })), String(limit), (v) => setLimit(Number(v))) : <div className="h-2" />
+    return row('What to show', FILTERS.filter((f) => f.value === 'all' || f.value === filter || snap.places.some(PASS[f.value])), filter, choose)
   }
 
   function nearby() {
@@ -864,6 +914,23 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         {near.length > count && <More onSeen={() => setCount((c) => c + PAGE)} />}
         {origin && near.length <= count && noPin()}
         {!near.length && !(loose.length && origin) && empty()}
+      </>
+    )
+  }
+
+  /** The list as a whole. Without a position it still knows what is saved and what was done. */
+  function insights() {
+    return (
+      <>
+        {(!origin || !snap.places.length) && empty()}
+        <MapGuard onFail={() => setToast({ text: 'That page could not be opened. Try again when there is signal' })}>
+          <Suspense fallback={null}>
+            <Insights
+              places={snap.places} origin={origin} rough={rough} limit={limit} drives={times} look={`${look.colour}${dark}${look.glass}`} stage={stage} beside={beside}
+              onOpen={openPlace} onKind={seeKind} onDayOut={seeDayOut} onRate={seeRates} onIdeas={seeIdeas} onFoods={seeFoods}
+            />
+          </Suspense>
+        </MapGuard>
       </>
     )
   }

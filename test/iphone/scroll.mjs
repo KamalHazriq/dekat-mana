@@ -266,6 +266,10 @@ async function run(build) {
   await js(function () { document.documentElement.style.fontSize = ''; return true })
   await wait(500)
   await screen('Discover', async () => { await reset(); await button('Discover') }, list)
+  await screen('Insights', async () => { await reset(); await button('Insights') }, [
+    ['the red header', '.board-head h1'], ['the number', '[aria-label="When to leave"] .figure'], ['the curve', '[data-slides]'], ['the circle', '[aria-label="Around you"] canvas'],
+    ['a place', '.sheet-body li button'], ['back down', '[aria-label="Around you"] canvas', false],
+  ])
   await screen('Been', async () => { await reset(); await button('Been') }, list)
   await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body li button') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
   await screen('Settings', async () => { await button('Back to the list'); await wait(500); await button('Settings') }, [['the words', 'dialog[open] p'], ['a button', 'dialog[open] .no-bar button'], ['back down', 'dialog[open] p', false]])

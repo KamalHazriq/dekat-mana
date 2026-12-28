@@ -5,7 +5,7 @@ import { googleKey, loadGoogle, refused } from '../data/google'
 import { dropPicture, ownPhoto } from '../data/pictures'
 import { formatDrive, type Drive } from '../data/routes'
 import { Hours, useSign } from '../hooks/useHours'
-import { bearing, compassWord, distance, type Point } from '../lib/geo'
+import { bearing, compassWord, distance, walks, type Point } from '../lib/geo'
 import { load } from '../lib/device'
 import { sayTime, sayWeek } from '../lib/hours'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
@@ -17,7 +17,7 @@ import { HoursSheet } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
 import { Mark } from './Mark'
 import { useSeen } from './Picture'
-import { minutesAway, priceOf, Rating, walks, Words } from './PlaceCard'
+import { minutesAway, priceOf, Rating, Words } from './PlaceCard'
 import { OwnStars } from './BeenRow'
 import { EditSheet } from './PlaceForm'
 import { Button, heading, LinkButton, RoundButton } from './ui'
@@ -132,7 +132,7 @@ export function PlacePanel({
             {price && metres !== null && origin && located && (
               <p className="min-w-0 flex-1">
                 <span className="tnum flex items-baseline gap-1.5">
-                  {price.figure && metres >= 30 && <b className="text-[2.75rem] leading-[0.86] font-extrabold tracking-[-0.02em]">{price.figure}</b>}
+                  {price.figure && metres >= 30 && <b className="figure text-[4.5rem] leading-[0.76]">{price.figure}</b>}
                   <b className="text-[1.25rem] leading-none whitespace-nowrap">{price.unit}</b>
                   {price.far && <b className="ml-3 text-[1.25rem] leading-none whitespace-nowrap">{price.far}</b>}
                 </span>

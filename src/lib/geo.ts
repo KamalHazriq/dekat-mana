@@ -56,6 +56,10 @@ export function formatDistance(m: number, rough = false): string {
   return `${Math.round(m / 1000)} km`
 }
 
+/** Under about a kilometre people walk, so the walk is what is shown. */
+export const walks = (metres: number, rough: boolean) => metres < 900 && !rough
+export const walkMinutes = (metres: number) => Math.max(1, Math.round((metres * 1.3) / 78))
+
 /** How the list is divided: by how much of a trip each place is. */
 export const BANDS = [
   { max: 900, label: 'On foot' },
