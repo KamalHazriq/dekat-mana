@@ -25,7 +25,27 @@ const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }
 // It listens for touches from the start: an iPhone only passes them to a page that was already listening when it was last drawn.
-const PROBE = `<script>addEventListener('touchstart',(e)=>{const t=e.touches[0];window.__felt={x:Math.round(t.clientX),y:Math.round(t.clientY),on:e.target.tagName+'.'+String(e.target.className?.baseVal??e.target.className).slice(0,40)}},{capture:true,passive:true});(async()=>{delete Navigator.prototype.serviceWorker;while(!window.__stop){try{const r=await fetch('/ask',{cache:'no-store'});const q=await r.json();if(!q.id)continue;let a;try{a={v:await (0,eval)(q.js)}}catch(e){a={e:String(e)}}await fetch('/told?'+q.id,{method:'POST',body:JSON.stringify(a)})}catch{await new Promise(k=>setTimeout(k,300))}}})()</script>`
+// It is a file of its own, and so is each question, because the page is opened with its own rules for what may run (its Content-Security-Policy), just as it goes out.
+const PROBE = '<script src="/probe.js"></script>'
+const PROBE_FILE = `
+  window.__refused = [];
+  addEventListener('securitypolicyviolation', (e) => window.__refused.push(e.effectiveDirective + ' refused ' + (e.blockedURI || 'something') + ' in ' + (e.sourceFile || 'the page')));
+  addEventListener('touchstart', (e) => { const t = e.touches[0]; window.__felt = { x: Math.round(t.clientX), y: Math.round(t.clientY), on: e.target.tagName + '.' + String(e.target.className?.baseVal ?? e.target.className).slice(0, 40) } }, { capture: true, passive: true });
+  (async () => {
+    delete Navigator.prototype.serviceWorker;
+    while (!window.__stop) {
+      try {
+        const q = await (await fetch('/ask', { cache: 'no-store' })).json();
+        if (!q.id) continue;
+        let a;
+        try {
+          await new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/question-' + q.id + '.js'; s.onload = ok; s.onerror = () => no(new Error('the question did not load')); document.head.append(s) });
+          a = { v: await window.__answer };
+        } catch (e) { a = { e: String(e) } }
+        await fetch('/told?' + q.id, { method: 'POST', body: JSON.stringify(a) });
+      } catch { await new Promise((k) => setTimeout(k, 300)) }
+    }
+  })()`
 let root = ''
 let listening = null
 let question = null
@@ -47,24 +67,44 @@ const server = createServer((req, res) => {
     })
     return
   }
+  if (path === '/probe.js' || (question && path === `/question-${question.id}.js`)) {
+    res.setHeader('content-type', 'text/javascript')
+    res.setHeader('cache-control', 'no-store')
+    return res.end(path === '/probe.js' ? PROBE_FILE : `window.__answer = (async () => ${question.js})()`)
+  }
+  if (path === '/worker.js') {
+    res.setHeader('content-type', 'text/javascript')
+    return res.end('postMessage(1)')
+  }
   if (path === '/warm') {
     res.setHeader('content-type', 'text/html')
     return res.end(`<!doctype html><meta name="viewport" content="width=device-width">${PROBE}<body style="margin:0;height:300vh;background:#cde;font:20px sans-serif;-webkit-user-select:none">Getting ready`)
   }
-  // Never answered, so the page stays as it is while a map loads.
-  if (/MapView|maplibre/i.test(path)) return
+  if (!/^\/(ask|told|question|probe)/.test(path)) asked.push(`${Date.now() - opened} ms ${path}`)
+  // Never answered, so the page stays as it is while a map loads. Its stylesheet is let go when the page has no styles without it.
+  if (/MapView|maplibre/i.test(path)) {
+    if (!path.endsWith('.css')) return
+    if (!letGo) return void held.push(() => serve(path, res))
+  }
+  serve(path, res)
+}).listen(4180, '127.0.0.1')
+let asked = []
+let opened = Date.now()
+let held = []
+let letGo = false
+function serve(path, res) {
   const file = join(root, path.endsWith('/') ? `${path}index.html` : path)
   if (!existsSync(file)) return res.writeHead(404).end()
   res.setHeader('content-type', TYPES[extname(file)] ?? 'text/plain')
   res.setHeader('cache-control', 'no-store')
   const body = readFileSync(file)
-  res.end(file.endsWith('index.html') ? body.toString().replace(/<meta[^>]*content-security-policy[^>]*>/i, '').replace('<head>', `<head>${PROBE}`) : body)
-}).listen(4180, '127.0.0.1')
+  res.end(file.endsWith('index.html') ? body.toString().replace('<head>', `<head>${PROBE}`) : body)
+}
 
 function deliver() {
   if (!question || question.sent || !listening) return
   question.sent = true
-  listening.end(JSON.stringify({ id: question.id, js: question.js }))
+  listening.end(JSON.stringify({ id: question.id }))
   listening = null
 }
 const js = (fn, ...args) => new Promise((ok, no) => {
@@ -133,6 +173,16 @@ const place = (find, up) => js(function (find, up) {
   return null
 }, find, up)
 
+/** Scrolls the open box until this is in the middle of the screen. Says whether there is such a thing. */
+const reach = (find) => js(function (find) {
+  const e = [...document.querySelectorAll(find)].find((x) => !x.closest('[inert]') && x.getBoundingClientRect().height)
+  const box = e?.closest('.sheet-scroll') ?? [...(e?.closest('dialog')?.querySelectorAll('*') ?? [])].find((x) => /auto|scroll/.test(getComputedStyle(x).overflowY) && x.tagName !== 'TEXTAREA')
+  if (!box) return false
+  const r = e.getBoundingClientRect()
+  box.scrollTop += r.top + Math.min(r.height, 200) / 2 - innerHeight * 0.55
+  return true
+}, find)
+
 // Where the page starts on the glass: press somewhere harmless and ask the page where that was.
 let shift = 0
 async function finger(x1, y1, x2, y2) {
@@ -169,10 +219,12 @@ async function aim(name) {
   shift = 0
   const began = Date.now()
   for (let i = 0; Date.now() - began < 150_000; i++) {
-    const felt = await finger(200, 330, 201, 331)
+    // An older version may have nothing there that feels a finger, so other heights are tried too.
+    const y = [330, 330, 520, 610][i % 4]
+    const felt = await finger(200, y, 201, y + 1)
     if (i < 4 || i % 5 === 0) shot(`${name.replace(/\W+/g, '-')}-${i}`)
     if (felt) {
-      shift = 330 - felt.y
+      shift = y - felt.y
       console.log(`${name}: felt after ${i + 1} tries, ${Math.round((Date.now() - began) / 1000)} s`)
       return felt
     }
@@ -185,7 +237,12 @@ async function aim(name) {
 let rows = []
 async function drag(screen, on, find, up = true, again = false) {
   if (up) await js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p && !document.querySelector('dialog[open]')) p.scrollTop = Math.min(p.scrollTop, 230); return true })
-  const from = find ? await place(find, up) : null
+  let from = find ? await place(find, up) : null
+  // What stands further down the page, such as the circle on Insights, is brought to the middle first.
+  if (find && !from && (await reach(find))) {
+    await wait(500)
+    from = await place(find, up)
+  }
   if (find && !from) return rows.push({ screen, on, ok: null, note: 'not on this screen' })
   const before = await look()
   const x = from?.x ?? before.box[0] + 60
@@ -211,6 +268,20 @@ async function slide(screen, on, find) {
   const felt = await finger(320, before.y, 90, before.y)
   const moved = (await row()).left - before.left
   rows.push({ screen, on, ok: before.could < 8 ? null : moved > Math.min(30, before.could / 2), moved: Math.round(moved), could: Math.round(before.could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `320,${before.y}`, note: 'sideways' })
+}
+/** Pulls a form down by its title. A long pull closes it, a short one lets it come back. It rests before the finger lifts, so only the distance counts. */
+async function pull(name, far, closes, again = false) {
+  const on = closes ? 'pulled down, closes' : 'pulled a little, stays'
+  const head = await js(function () { const r = [...document.querySelectorAll('dialog[open] .form-head')].at(-1)?.getBoundingClientRect(); return r && { x: Math.round(r.left + 90), y: Math.round(r.top + r.height / 2) } })
+  // The old version has no such title.
+  if (!head) return rows.push({ screen: name, on, ok: null, note: 'no title to pull' })
+  const felt = await finger(head.x, head.y, head.x, head.y + far)
+  if (!again && (!felt || Math.abs(felt.y - head.y) > 6)) {
+    if (felt) shift += head.y - felt.y
+    if (await js(function () { return !!document.querySelector('dialog[open]') })) return pull(name, far, closes, true)
+  }
+  const now = await js(function () { const d = [...document.querySelectorAll('dialog[open]')].at(-1); return { open: !!d, off: d ? Math.round(new DOMMatrix(getComputedStyle(d).transform).m42) : 0, page: Math.round(scrollY) } })
+  rows.push({ screen: name, on, ok: now.page === 0 && (closes ? !now.open : now.open && Math.abs(now.off) < 2), moved: now.off, felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `${head.x},${head.y}`, note: `${now.open ? 'open' : 'closed'}, the page itself moved ${now.page}` })
 }
 const press = (find) => js(function (find) { const e = [...document.querySelectorAll(find)].find((x) => !x.closest('[inert]')); e?.click(); return !!e }, find)
 const button = (words) => js(function (words) { const e = [...document.querySelectorAll('button,a')].find((x) => !x.closest('[inert]') && (x.getAttribute('aria-label') || x.textContent).trim().startsWith(words)); e?.click(); return !!e }, words)
@@ -240,8 +311,31 @@ async function run(build) {
   await wait(8000)
   await aim('warm again')
   await js(function () { window.__stop = true; return true })
+  asked = []
+  held = []
+  letGo = false
+  opened = Date.now()
   await openUrl(`/?${Date.now()}${SENT}`)
   for (let i = 0; i < 60 && !(await js(function () { return !!document.querySelector('.sheet-scroll') })); i++) await wait(1000)
+  // The page has to look like itself while the map is still on its way. If it does not, the map's stylesheet is let go, to see whether that was what it waited for.
+  const styles = () => js(function () {
+    const box = document.querySelector('.sheet-scroll')
+    return { on: !!box && /auto|scroll/.test(getComputedStyle(box).overflowY), sheets: [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => `${l.href.split('/').pop()} ${l.sheet ? 'is there' : 'is not there'}`) }
+  })
+  const first = await styles()
+  let look1 = first
+  for (let i = 0; i < 10 && !look1.on; i++) { await wait(1000); look1 = await styles() }
+  let after = ''
+  if (!look1.on) {
+    shot('no-styles')
+    letGo = true
+    held.splice(0).forEach((f) => f())
+    let look2 = look1
+    for (let i = 0; i < 10 && !look2.on; i++) { await wait(1000); look2 = await styles() }
+    after = look2.on ? '. They came as soon as the map’s stylesheet did' : `. They did not come with the map’s stylesheet either: ${look2.sheets.join(', ')}`
+  }
+  console.log(`${build}: styles ${first.on ? 'from the start' : look1.on ? 'after a while' : 'missing'}; ${look1.sheets.join(', ')}${after}\n  asked for: ${asked.join(' | ')}`)
+  rows.push({ screen: 'Before the map', on: 'the page has its styles', ok: look1.on ? null : false, note: `${look1.sheets.join(', ')}${after}` })
   const seen = await aim('start')
   console.log(`\n${build}: the page starts ${shift} points down the glass; first touch ${JSON.stringify(seen)}`)
 
@@ -266,14 +360,46 @@ async function run(build) {
   await js(function () { document.documentElement.style.fontSize = ''; return true })
   await wait(500)
   await screen('Discover', async () => { await reset(); await button('Discover') }, list)
+  await screen('Insights', async () => { await reset(); await button('Insights') }, [
+    ['the red header', '.board-head h1'], ['the number', '[aria-label="When to leave"] .figure'], ['the curve', '[data-slides]'], ['the circle', '[aria-label="Around you"] canvas'],
+    ['a place', '.sheet-body li button'], ['back down', '[aria-label="Around you"] canvas', false],
+  ])
   await screen('Been', async () => { await reset(); await button('Been') }, list)
   await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body li button') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
   await screen('Settings', async () => { await button('Back to the list'); await wait(500); await button('Settings') }, [['the words', 'dialog[open] p'], ['a button', 'dialog[open] .no-bar button'], ['back down', 'dialog[open] p', false]])
+  // The same form, by its title. What is dragged inside it was tried just above, and it has to be open still.
+  await screen('Settings by its title', async () => { await js(function () { const b = document.querySelector('dialog[open] .sheet-words'); if (b) b.scrollTop = 0; return true }) }, [['inside it, at the top', 'dialog[open] .sheet-words p', false], ['inside it, up', 'dialog[open] .sheet-words p']])
+  for (const [far, closes] of [[60, false], [260, true]]) await pull('Settings by its title', far, closes).catch((e) => rows.push({ screen: 'Settings by its title', on: 'pulled', ok: false, note: String(e).slice(0, 200) }))
+  shot('Settings-pulled')
+  // Nothing is reset here: a finger on the list has to work at once.
+  await wait(600)
+  await drag('Behind a pulled form', 'a place', '.sheet-body li button').catch((e) => rows.push({ screen: 'Behind a pulled form', on: 'a place', ok: false, note: String(e).slice(0, 200) }))
   await screen('Add', async () => { await reset(); await wait(500); await button('Add') }, [['the form', 'dialog[open] label'], ['a field', 'dialog[open] input']])
   await screen('Pick for me', async () => { await reset(); await wait(500); await button('Pick for me') }, [['a card', 'dialog[open] .deck-card']])
   await screen('Send places', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Send places') }, [['a place to tick', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
   await screen('Day out', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Plan a day out') }, [['a place to tick', 'dialog[open] li label']])
   await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body li button']])
+
+  // Whether the page's own rules stood in the way of the page.
+  const rules = await js(function () { return { set: !!document.querySelector('meta[http-equiv="Content-Security-Policy" i]'), refused: [...new Set(window.__refused)] } })
+  rows.push({ screen: 'The page’s own rules', on: rules.set ? 'nothing is refused' : 'it has none', ok: rules.refused.length ? false : null, note: rules.refused.slice(0, 4).join('; ') })
+
+  // What those rules have to let through: the font of the figures, pictures kept on the phone, and the kinds of worker a map uses.
+  const lets = await js(async function () {
+    const soon = (p) => Promise.race([p, new Promise((k) => setTimeout(k, 5000, false))])
+    const picture = (src) => soon(new Promise((k) => { const i = new Image(); i.onload = () => k(true); i.onerror = () => k(false); i.src = src }))
+    const worker = (src) => soon(new Promise((k) => { try { const w = new Worker(src); w.onmessage = () => k(true); w.onerror = () => k(false) } catch { k(false) } }))
+    const g = document.createElement('canvas')
+    g.width = g.height = 4
+    const blob = await new Promise((k) => g.toBlob(k))
+    return {
+      'the font of the figures': [...document.fonts].some((f) => /Figure|Extra Condensed/i.test(f.family) && f.status === 'loaded'),
+      'a picture kept here': await picture(URL.createObjectURL(blob)), 'a picture in the page': await picture(g.toDataURL()),
+      'a worker of its own': await worker('/worker.js'), 'a worker made here': await worker(URL.createObjectURL(new Blob(['postMessage(1)'], { type: 'text/javascript' }))),
+    }
+  }).catch((e) => ({ [String(e).slice(0, 80)]: false }))
+  // The old version is only there for its scrolling.
+  for (const [on, ok] of Object.entries(lets)) rows.push({ screen: 'What the rules allow', on, ok: ok || !rules.set ? null : false, note: ok ? 'it works' : 'it does not work' })
 
   for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
   writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))

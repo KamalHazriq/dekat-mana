@@ -6,6 +6,12 @@ on:
   pull_request:
     paths: ['src/**', 'index.html', 'test/iphone/**', '.github/workflows/iphone.yml']
   workflow_dispatch:
+    inputs:
+      mac:
+        description: Which kind of Mac to ask for
+        type: choice
+        options: [macos-26-intel, macos-latest]
+        default: macos-26-intel
 
 permissions:
   contents: read
@@ -16,8 +22,9 @@ concurrency:
 
 jobs:
   scroll:
-    runs-on: macos-latest
-    timeout-minutes: 50
+    # GitHub is often short of its newer Macs (macos-latest). This older kind has the same iPhones, is free as well, and is slower.
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
         with:

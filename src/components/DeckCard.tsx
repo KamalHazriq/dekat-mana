@@ -23,9 +23,9 @@ export function DeckCard({ place, away, because }: { place: Place; away: Away | 
         {photo && <img src={pic.src} alt="" draggable={false} referrerPolicy="no-referrer" className="absolute inset-0 size-full object-cover" />}
         {price ? (
           <p className={`tnum relative flex min-w-0 flex-wrap items-baseline gap-x-2 ${photo ? '-mb-1 -ml-2 rounded-thumb bg-bg px-3 py-2 text-ink' : ''}`}>
-            {price.figure && <b className={`card-figure font-extrabold tracking-[-0.03em] ${photo ? 'text-[2.25rem] leading-[0.86]' : small ? 'text-[4.25rem] leading-[0.76]' : 'text-[6.25rem] leading-[0.74]'}`}>{price.figure}</b>}
-            <b className={photo ? 'text-[1.125rem] leading-none' : 'text-[1.5rem] leading-none'}>{price.unit}</b>
-            {price.far && <b className={photo ? 'ml-1.5 text-[1.125rem] leading-none' : 'ml-1.5 text-[1.5rem] leading-none'}>{price.far}</b>}
+            {price.figure && <b className={`card-figure figure ${photo ? 'text-[3rem] leading-[0.78]' : small ? 'text-[5.75rem] leading-[0.76]' : 'text-[8.5rem] leading-[0.74]'}`}>{price.figure}</b>}
+            <b className={`card-unit leading-none ${photo ? 'text-[1.125rem]' : 'text-[1.5rem]'}`}>{price.unit}</b>
+            {price.far && <b className={`card-unit card-far ml-1.5 leading-none ${photo ? 'text-[1.125rem]' : 'text-[1.5rem]'}`}>{price.far}</b>}
           </p>
         ) : <p className="relative text-[1.25rem] font-bold">{place.lat === null ? 'No pin yet' : ''}</p>}
         {pic && !photo && <img src={pic.src} alt="" draggable={false} referrerPolicy="no-referrer" className="size-16 shrink-0 self-start rounded-thumb bg-white object-cover" />}
@@ -37,7 +37,7 @@ export function DeckCard({ place, away, because }: { place: Place; away: Away | 
           {place.price && <span className={`ml-2 font-bold text-ink ${place.price.length > 16 ? '' : 'whitespace-nowrap'}`}>{place.price}</span>}
         </p>
         {door && <p className={`mt-1.5 leading-snug font-bold ${door.state === 'closed' ? 'text-warn' : ''}`}>{door.text}</p>}
-        {because && <p className="mt-1.5 line-clamp-2 leading-snug font-bold">{because}</p>}
+        {because && <p className="card-why mt-1.5 line-clamp-2 leading-snug font-bold">{because}</p>}
         {find?.until && <p className="mt-1.5 line-clamp-1 font-bold">Until {sayUntil(find.until)}</p>}
         {words && <p className="card-words mt-2.5 line-clamp-3 text-[1.125rem] leading-snug whitespace-pre-line">{words}</p>}
         {find?.get && <p className="card-try mt-2 line-clamp-2 text-[1.0625rem] leading-snug"><b>Try</b> {find.get}</p>}

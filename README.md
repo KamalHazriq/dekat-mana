@@ -4,10 +4,11 @@ The places on my wishlist, nearest first. Open it, and it shows you on a map wit
 the closest food, cafes and activities around you. "Dekat" is Malay for "near".
 It is a working name: change it in `index.html` and `vite.config.ts`.
 
-Three pages:
+Four pages:
 
 - **Nearby** is the wishlist on a map with you on it, by length of trip: on foot, within 5 km, within 15 km. The big number is minutes. **Pick for me** deals cards when nobody can decide, says why each one came up, points the way there, and learns from your stars.
 - **Discover** shows places people are talking about that are not on the list. Swipe right to save one. A new look adds to the page, and what was found before stays below it.
+- **Insights** answers how much of the list is in reach, and when. Choose the minutes, drag through the day, and the count, the circle around you and the list follow. Below that: where to park once for several places, what you save against where you have been, your stars beside Google's, and what is worth putting right.
 - **Been** is a diary: your own stars, the days you went, and a few words for next time. Its map shows your stars.
 - **Search** covers your list and beyond it. Put a name and an area together, such as "sushi sunway", then save the place or tap **I've been**.
 
@@ -21,6 +22,7 @@ And:
 - Plan a day to go, and it stands on top of the list. After the day, or after you opened directions, the app asks "Did you go?" and fills in the date.
 - Paste a TikTok or Google Maps link and the form fills itself in: name, type, area, price, notes and the video's cover. Every field can be changed, then or later.
 - Type a name straight into your sheet instead, and the app picks it up.
+- Every place on the map can say its minutes. Zoom out or move, and the places that come into view get theirs.
 - Driving time and the route for each place, then Google Maps or Waze to get there.
 - Fix a pin that is wrong. Pick an area by hand when GPS is off.
 - Light and dark, following your phone, or fixed to one in settings. Five colours to choose from, and the glass can be turned off.
@@ -184,10 +186,10 @@ There is no account and no tracking. To do its job the app asks these services:
 | Service | What it is sent |
 | --- | --- |
 | OpenFreeMap | Which part of the map you are looking at |
-| FOSSGIS routing | Where you are, rounded to about 100 m for the list and 10 m for a route, and where the places are |
+| FOSSGIS routing | Where you are, rounded to about 100 m for the list, the map and Insights and 10 m for a route, and where the places are |
 | Facebook | The page number of a business, to get its picture |
 | Wikipedia | The name of an activity, to find a photo |
-| OpenStreetMap | What you type, when the app's own directory has too few matches |
+| OpenStreetMap | What you search for, only when you ask to look further. Also the name of a new place from your sheet, when the app's own directory and Google do not know it. With both goes where you are, to about 10 km |
 | Your own script at Google | Your list, links you paste, and names or areas to find on the map |
 | TikTok | A TikTok link you paste, share or play |
 | Google | The place you open and what you search for, only if you added a key |
@@ -222,9 +224,9 @@ npm run build
 
 | Where | What |
 | --- | --- |
-| `src/lib` | Distance, reading the sheet's rows, finding a name in a caption, matching names, kinds of food, opening hours, the best order for a day, and links that carry places |
+| `src/lib` | Distance, reading the sheet's rows, finding a name in a caption, matching names, kinds of food, opening hours, the best order for a day, links that carry places, and what Insights works out (`insights.ts`) |
 | `src/map` | The map, its colours for each choice in settings, and the tags |
-| `src/components` | The screens. `PlaceForm.tsx` adds and edits, `InboxSheet.tsx` reviews new names, `Deck.tsx` is the pile of cards |
+| `src/components` | The screens. `PlaceForm.tsx` adds and edits, `InboxSheet.tsx` reviews new names, `Deck.tsx` is the pile of cards. `Insights.tsx` is that page, with `Radar.tsx` for the circle and `DayCurve.tsx` for the day |
 | `src/data/starter.ts` | The collection Discover opens with, and where each line was read |
 | `src/data/finds.ts` | Places that are not on the list: trending ones and search results |
 | `src/data/autofill.ts` | Turns a TikTok into a filled form |
@@ -240,6 +242,10 @@ npm run build
 | `test/browser` | Checks in a real browser with made-up places. `HANDOVER.md` says how to run them |
 | `scripts` | `directory.py` makes the directory, `hours.mjs` the opening hours, `icons.cjs` the icons |
 | `connect/connect.mjs` | Puts the script into the sheet and publishes it |
+
+The built page carries a Content-Security-Policy, made in `vite.config.ts`: only the app's own files, and Google Maps for
+those who added a key, may run as code. Something new that loads a script, a font or a frame from elsewhere has to be added there.
+The dev server has no such rule, so try it in a build.
 
 [`PRODUCT.md`](PRODUCT.md) says who it is for, [`DESIGN.md`](DESIGN.md) why it looks as it does. Taking over the work,
 or asking another AI to? Start with [`HANDOVER.md`](HANDOVER.md).

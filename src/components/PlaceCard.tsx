@@ -1,8 +1,8 @@
 import { Fragment, memo } from 'react'
-import { Check, Footprints, Star } from 'lucide-react'
+import { Check, Footprints, Navigation2, Star } from 'lucide-react'
 import { formatDrive, guessMinutes, type Drive } from '../data/routes'
 import { useSign } from '../hooks/useHours'
-import { formatDistance } from '../lib/geo'
+import { formatDistance, walkMinutes, walks } from '../lib/geo'
 import { astray, describe, type Place } from '../lib/places'
 import { Mark } from './Mark'
 import { Thumb, useSeen } from './Picture'
@@ -14,10 +14,6 @@ export interface Away {
   /** Which way it is, in degrees from north. */
   bearing?: number
 }
-
-/** Under about a kilometre people walk, so the walk is what is shown. */
-export const walks = (metres: number, rough: boolean) => metres < 900 && !rough
-export const walkMinutes = (metres: number) => Math.max(1, Math.round((metres * 1.3) / 78))
 
 /** How long it takes to get there, for sorting and for whether it will still be open. */
 export const minutesAway = (a: Away) => (walks(a.metres, a.rough) ? walkMinutes(a.metres) : a.drive ? Math.round(a.drive.seconds / 60) : Math.round(guessMinutes(a.metres)))
@@ -53,16 +49,15 @@ export function priceOf(away: Away): Price {
 }
 
 /** The column at the start of a line: the minutes, and under them the distance. */
-export function Cost({ price, lead = false, quiet = false }: { price: Price; lead?: boolean; quiet?: boolean }) {
+export function Cost({ price, quiet = false }: { price: Price; quiet?: boolean }) {
   const { figure, far } = price
   // "min" is short enough to stand beside the figure. A drive needs no word of its own, and a walk has a mark.
   const unit = far ? (price.unit.startsWith('min') ? 'min' : '') : price.unit
-  const small = figure.length > 3
   return (
     <span className="tnum w-18 shrink-0">
       <span className={quiet ? 'text-muted' : ''} aria-hidden="true">
         <span className="flex items-baseline gap-1">
-          {figure && <span className={`font-extrabold tracking-[-0.02em] ${small ? 'text-[1.5rem] leading-[1.07]' : lead ? 'text-[2.375rem] leading-[0.86]' : 'text-[1.875rem] leading-[0.86]'}`}>{figure}</span>}
+          {figure && <span className={`figure ${figure.length > 3 ? 'text-[1.875rem] leading-[0.92]' : 'text-[2.5rem] leading-[0.76]'}`}>{figure}</span>}
           {unit && <span className={`text-[0.9375rem] leading-tight ${figure ? 'text-muted' : 'font-bold'}`}>{unit}</span>}
         </span>
         {far && (
@@ -72,6 +67,41 @@ export function Cost({ price, lead = false, quiet = false }: { price: Price; lea
         )}
       </span>
       <span className="sr-only">{price.spoken}. </span>
+    </span>
+  )
+}
+
+/** The minutes of the nearest one, as tall as its picture, with what they are and how far beside their foot. */
+function Answer({ price, quiet }: { price: Price; quiet: boolean }) {
+  return (
+    <span className="answer-price tnum min-w-0 self-end">
+      <span className={`flex flex-wrap items-end gap-x-2.5 gap-y-2 ${quiet ? 'text-muted' : ''}`} aria-hidden="true">
+        {price.figure && <span className={`figure answer-figure leading-[0.74] ${price.figure.length > 3 ? 'text-[5rem]' : 'text-[6.5rem]'}`}>{price.figure}</span>}
+        <span className="text-[1.1875rem] leading-[1.1] font-bold">
+          {price.unit}
+          {price.far && <span className="block font-normal text-muted">{price.far}</span>}
+        </span>
+      </span>
+      <span className="sr-only">{price.spoken}. </span>
+    </span>
+  )
+}
+
+/** What the large figure on a page counts, and how far that is. On the narrowest phones one stands on the other, to leave room for the rating. */
+export const Beside = ({ price }: { price: Price }) => (
+  <span className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-[1.1875rem] leading-none font-bold whitespace-nowrap max-[359px]:flex-col max-[359px]:text-[1.125rem]">
+    <span>{price.unit}</span>
+    {price.far && <span>{price.far}</span>}
+  </span>
+)
+
+/** Which way the nearest one is, on a small dial with north at the top. It stands where a photo would, and only when the way is known. */
+function Bearing({ to }: { to: number }) {
+  return (
+    <span className="answer-dial relative grid size-20 shrink-0 place-items-center rounded-full border border-rule text-key" aria-hidden="true">
+      <span className="absolute inset-3 rounded-full border border-rule" />
+      <b className="absolute -top-[0.5em] bg-(--c-bg) px-1 text-[0.8125rem] leading-none text-muted">N</b>
+      <Navigation2 className="relative size-8 fill-current" style={{ transform: `rotate(${to}deg)` }} />
     </span>
   )
 }
@@ -95,7 +125,7 @@ export const Words = ({ of }: { of: string }) => of.split(', ').map((part, i, al
 
 /** The same trip, though worked out again. */
 const sameAway = (a: Away | null, b: Away | null) =>
-  a === b || (a !== null && b !== null && a.metres === b.metres && a.rough === b.rough && a.drive?.seconds === b.drive?.seconds && a.drive?.metres === b.drive?.metres)
+  a === b || (a !== null && b !== null && a.metres === b.metres && a.bearing === b.bearing && a.rough === b.rough && a.drive?.seconds === b.drive?.seconds && a.drive?.metres === b.drive?.metres)
 
 interface Row {
   place: Place
@@ -117,13 +147,13 @@ export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOp
         data-first={lead || undefined}
         onClick={() => onOpen(place)}
         data-place={place.ids[0]}
-        className={`flex w-full gap-3 px-4 text-left hover:bg-panel active:bg-panel data-hot:bg-panel ${lead ? 'py-4' : 'py-3'}`}
+        className={`flex w-full px-4 text-left hover:bg-panel active:bg-panel data-hot:bg-panel ${lead ? 'answer flex-wrap items-end justify-between gap-x-4 gap-y-3 py-4' : 'gap-3 py-3'}`}
       >
-        {price && <Cost price={price} lead={lead} quiet={shut} />}
-        <span className="min-w-0 flex-1 self-center">
-          <span className={`line-clamp-2 leading-[1.15] font-bold ${lead ? 'text-[1.4375rem]' : 'text-[1.1875rem]'}`}>{place.name}</span>
+        {price && (lead ? <Answer price={price} quiet={shut} /> : <Cost price={price} quiet={shut} />)}
+        <span className={lead && price ? 'answer-name order-last min-w-0 basis-full' : 'min-w-0 flex-1 self-center'}>
+          <span className={`${lead ? 'line-clamp-3' : 'line-clamp-2'} ${lead ? 'text-[1.6875rem] leading-[1.05] font-extrabold text-balance' : 'text-[1.1875rem] leading-[1.15] font-bold'}`}>{place.name}</span>
           {/* Runs on as one sentence, so a short one takes one line and a long one never loses its rating. */}
-          <span className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug text-muted">
+          <span className="mt-1 line-clamp-3 text-[0.9375rem] leading-snug text-muted">
             <Mark place={place} className="mr-1.5" />
             <span className="mr-2.5"><Words of={describe(place)} /></span>{' '}
             {place.visited && (
@@ -138,7 +168,7 @@ export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOp
           {/* Closed places stay where they are. They only say so. */}
           {door && door.state !== 'open' && <span className={`mt-0.5 block text-[0.9375rem] leading-snug font-bold ${shut ? 'text-warn' : ''}`}>{door.text}</span>}
         </span>
-        {pic && <Thumb pic={pic} className={lead ? 'size-20' : 'size-15'} />}
+        {pic ? <Thumb pic={pic} className={lead ? 'size-24' : 'size-15'} /> : lead && away?.bearing !== undefined && !away.rough && away.metres >= 30 && <Bearing to={away.bearing} />}
       </button>
     </li>
   )

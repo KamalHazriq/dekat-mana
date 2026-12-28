@@ -33,7 +33,7 @@ const key = (from: Point, to: Point) => `${at(from)}>${exact(to)}`
 /** The last time worked out for each place, with the spot it was worked out from. Kept, so the list opens with minutes on it. */
 type Known = [lat: number, lng: number, seconds: number, metres: number]
 const drives = new Map<string, Known>(Object.entries(load<Record<string, Known>>('drives', {})))
-const KEEP = 400
+const KEEP = 1000
 
 /** Moving a little changes the drive by a minute at most, so the old time stands until a new one comes. */
 const SHOW_WITHIN = 1_500
@@ -55,12 +55,22 @@ function remember(from: Point, to: Point, d: { seconds: number; metres: number }
 /** Minutes to drive when nobody has worked them out yet: slow in town, as if there were traffic, and faster further out. */
 export const guessMinutes = (metres: number) => 2 + Math.min(metres, 15_000) / 420 + Math.max(0, metres - 15_000) / 900
 
+/** Places the service found no road to, and where that was asked from. They are not asked about again until the app is opened anew. */
+const roadless = new Map<string, Point>()
+export const hasNoRoad = (from: Point, to: Point) => {
+  const was = roadless.get(exact(to))
+  return was !== undefined && distance(was, from) < SHOW_WITHIN
+}
+
+/** Whether a new question would tell more than is known. */
+export const wantsDrive = (from: Point, to: Point) => !hasNoRoad(from, to) && !knownDrive(from, to, ASK_BEYOND)
+
 /** Asked for and not answered yet. The service can take ten seconds, and asking again would not hurry it. */
 const waiting = new Set<string>()
 
 /** One request covers the whole screenful. */
 export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
-  const ask = to.filter((p) => !waiting.has(key(from, p)) && !knownDrive(from, p, ASK_BEYOND)).slice(0, 40)
+  const ask = to.filter((p) => !waiting.has(key(from, p)) && wantsDrive(from, p)).slice(0, 40)
   if (!ask.length) return
   const keys = ask.map((p) => key(from, p))
   keys.forEach((k) => waiting.add(k))
@@ -71,10 +81,13 @@ export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
     )
     if (!res.ok) throw new Error(`routing ${res.status}`)
     const body = (await res.json()) as { durations?: (number | null)[][]; distances?: (number | null)[][] }
+    const [times, roads] = [body.durations?.[0], body.distances?.[0]]
+    if (!times || !roads) throw new Error('routing gave no table')
     ask.forEach((p, i) => {
-      const seconds = body.durations?.[0]?.[i + 1]
-      const metres = body.distances?.[0]?.[i + 1]
+      const [seconds, metres] = [times[i + 1], roads[i + 1]]
       if (typeof seconds === 'number' && typeof metres === 'number' && plausible(from, p, metres)) remember(from, p, { seconds, metres })
+      // Only when the service spoke about this very place.
+      else if (seconds !== undefined && metres !== undefined) roadless.set(exact(p), from)
     })
     save('drives', Object.fromEntries([...drives].slice(-KEEP)))
   } finally {
@@ -82,19 +95,21 @@ export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
   }
 }
 
-/** Minutes from every place to every other on a clear road, for working out an order. A road that is not known is guessed from the distance. */
-export async function fetchTable(points: Point[]): Promise<number[][]> {
+/** Minutes from every place to every other on a clear road, for working out an order. A road that is not known is guessed from the distance, and `guessed` says which. */
+export async function fetchTable(points: Point[]): Promise<{ minutes: number[][]; guessed: boolean[][] }> {
   const guess = points.map((a) => points.map((b) => (a === b ? 0 : guessMinutes(distance(a, b)) / 1.5)))
+  const none = { minutes: guess, guessed: guess.map((row) => row.map(() => true)) }
   try {
     const res = await fetch(`${BASE}/table/v1/driving/${points.map((p, i) => (i ? exact(p) : at(p))).join(';')}?annotations=duration`, { signal: AbortSignal.timeout(5_000) })
-    if (!res.ok) return guess
+    if (!res.ok) return none
     const { durations } = (await res.json()) as { durations?: (number | null)[][] }
-    return guess.map((row, i) => row.map((g, j) => {
+    const known = (i: number, j: number) => {
       const s = durations?.[i]?.[j]
-      return i !== j && typeof s === 'number' ? s / 60 : g
-    }))
+      return i !== j && typeof s === 'number' ? s / 60 : undefined
+    }
+    return { minutes: guess.map((row, i) => row.map((g, j) => known(i, j) ?? g)), guessed: guess.map((row, i) => row.map((_, j) => known(i, j) === undefined)) }
   } catch {
-    return guess
+    return none
   }
 }
 

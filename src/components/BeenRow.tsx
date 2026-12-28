@@ -24,8 +24,8 @@ export const BeenRow = memo(function BeenRow({ place, onOpen, onRate }: { place:
         {/* With no date there is nothing to put in the column, so the words take the room. */}
         {day && (
           <span className="tnum w-15 shrink-0">
-            <b className="block text-[1.875rem] leading-[0.86] font-extrabold">{day.getDate()}</b>
-            <span className="mt-1 block text-[0.875rem] leading-tight text-muted">{shortMonth(day)}</span>
+            <b className="figure block text-[2.5rem] leading-[0.76]">{day.getDate()}</b>
+            <span className="mt-1.5 block text-[0.875rem] leading-tight text-muted">{shortMonth(day)}</span>
           </span>
         )}
         <span className="min-w-0 flex-1 self-center [overflow-wrap:anywhere]">

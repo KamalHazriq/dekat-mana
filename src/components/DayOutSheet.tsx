@@ -4,7 +4,7 @@ import { fetchTable } from '../data/routes'
 import { Hours } from '../hooks/useHours'
 import { bestOrder, nextQuarter, sayStay, STAY, STAYS, walkThrough, type Ride } from '../lib/dayout'
 import { load, save } from '../lib/device'
-import { distance, type Point } from '../lib/geo'
+import { distance, walkMinutes, walks, type Point } from '../lib/geo'
 import { openAt, sayTime } from '../lib/hours'
 import { tripUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
@@ -12,7 +12,6 @@ import { tell } from '../lib/tell'
 import { inTraffic } from '../lib/traffic'
 import { dayKey, sayDay, soon } from '../lib/visits'
 import { Chooser, type Item } from './Chooser'
-import { walkMinutes, walks } from './PlaceCard'
 import { DayButton } from './VisitSheet'
 import { Button, LinkButton, RoundButton, Sheet } from './ui'
 
@@ -61,7 +60,7 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   const [stays, setStays] = useState<Record<string, number>>(again?.stays ?? {})
   /** An order somebody chose by hand stays as it is. */
   const [own, setOwn] = useState<string[] | null>(again?.ids ?? null)
-  const [table, setTable] = useState<{ key: string; ride: Ride } | null>(null)
+  const [table, setTable] = useState<{ key: string; ride: Ride; guessed: boolean[][] } | null>(null)
 
   const places = useMemo(() => ids.flatMap((id) => items.find((i) => i.place.ids[0] === id)?.place ?? []).filter(hasLocation), [ids, items])
   const key = places.map((p) => p.ids[0]).join()
@@ -69,14 +68,14 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
     if (!planning || !places.length) return
     let off = false
     const points = [origin, ...places]
-    void fetchTable(points).then((minutes) => {
+    void fetchTable(points).then(({ minutes, guessed }) => {
       const ride: Ride = (i, j, when) => {
         const d = distance(points[i], points[j])
         const drive = inTraffic(minutes[i][j] * 60, when) / 60
         // Around the corner is a walk, whatever the one-way streets say.
         return walks(d, false) ? Math.min(drive + 5, walkMinutes(d)) : drive
       }
-      if (!off) setTable({ key, ride })
+      if (!off) setTable({ key, ride, guessed })
     })
     return () => {
       off = true
@@ -89,6 +88,10 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   const ready = table?.key === key ? table.ride : null
   const order = !ready ? null : own && own.length === places.length ? own.map((id) => places.findIndex((p) => p.ids[0] === id)) : bestOrder(ready, stay, begin, isOpen)
   const stops = ready && order ? walkThrough(order, ready, stay, begin, isOpen) : null
+
+  /** The drives of this day that nobody worked out. The first point is where they start. */
+  const legs = (stops ?? []).map((s, n) => [n ? stops![n - 1].i + 1 : 0, s.i + 1]).filter(([i, j]) => !walks(distance(i ? places[i - 1] : origin, places[j - 1]), false))
+  const guesses = legs.filter(([i, j]) => table?.guessed[i][j]).length
 
   function pickDay(d: string) {
     setDay(d)
@@ -165,7 +168,7 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
           })}
         </ol>
       )}
-      {stops && <p className="pt-3.5 text-muted">Done around {say(stops[stops.length - 1].leave)}. Driving times are for the usual traffic at each hour.</p>}
+      {stops && <p className="pt-3.5 text-muted">Done around {say(stops[stops.length - 1].leave)}. {guesses > 0 && guesses === legs.length ? 'Driving times are guesses from the distance.' : `Driving times are for the usual traffic at each hour.${guesses ? ' Some are guesses from the distance.' : ''}`}</p>}
       <div className="flex flex-wrap gap-x-2 pt-1">
         <Button look="quiet" className="-ml-4" disabled={!stops} onClick={() => void tell(text(), tripUrl(inOrder)).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}><Send className="size-4.5" aria-hidden="true" /> Send it</Button>
         {own && <Button look="quiet" onClick={() => setOwn(null)}>Best order</Button>}

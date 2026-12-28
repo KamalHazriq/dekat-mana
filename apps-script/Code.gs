@@ -146,10 +146,11 @@ function whose_(key) {
 }
 
 var CHANGES = {
-  add: function (req, who) { return add_(req.row || {}, req.from, who); },
+  // New names in your own tabs are for you to decide about, not for somebody you share the list with.
+  add: function (req, who) { if (req.from) onlyMe_(who); return add_(req.row || {}, req.from, who); },
   update: function (req, who) { return update_(req.ids || [], req.patch || {}, who); },
   remove: function (req, who) { return remove_(String(req.id || ''), who); },
-  link: function (req) { return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
+  link: function (req, who) { onlyMe_(who); return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
 };
 
 var ACTIONS = {
@@ -158,7 +159,7 @@ var ACTIONS = {
   add: function (req, who) { return locked_(function () { return CHANGES.add(req, who); }); },
   update: function (req, who) { return locked_(function () { return CHANGES.update(req, who); }); },
   remove: function (req, who) { return locked_(function () { return CHANGES.remove(req, who); }); },
-  link: function (req) { return locked_(function () { return CHANGES.link(req); }); },
+  link: function (req, who) { return locked_(function () { return CHANGES.link(req, who); }); },
   many: function (req, who) { return locked_(function () { return many_([].concat(req.ops || []), who); }); },
   lookup: function (req) { return lookup_(String(req.query || ''), req.near); },
   tiktok: function (req) { return tiktok_(String(req.url || '')); },
@@ -356,12 +357,17 @@ function safe_(v) {
   if (typeof v === 'boolean') return v;
   if (v === null || v === undefined) return '';
   var text = String(v).slice(0, MAX_TEXT);
-  return /^[=+\-@\t\r]/.test(text) ? "'" + text : text;
+  // "10-15" and "24/7" would turn into days, so they are kept as words too. A day the app writes begins with its year.
+  return /^[=+\-@\t\r]/.test(text) || /^\d{1,2}\s*[-\/.]\s*\d{1,2}(\s*[-\/.]\s*\d{2,4})?$/.test(text) && !/^\d+\.\d+$/.test(text) ? "'" + text : text;
 }
 
 function addColumns_(s, row) {
   ADDABLE.forEach(function (name) {
-    if (name in row && !columns_(s)[name]) s.getRange(1, s.getLastColumn() + 1).setValue(name);
+    if (!(name in row) || columns_(s)[name]) return;
+    var last = s.getLastColumn();
+    // A sheet has only the columns and rows it was given. Past them Google refuses to write.
+    if (last + 1 > s.getMaxColumns()) s.insertColumnAfter(last);
+    s.getRange(1, last + 1).setValue(name);
   });
 }
 
@@ -370,6 +376,7 @@ function add_(row, from, who) {
   if (!/^[a-z]{2}-[0-9a-f]{8}$/.test(id) || !String(row.name || '').trim()) {
     fail_('bad_request', 'A new place needs an id and a name.');
   }
+  if (from && !OWN_TABS.some(function (t) { return t.tab === String(from.tab); })) fail_('bad_request', 'Unknown tab.');
   delete row.people;
   var parts = split_(row, who);
   row = parts.shared;
@@ -385,7 +392,8 @@ function add_(row, from, who) {
   }
   // Two phones can find the same new name in your tab. The first one adds it.
   if (from) {
-    var known = learned_(String(from.tab))[String(from.key)];
+    var names = learned_(String(from.tab));
+    var known = Object.prototype.hasOwnProperty.call(names, String(from.key)) ? names[String(from.key)] : '';
     if (known && known !== '-') return { id: known, already: true };
   }
 
@@ -398,6 +406,7 @@ function add_(row, from, who) {
     if (Object.prototype.hasOwnProperty.call(row, name)) cells[cols[name] - 1] = safe_(row[name]);
   });
   var at = s.getLastRow() + 1;
+  if (at > s.getMaxRows()) s.insertRowAfter(at - 1);
   s.getRange(at, 1, 1, cells.length).setValues([cells]);
   if (parts.own && (parts.own.visited || parts.own.rating)) writePerson_(s, at, who, parts.own);
   if (from) learn_(String(from.tab), [from.key], id);
@@ -430,7 +439,7 @@ function update_(ids, patch, who) {
   return { updated: found.length };
 }
 
-/** Takes back a place added in the app. Your own rows are never deleted: the app hides those instead. */
+/** Takes back a place added in the app. What you typed is never emptied: the app hides the place instead. */
 function remove_(id, who) {
   var s = sheet_();
   var cols = columns_(s);
@@ -439,15 +448,32 @@ function remove_(id, who) {
   if (!cols.source_tabs || String(s.getRange(r, cols.source_tabs).getValue()) !== 'App') {
     fail_('not_allowed', 'Only places added from the app can be removed here.');
   }
+  var own = quietly_(function () { return ownRowsOf_([id]); });
   // A row with somebody else's stars on it is hidden, not deleted, and so is one that somebody else takes off.
-  if (who || (cols.people && String(s.getRange(r, cols.people).getValue()))) {
+  // So is a place that stands in your own tabs in your words, or it would come back as a new name.
+  if (who || (cols.people && String(s.getRange(r, cols.people).getValue())) || !own || own.length > 1 || (own[0] && !asWritten_(own[0], rowOf_(s, r, cols)))) {
     addColumns_(s, { hidden: true });
     s.getRange(r, columns_(s).hidden).setValue(true);
     return { removed: 1 };
   }
-  quietly_(function () { ownRowsOf_([id]).forEach(clearOwn_); });
+  quietly_(function () { own.forEach(clearOwn_); });
   s.deleteRow(r);
   return { removed: 1 };
+}
+
+function rowOf_(s, r, cols) {
+  var cells = plainDates_(s.getRange(r, 1, 1, s.getLastColumn()).getValues())[0];
+  var row = {};
+  Object.keys(cols).forEach(function (name) { row[name] = String(cells[cols[name] - 1]).trim(); });
+  return row;
+}
+
+/** Whether a row in your tab still says only what the app wrote there. */
+function asWritten_(o, row) {
+  var tab = OWN_TABS.filter(function (t) { return t.kinds.indexOf(row.category) >= 0; })[0];
+  var said = [['name', row.name], ['area', row.area || row.city], ['what', row.cuisine || row.primary_type], ['price', row.price_raw], ['link', row.source_link],
+    ['stars', stars_(row.rating)], ['date', row.visited === 'true' ? row.visited_at : row.plan_at]];
+  return Boolean(tab) && tab.tab === o.item.tab && o.item.done === (row.visited === 'true') && said.every(function (f) { return !o.item[f[0]] || o.item[f[0]] === f[1]; });
 }
 
 // ---------------------------------------------------------------- your own tabs
@@ -481,7 +507,7 @@ function openOwn_(book, own) {
       if (i >= 0) at[k] = i;
     });
     var items = [];
-    var seen = {};
+    var seen = Object.create(null);
     for (var r = h + 1; r < values.length; r++) {
       var row = values[r];
       var name = String(row[at.name]).trim();
@@ -661,7 +687,7 @@ function writeOwn_(row) {
   if (!opened) return;
   var s = opened.sheet;
   var last = opened.items.length ? opened.items[opened.items.length - 1].row : opened.head;
-  if (last + 1 > s.getMaxRows()) s.insertRowAfter(last);
+  if (last + 1 > s.getMaxRows() || !isFree_(opened, last + 1)) s.insertRowAfter(last);
   var width = s.getLastColumn();
   if (opened.items.length) {
     // The new row looks like the one above it, tick box included.
@@ -680,7 +706,15 @@ function writeOwn_(row) {
   set('price', row.price_raw);
   set('link', row.source_link);
   set('done', row.visited === true);
+  set('stars', stars_(row.rating));
   set('date', row.visited === true ? row.visited_at : row.plan_at);
+}
+
+/** Whether nothing was typed on a row. A tick box and a number waiting for a name do not count. */
+function isFree_(opened, row) {
+  return opened.sheet.getRange(row, 1, 1, opened.sheet.getLastColumn()).getValues()[0].every(function (v, i) {
+    return typeof v === 'boolean' || i === opened.at.no || String(v).trim() === '';
+  });
 }
 
 /** Empties the row the app wrote. The row itself stays, so nothing below it moves. */
@@ -1024,7 +1058,7 @@ function look_(topic, area, key) {
   });
   // One from each list in turn, so the most talked about of both come first.
   var places = [];
-  var names = {};
+  var names = Object.create(null);
   for (var n = 0; n < 20; n++) {
     lists.forEach(function (list) {
       var p = list[n];

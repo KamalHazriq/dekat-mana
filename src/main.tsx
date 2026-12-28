@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App, type Mode } from './App'
 import { needsHomeScreen, PhoneSheet } from './components/PhoneSheet'
+import { Button, Sheet } from './components/ui'
 import { UpdateNotice } from './components/UpdateNotice'
 import { artifactSheet } from './data/artifact'
 import { goHome, isGuest, visit } from './data/aside'
@@ -14,6 +15,7 @@ import { beginList, clearSaved, ListStore, replaceSaved } from './data/store'
 import { deviceStorage, load, save } from './lib/device'
 import { watchBack } from './lib/layers'
 import { readArrival, takeArrival, type Arrival } from './lib/pack'
+import { replaces, type Replaces } from './lib/replace'
 import { takeSharedLink } from './lib/share'
 import type { Cell } from './lib/places'
 import './index.css'
@@ -49,13 +51,23 @@ function enter(c: Connection): string {
   return greet(storage ? carryTryout(storage) : 0)
 }
 const greet = (n: number) => (n ? `Connected. ${n} ${n === 1 ? 'place' : 'places'} you saved will be in your sheet too` : 'Connected to your sheet')
-const welcome = linked ? enter(linked) : ''
+interface Question extends Replaces {
+  link: Connection
+}
+/** A link never takes the place of one's own sheet or list unasked. */
+const questionOn = (link: Connection): Question | null => {
+  const r = replaces(storage, link)
+  return r && { ...r, link }
+}
+const asked = linked && questionOn(linked)
+const welcome = linked && !asked ? enter(linked) : ''
 /** A place shared to the app. */
 const shared = import.meta.env.MODE === 'artifact' ? '' : takeSharedLink()
 
 function Root({ starter, brought }: { starter: Cell[][] | null; brought: Arrival | 'broken' | null }) {
   const [connection, setConnection] = useState<Connection | null>(() => (starter ? null : load('connection', null)))
-  const [phone, setPhone] = useState(linked !== null && (!isGuest(linked) || needsHomeScreen()))
+  const [phone, setPhone] = useState(linked !== null && !asked && (!isGuest(linked) || needsHomeScreen()))
+  const [question, setQuestion] = useState<Question | null>(asked)
   const [fromFile, setFromFile] = useState<number>(() => load('fromFile', 0))
   const [hello, setHello] = useState(welcome || (brought === 'broken' ? BROKEN : ''))
   const [arrival, setArrival] = useState<Arrival | null>(brought === 'broken' ? null : brought)
@@ -73,12 +85,18 @@ function Root({ starter, brought }: { starter: Cell[][] | null; brought: Arrival
       void takeArrival().then((a) => a && a !== 'broken' && setArrival(a))
       const c = takeConnectLink()
       if (!c) return
-      change(c)
-      setPhone(!isGuest(c) || needsHomeScreen())
+      const q = questionOn(c)
+      if (q) return setQuestion(q)
+      follow(c)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+
+  function follow(c: Connection) {
+    change(c)
+    setPhone(!isGuest(c) || needsHomeScreen())
+  }
 
   function change(next: Connection | null) {
     store.current.close()
@@ -117,7 +135,9 @@ function Root({ starter, brought }: { starter: Cell[][] | null; brought: Arrival
   async function openLink(text: string): Promise<string> {
     const c = readConnectCode(text)
     if (c) {
-      change(c)
+      const q = questionOn(c)
+      if (q) setQuestion(q)
+      else change(c)
       return ''
     }
     const m = text.match(/#(?:list|pick)=\S+/)
@@ -135,7 +155,7 @@ function Root({ starter, brought }: { starter: Cell[][] | null; brought: Arrival
     }
     const stamp = Date.now()
     save('fromFile', stamp)
-    setHello(`${count} places opened`)
+    setHello(`${count} ${count === 1 ? 'place' : 'places'} opened`)
     setFromFile(stamp)
   }
 
@@ -147,7 +167,27 @@ function Root({ starter, brought }: { starter: Cell[][] | null; brought: Arrival
         linkFor={(key, owner) => (connection ? connectLink({ url: connection.url, key, owner }) : '')}
       />
       {phone && connection && <PhoneSheet connection={connection} onClose={() => setPhone(false)} />}
+      {question && <Switch question={question} onStay={() => setQuestion(null)} onSwitch={() => { setQuestion(null); follow(question.link) }} />}
     </>
+  )
+}
+
+/** Asked when a link would connect another sheet. Closing it changes nothing. */
+function Switch({ question: { waiting, sheet }, onStay, onSwitch }: { question: Question; onStay: () => void; onSwitch: () => void }) {
+  return (
+    <Sheet
+      title={sheet ? 'Change to another sheet?' : 'Connect this sheet?'} onClose={onStay}
+      footer={
+        <div className="grid gap-2">
+          <Button look="main" className="w-full" onClick={onStay}>{sheet ? 'Keep my sheet' : 'Not now'}</Button>
+          <Button className="w-full" onClick={onSwitch}>{sheet ? 'Change to the other sheet' : 'Connect it'}</Button>
+        </div>
+      }
+    >
+      <p>{sheet ? 'The link you opened is for another sheet than the one connected now. That one would take its place on this phone.' : 'The link you opened connects a sheet. It would take the place of the list on this phone.'}</p>
+      {waiting > 0 && <p className="mt-3 font-bold">{waiting === 1 ? '1 change on this phone has not been sent yet. It would go' : `${waiting} changes on this phone have not been sent yet. They would go`} to {sheet ? 'the other' : 'that'} sheet.</p>}
+      <p className="mt-3 text-muted">Only do this if you made the link yourself, with the Dekat menu in your own sheet.</p>
+    </Sheet>
   )
 }
 

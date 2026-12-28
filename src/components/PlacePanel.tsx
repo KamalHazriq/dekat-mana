@@ -5,7 +5,7 @@ import { googleKey, loadGoogle, refused } from '../data/google'
 import { dropPicture, ownPhoto } from '../data/pictures'
 import { formatDrive, type Drive } from '../data/routes'
 import { Hours, useSign } from '../hooks/useHours'
-import { bearing, compassWord, distance, type Point } from '../lib/geo'
+import { bearing, compassWord, distance, walks, type Point } from '../lib/geo'
 import { load } from '../lib/device'
 import { sayTime, sayWeek } from '../lib/hours'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
@@ -17,7 +17,7 @@ import { HoursSheet } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
 import { Mark } from './Mark'
 import { useSeen } from './Picture'
-import { minutesAway, priceOf, Rating, walks, Words } from './PlaceCard'
+import { Beside, minutesAway, priceOf, Rating, Words } from './PlaceCard'
 import { OwnStars } from './BeenRow'
 import { EditSheet } from './PlaceForm'
 import { Button, heading, LinkButton, RoundButton } from './ui'
@@ -128,13 +128,12 @@ export function PlacePanel({
             {!photo && closeButton}
           </div>
 
-          <div className="mt-4 flex items-end justify-between gap-4 empty:hidden">
+          <div className="mt-4 flex items-end justify-between gap-3 empty:hidden">
             {price && metres !== null && origin && located && (
               <p className="min-w-0 flex-1">
-                <span className="tnum flex items-baseline gap-1.5">
-                  {price.figure && metres >= 30 && <b className="text-[2.75rem] leading-[0.86] font-extrabold tracking-[-0.02em]">{price.figure}</b>}
-                  <b className="text-[1.25rem] leading-none whitespace-nowrap">{price.unit}</b>
-                  {price.far && <b className="ml-3 text-[1.25rem] leading-none whitespace-nowrap">{price.far}</b>}
+                <span className="tnum flex items-end gap-1.5">
+                  {price.figure && metres >= 30 && <b className="figure text-[4.5rem] leading-[0.76]">{price.figure}</b>}
+                  <Beside price={price} />
                 </span>
                 <span className="mt-2 block text-[0.9375rem] text-muted empty:hidden">
                   {walks(metres, rough)
@@ -206,7 +205,11 @@ export function PlacePanel({
             <span className="sr-only">Change it</span>
             <Pencil className="size-4.5 shrink-0 text-muted" aria-hidden="true" />
           </button>
-          {place.visitedAt !== dayKey() && <Button onClick={onAgain} className="mt-2.5 w-full"><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I went again</Button>}
+          <div className="mt-2.5 flex flex-wrap gap-2.5 empty:hidden [&>button]:flex-1 [&>button]:basis-36 [&>button]:px-2">
+            {/* Right after a visit is when there is a photo to add. */}
+            {!photo && <Button onClick={() => file.current?.click()}><Camera className="size-5" aria-hidden="true" /> Add my photo</Button>}
+            {place.visitedAt !== dayKey() && <Button onClick={onAgain}><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I went again</Button>}
+          </div>
           </>
         ) : (
           <div className="mt-4 grid grid-cols-2 gap-2.5 [&>button]:px-2">
@@ -254,7 +257,7 @@ export function PlacePanel({
             </Line>
           )}
           <Line icon={<Send className="size-5" />} onClick={() => void tell(place.name, located ? mapsUrl(place) : mapsSearchUrl([place.name, where].filter(Boolean).join(' '))).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}>Send to a friend</Line>
-          {!photo && <Line icon={<Camera className="size-5" />} onClick={() => file.current?.click()}>Add a photo of your own</Line>}
+          {!photo && !place.visited && <Line icon={<Camera className="size-5" />} onClick={() => file.current?.click()}>Add a photo of your own</Line>}
           <Line icon={<Pencil className="size-5" />} onClick={() => setEditing(true)}>Edit or remove</Line>
         </ul>
       </div>

@@ -53,6 +53,8 @@ function stop(message, detail = '') {
 const sheet = (process.argv[2] ?? state.sheet ?? '').match(/[\w-]{30,}/)?.[0]
 if (!sheet) stop('Give the link to your Google Sheet, in quotes.')
 if (!CODE) stop('Code.gs is missing.')
+// Another sheet needs a script of its own. The one before keeps the script it has.
+if (state.sheet && state.sheet.match(/[\w-]{30,}/)?.[0] !== sheet) remember({ script: undefined, deployment: undefined, url: undefined })
 remember({ sheet, problem: undefined, detail: undefined })
 mkdirSync(SRC, { recursive: true })
 

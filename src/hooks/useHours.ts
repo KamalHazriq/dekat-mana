@@ -26,12 +26,12 @@ export function useClock(): Clock {
     }
   }, [])
   return useMemo(() => {
-    const found = new Map<string, string>()
+    const found = new WeakMap<Place, string>()
     const of = (p: Place) => {
       if (p.hours || !book) return p.hours
-      const k = `${p.ids[0]} ${p.lat} ${p.name}`
-      if (!found.has(k)) found.set(k, hoursIn(book, p))
-      return found.get(k)!
+      let hours = found.get(p)
+      if (hours === undefined) found.set(p, (hours = hoursIn(book, p)))
+      return hours
     }
     return { of, now }
   }, [book, now])

@@ -15,6 +15,8 @@ export interface NewRow {
   geo_confidence?: string
   google_name?: string
   place_id?: string
+  google_rating?: number | ''
+  google_reviews?: number | ''
   source_link?: string
   notes?: string
   visited?: boolean
@@ -154,9 +156,12 @@ export interface Backend {
 export class BackendError extends Error {
   code: string
   retry: boolean
-  constructor(code: string, message: string, retry: boolean) {
+  /** No answer came, but the change may have reached the sheet all the same. */
+  unsure: boolean
+  constructor(code: string, message: string, retry: boolean, unsure = false) {
     super(message)
     this.code = code
     this.retry = retry
+    this.unsure = unsure
   }
 }
