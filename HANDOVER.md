@@ -1,7 +1,7 @@
 # Handover
 
-For the next person or AI that works on Dekat. Written 28 December 2026, when `main` was at `40d7d6d` (#18) and that
-version was live and checked.
+For the next person or AI that works on Dekat. Written 28 December 2026. The live version is `main` at `e2cacd4` (#20).
+The Insights page, the refreshed look and the fixes from an audit are on the branch `claude/trusting-ritchie-u34ih2` until the owner says to release.
 
 **This repo is public, and holds everything needed to carry on.** The one thing it leaves out is the owner's own data: the
 link to their sheet and the places in it. The owner gives the link in the prompt below.
@@ -47,14 +47,14 @@ Start by telling me, in a few lines, what state the app is in and what you sugge
 
 ## Where things stand
 
-Everything asked for so far is built, merged and live. No pull request is open and no work is half done.
+Everything up to #20 is merged and live. What is new is on the branch above and **not live yet**.
 
 | Thing | State |
 | --- | --- |
 | App on `main` | `40d7d6d`, live on GitHub Pages, checked on the live site on 28 December 2026 |
-| Unit tests | 237 pass |
-| iPhone check (Safari on a simulator) | Passed on #18: 25 areas scroll, 0 stuck, 7 have nothing to scroll |
-| Script in the owner's sheet | Same as `apps-script/Code.gs` on `main`. Last published 27 December 2026. It has not changed since #15 (`7de135b`) |
+| Unit tests | 301 pass on the branch |
+| iPhone check (Safari on a simulator) | Passed on #18. **Not run for the branch.** `scroll.mjs` was changed for the new first card and for Insights, and only its way of finding things was tried, in Chromium |
+| Script in the owner's sheet | Last published 27 December 2026, the same as on `main`. **The branch changes it**, so it has to be published again after the release: see "Changing the script in the sheet" |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
 | Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
 
@@ -64,8 +64,9 @@ Everything asked for so far is built, merged and live. No pull request is open a
 2. Connect the phone: in the sheet on a computer, **Dekat > Connect a phone > Open Dekat and connect**, scan with the
    iPhone, copy the connect code, **Share > Add to Home Screen**, open the new icon, **Connect my Google Sheet**, paste.
    Until this is done, **Share this list** does not appear, and TikTok links cannot fill in the form or bring a cover.
-3. Fix the pin of a cave that was matched to a temple nearby. The owner knows which: open it, tap **Fix it**.
-4. Compare a drive time with Google Maps now and then, and say if it is far off.
+3. After the release of the branch: publish the script again from the laptop, with `node connect.mjs`. The app works without it, but the faults in the script stay until then.
+4. Fix the pin of a cave that was matched to a temple nearby. The owner knows which: open it, tap **Fix it**.
+5. Compare a drive time with Google Maps now and then, and say if it is far off.
 
 ### Never tested, so do not claim it works
 
@@ -89,6 +90,27 @@ All of it between 26 and 28 December 2026. The pull requests hold the details.
 | #15 | Kinds of food, opening hours, sending places, choosing together, sharing the list, planning a day |
 | #17 | The glass look in five colours, and a much faster app |
 | #18 | Times with usual traffic, km on every place, bigger pins, cards that rise under a mouse, a solid header while scrolling |
+
+## The audit of December 2026
+
+The back end and the front end were read through, and each fault was shown with a failing test or a run in a browser before it was fixed.
+`test/audit.test.ts`, `test/connect.test.ts` and `test/browser/audit.cjs` hold those checks. What changed in how things work:
+
+- **Taking a place off** only empties a row in the owner's tab when it still says just what the app wrote, and is the only one for that place.
+  Otherwise the place is hidden and the row stays.
+- **A new place** goes on the next row only when nothing is typed there. Otherwise a row is put in.
+- **Words that look like a day**, such as "10-15" or "24/7", are written with an apostrophe, because Sheets would turn them into one. Days the app writes begin with the year.
+- **The table grows** by a row or a column when it is full. Google refuses to write past the edge.
+- **New names in the owner's tabs** are for the owner to decide about. A shared person's key is refused for that.
+- **An add whose answer was lost** is remembered (`tried` in the saved list), so Undo tells the sheet as well.
+- **Two windows** keep each other's waiting changes, and a window never writes over a list that another one has opened.
+- **`unkept`** in the snapshot is true while a change could not be kept on the phone, because it is full.
+- **A different sheet** is asked about before the app moves to it.
+
+Known and left as it is:
+
+- All GitHub Pages sites of one account share one address, so any page published there can read what Dekat keeps in the browser. Do not publish other people's code under it.
+- A row can be missed when the owner sorts or deletes rows by hand at the very moment a change is written. Google's lock does not cover editing by hand.
 
 ## What the owner decided
 
@@ -137,6 +159,7 @@ files. This is what it does not say.
 
 - An iPhone never scrolls a box that lets touches through (`pointer-events: none`), even when the finger is on something inside it that does not (WebKit bug
   183870). The fix is `.sheet-grip` in `src/index.css`. Do not tidy it away. Only the simulator check catches this.
+- Tags on the map: every place has one, and the nearest win where there is no room (`src/map/tags.ts`). A drive nobody has worked out shows its distance, never minutes.
 - `backdrop-filter` is worked out again for every frame that something moves over it. Only the pane and the tab bar have it, and the
   pane turns to paint once it covers the map (`data-covers`).
 - Rows use `content-visibility: auto`. In a test, `innerText` of a row off the screen is empty, so read `textContent`.
@@ -201,15 +224,23 @@ Replace the road service with a stand-in in tests, so the free one is left alone
 In `test/browser`, all with made-up places. They need Python 3, curl, and Playwright with Chromium installed globally. On Windows use WSL.
 
 ```sh
-test/browser/run.sh bash all.sh                              # found send choose day people wide, about a minute. "bad" must be 0
-test/browser/run.sh node shapes.cjs small 320 568 light red  # one shape of screen: name, width, height, scheme, colour
-test/browser/run.sh node contrast.cjs blue-glass dark        # looks: red blue green pink black, with -glass or without
+test/browser/run.sh bash all.sh                              # everything without arguments, about four minutes. "bad" must be 0
+test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets far stage
+test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
+test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%
+test/browser/run.sh node shapes.cjs small 320 568 light red  # one shape: name, width, height, scheme, colour, glass, size of text
+test/browser/run.sh node contrast.cjs blue-glass dark        # looks: red blue green pink black, with -glass or -solid
+test/browser/run.sh node speed.cjs 4173 4183                 # against another build, which you serve on the second port
+test/browser/run.sh node perf.cjs                            # sliding the day on Insights with a slow processor
 SKIP_BUILD=1 test/browser/run.sh ...                         # when the last build is still right
 NODE_PATH=$(npm root -g) node test/browser/live.cjs          # the live site after a release. Also live-glass.cjs
 ```
 
+`many.cjs` makes the list of 150 made-up places that Insights needs, and `shot.cjs` takes one picture of one page. The part `far` uses the real
+map, so it needs a way to `tiles.openfreemap.org`. Four cores draw about two or three pages at a time. With more, checks run out of time and it is not the app's fault.
+
 `sheet.ts` runs the real `Code.gs` over made-up tabs. `roads.cjs` stands in for the road service. `update.cjs` checks that a phone with an older version finds
-the new one. Pictures go to `test/browser/out`, which git ignores. The contrast check has one known false alarm, the giant number on the Pick card.
+the new one. Pictures go to `test/browser/out`, which git ignores. The contrast check waits until cards stand still, and measures only words that are wholly in sight.
 
 A larger set of checks ran on the owner's real list, so it is not here. Until it is written again with made-up places, try these by hand:
 
@@ -230,8 +261,8 @@ A larger set of checks ran on the owner's real list, so it is not here. Until it
 
 ### Changing the script in the sheet
 
-A merge does **not** update the sheet. After changing `apps-script/Code.gs`, run `node connect.mjs` in the folder where the owner's
-laptop has the connector. The address and the connect code stay the same. The app must keep working with an older script,
+**The script on the branch differs from the one in the owner's sheet** (see the audit above). A merge does **not** update the sheet. After changing `apps-script/Code.gs`, put the new `Code.gs` in the folder where the owner's
+laptop has the connector and run `node connect.mjs` there. It uses a `Code.gs` beside it before the one in the repo. The address and the connect code stay the same. The app must keep working with an older script,
 because the two are never updated together: see `src/data/bridge.ts` for how an action the script does not have is handled.
 
 `google-sign-in.json` and `state.json` in that folder are private. Never read out, copy or commit them.

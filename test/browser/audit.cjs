@@ -1,5 +1,5 @@
 // audit.cjs [part] : what the audit of December 2026 found on the screen, each checked on its own, and the map when it is zoomed out.
-// Parts: removed typing offline guess stage far. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
+// Parts: removed typing offline guess sheets far stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -135,6 +135,58 @@ const parts = {
     const said = await c.evaluate(() => { window.dekatMap.jumpTo({ center: [101.6067, 3.1], zoom: 11 }); return new Promise((done) => setTimeout(() => done(window.dekatMap.queryRenderedFeatures({ layers: ['tag'] }).map((f) => [f.properties.name, f.properties.tag])), 2500)) })
     ok('a drive nobody worked out is not given in minutes', said.length > 0 && said.filter(([n]) => /Tiga|Empat/.test(n)).every(([, t]) => /km/.test(t) || /about|~/.test(t)), said.map((x) => x.join(' ')).join(', '))
     await c.context().close()
+  },
+  /** Moving to another sheet is asked about first, and nothing goes to it before a yes. */
+  async sheets(ok) {
+    const c = await b.newContext({ ...PHONE, timezoneId: 'Asia/Kuala_Lumpur', permissions: ['geolocation'], geolocation: { latitude: 3.0733, longitude: 101.6067, accuracy: 18 }, serviceWorkers: 'block' })
+    c.setDefaultTimeout(20000)
+    await require('./roads.cjs')(c)
+    const heard = { ONE: [], TWO: [] }
+    let away = false
+    await c.route('https://script.google.com/**', async (r) => {
+      const who = r.request().url().includes('/ONE/') ? 'ONE' : 'TWO', m = r.request().postDataJSON()
+      if (who === 'ONE' && away) return r.abort()
+      heard[who].push(m.action)
+      const data = m.action === 'sync' ? { rows: [HEAD, ...FEW.map((x) => HEAD.map((h) => x[h] ?? ''))], fresh: [], tabs: {}, who: '', owner: '' } : m.action === 'many' ? { said: m.ops.map(() => '') } : {}
+      return r.fulfill({ json: { ok: true, data }, headers: { 'access-control-allow-origin': '*' } })
+    })
+    const link = (id, k, o) => '#connect=dekat:' + Buffer.from(JSON.stringify({ u: `https://script.google.com/macros/s/${id}/exec`, k: k.repeat(64), ...(o ? { o } : {}) })).toString('base64url')
+    const p = await c.newPage()
+    const go = async (hash) => { await p.goto('about:blank'); await p.goto('http://localhost:4173/' + hash); await p.waitForTimeout(2200) }
+    const on = () => p.evaluate(() => (JSON.parse(localStorage.getItem('dekat.connection') ?? 'null')?.url ?? '').split('/s/')[1]?.split('/')[0])
+    const ask = p.getByRole('dialog', { name: 'Change to another sheet?' })
+    await go(link('ONE', 'a'))
+    ok('the first sheet connects without a question', await ask.count() === 0 && await on() === 'ONE')
+    await p.keyboard.press('Escape')
+    away = true
+    await p.locator('.sheet-body li button', { hasText: 'Kedai Tiga' }).first().click()
+    await p.getByRole('button', { name: 'I’ve been' }).click()
+    await p.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+    await p.waitForTimeout(900)
+    await go(link('TWO', 'b'))
+    ok('another sheet is asked about', await ask.count() === 1)
+    ok('with what has not been sent', /1 change/.test(await ask.innerText().catch(() => '')))
+    ok('nothing has gone to it, and the first is still connected', !heard.TWO.length && await on() === 'ONE', heard.TWO.join())
+    await p.keyboard.press('Escape')
+    await p.waitForTimeout(800)
+    ok('closing the question stays', !heard.TWO.length && await on() === 'ONE')
+    // In a tab that is already open.
+    await p.evaluate((h) => { location.hash = h }, link('TWO', 'b'))
+    await ask.waitFor()
+    await ask.getByRole('button', { name: 'Keep my sheet' }).click()
+    await p.waitForTimeout(800)
+    ok('and so does Keep my sheet', !heard.TWO.length && await on() === 'ONE')
+    away = false
+    const before = heard.ONE.length
+    await go('')
+    ok('the change went to the first sheet', heard.ONE.slice(before).includes('update'), heard.ONE.slice(before).join())
+    await go(link('ONE', 'a'))
+    ok('the same sheet again is not asked about', await ask.count() === 0)
+    await go(link('TWO', 'b'))
+    await ask.getByRole('button', { name: 'Change to the other sheet' }).click()
+    await p.waitForTimeout(1500)
+    ok('a yes changes it', await on() === 'TWO' && heard.TWO.length > 0)
+    await c.close()
   },
   async stage(ok) {
     const p = await open(LAPTOP, 'many')
