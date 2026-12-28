@@ -53,8 +53,8 @@ export function Sheet({ title, onClose, footer, tall = false, children }: { titl
       className={`m-0 mt-auto max-h-[calc(94dvh-var(--keyboard,0px))] w-full max-w-none overflow-clip rounded-t-sheet sm:mx-auto sm:mb-auto sm:max-w-[30rem] sm:rounded-sheet ${tall ? 'sheet-cards' : ''}`}
     >
       <div className={`sheet-in flex max-h-[calc(94dvh-var(--keyboard,0px))] flex-col ${tall ? 'overflow-clip' : ''}`}>
-        <div className="flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
-          <h2 tabIndex={-1} className="line-clamp-2 text-[1.625rem] leading-tight font-extrabold text-balance outline-none">{title}</h2>
+        <div className="form-head flex shrink-0 items-center justify-between gap-4 px-5 pt-4 pb-2">
+          <h2 tabIndex={-1} className="form-title line-clamp-2 text-[1.625rem] leading-tight font-extrabold text-balance outline-none">{title}</h2>
           <RoundButton label="Close" onClick={() => ref.current?.close()} className="-mr-1.5 bg-panel active:bg-press">
             <X className="size-5" />
           </RoundButton>
@@ -104,7 +104,7 @@ export function Pill<T extends string>({ label, value, options, onChange }: { la
   const groups = [...new Set(options.flatMap((o) => (o.group ? [o.group] : [])))]
   return (
     <span className="relative inline-flex min-h-12 min-w-0 flex-1 basis-32 items-center justify-between gap-1.5 rounded-ui bg-panel pr-3 pl-4 max-[359px]:flex-auto max-[359px]:pr-2 max-[359px]:pl-3 font-bold hover:bg-press has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-me">
-      <span className="truncate" aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
+      <span className="line-clamp-2 min-w-0 py-1 leading-tight" aria-hidden="true">{options.find((o) => o.value === value)?.label}</span>
       <ChevronDown className="size-5 shrink-0 text-muted" strokeWidth={2.5} aria-hidden="true" />
       <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value as T)} className="absolute inset-0 size-full cursor-pointer appearance-none bg-bg text-ink opacity-0">
         {options.filter((o) => !o.group).map(line)}

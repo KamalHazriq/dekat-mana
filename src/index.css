@@ -907,16 +907,33 @@ dialog[open] {
   .card-words { -webkit-line-clamp: 2; }
 }
 @container deck (max-height: 20rem) {
-  .card-board { min-height: 5.5rem; }
+  .card-board { min-height: 4.25rem; padding-block: 0.75rem; }
+  .card-text { padding-block: 0.75rem 0.875rem; }
+  .card-text h3 { font-size: 1.5rem; line-height: 1.1; }
+  /* One reason is enough. */
+  .card-why ~ .card-words { display: none; }
   /* What is left of the board on a small phone. Any taller and the minutes lose their heads. */
   .card-figure { font-size: 3.25rem; line-height: 0.78; }
   .card-unit { font-size: 1.25rem; }
   .card-facts { -webkit-line-clamp: 1; }
   .card-try { display: none; }
 }
-/* Very large letters. The minutes take three lines, and the board grows with them. */
-@container deck (max-width: 11rem) {
-  .card-board { min-height: 9rem; }
+/* Very large letters. The card is as tall as its words need, and the form scrolls. */
+.sheet-in {
+  container: form / inline-size;
+}
+@container form (max-width: 13rem) {
+  .deck { height: 27rem; }
+  .card-board { min-height: 10rem; }
+  .card-way { display: none; }
+  .card-figure { font-size: 3.25rem; line-height: 0.78; }
+  .card-unit { font-size: 1.125rem; }
+  .card-far { margin-left: 0; }
+  /* So that a title of one long word is not cut by the cross beside it. */
+  .form-head { padding-inline: 0.875rem; gap: 0.5rem; }
+  .form-title { font-size: 1.3125rem; }
+  .card-text { padding-inline: 1rem; }
+  .card-text h3 { font-size: 1.25rem; line-height: 1.1; }
 }
 @container deck (max-height: 15rem) {
   .card-words { display: none; }

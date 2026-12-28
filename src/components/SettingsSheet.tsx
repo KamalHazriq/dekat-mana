@@ -113,7 +113,7 @@ export function SettingsSheet({
 
       <section className="mt-7 border-t border-rule pt-5 text-[0.9375rem] text-muted">
         <p>
-          Map by OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Place search by Overture Maps Foundation, with data from Meta, Microsoft and Foursquare. Driving times by FOSSGIS, without traffic. Pictures from each business’s Facebook page or website, and from Wikipedia.
+          Map by OpenFreeMap, OpenMapTiles and OpenStreetMap contributors. Place search by Overture Maps Foundation, with data from Meta, Microsoft and Foursquare. Driving times by FOSSGIS, with the usual traffic added by Dekat. Pictures from each business’s Facebook page or website, and from Wikipedia.
         </p>
       </section>
     </Sheet>
@@ -180,7 +180,7 @@ function GooglePhotos() {
             <Button onClick={keep} disabled={!text.trim()}>Save</Button>
           </div>
           {wrong && <p role="alert" className="mt-2 text-[0.9375rem] text-warn">That is not a Google Maps key. It starts with “AIza” and is 39 characters long.</p>}
-          <a className="mt-1 inline-flex min-h-11 items-center font-bold underline decoration-2 decoration-current/35 underline-offset-4" href="https://github.com/KamalHazriq/dekat-mana#google-photos" target="_blank" rel="noopener noreferrer">How to get a key</a>
+          <a className="mt-1 inline-flex min-h-11 items-center font-bold underline decoration-2 decoration-current/35 underline-offset-4" href="https://github.com/KamalHazriq/dekat-mana#google-photos-and-live-search" target="_blank" rel="noopener noreferrer">How to get a key</a>
         </>
       )}
     </section>

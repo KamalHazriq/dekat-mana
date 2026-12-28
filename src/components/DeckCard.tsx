@@ -37,7 +37,7 @@ export function DeckCard({ place, away, because }: { place: Place; away: Away | 
           {place.price && <span className={`ml-2 font-bold text-ink ${place.price.length > 16 ? '' : 'whitespace-nowrap'}`}>{place.price}</span>}
         </p>
         {door && <p className={`mt-1.5 leading-snug font-bold ${door.state === 'closed' ? 'text-warn' : ''}`}>{door.text}</p>}
-        {because && <p className="mt-1.5 line-clamp-2 leading-snug font-bold">{because}</p>}
+        {because && <p className="card-why mt-1.5 line-clamp-2 leading-snug font-bold">{because}</p>}
         {find?.until && <p className="mt-1.5 line-clamp-1 font-bold">Until {sayUntil(find.until)}</p>}
         {words && <p className="card-words mt-2.5 line-clamp-3 text-[1.125rem] leading-snug whitespace-pre-line">{words}</p>}
         {find?.get && <p className="card-try mt-2 line-clamp-2 text-[1.0625rem] leading-snug"><b>Try</b> {find.get}</p>}
