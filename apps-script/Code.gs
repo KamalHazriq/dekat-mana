@@ -146,10 +146,11 @@ function whose_(key) {
 }
 
 var CHANGES = {
-  add: function (req, who) { return add_(req.row || {}, req.from, who); },
+  // New names in your own tabs are for you to decide about, not for somebody you share the list with.
+  add: function (req, who) { if (req.from) onlyMe_(who); return add_(req.row || {}, req.from, who); },
   update: function (req, who) { return update_(req.ids || [], req.patch || {}, who); },
   remove: function (req, who) { return remove_(String(req.id || ''), who); },
-  link: function (req) { return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
+  link: function (req, who) { onlyMe_(who); return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
 };
 
 var ACTIONS = {
@@ -158,7 +159,7 @@ var ACTIONS = {
   add: function (req, who) { return locked_(function () { return CHANGES.add(req, who); }); },
   update: function (req, who) { return locked_(function () { return CHANGES.update(req, who); }); },
   remove: function (req, who) { return locked_(function () { return CHANGES.remove(req, who); }); },
-  link: function (req) { return locked_(function () { return CHANGES.link(req); }); },
+  link: function (req, who) { return locked_(function () { return CHANGES.link(req, who); }); },
   many: function (req, who) { return locked_(function () { return many_([].concat(req.ops || []), who); }); },
   lookup: function (req) { return lookup_(String(req.query || ''), req.near); },
   tiktok: function (req) { return tiktok_(String(req.url || '')); },
@@ -704,6 +705,7 @@ function writeOwn_(row) {
   set('price', row.price_raw);
   set('link', row.source_link);
   set('done', row.visited === true);
+  set('stars', stars_(row.rating));
   set('date', row.visited === true ? row.visited_at : row.plan_at);
 }
 

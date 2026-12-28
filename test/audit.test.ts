@@ -70,10 +70,45 @@ describe('what the app writes', () => {
     expect(b.call('update', { ids: [roti.id], patch: { review: 'Good' } })).toMatchObject({ ok: true })
     expect(listed(b)[1]).toMatchObject({ name: 'Warung Hijau', review: 'Good' })
   })
+  it('writes the stars of a new place in your tab too', () => {
+    const food = foodies()
+    const b = loadBridge(table(), { tabs: { Foodies: food } })
+    b.call('add', { row: { ...roti, visited: true, visited_at: '2026-12-20', rating: 4 } })
+    expect(food[2]).toEqual([2, 'Warung Hijau', 'Kajang', 'Roti', true, '', '★★★★☆', '2026-12-20'])
+  })
   it('adds nothing when it refuses the tab a name is said to come from', () => {
     const b = loadBridge(table())
     expect(b.call('add', { row: { ...roti }, from: { tab: 'Secrets', key: 'x' } }).error).toBe('bad_request')
     expect(b.grid).toHaveLength(2)
+  })
+})
+
+describe('a person the list is shared with', () => {
+  const shared = () => {
+    const b = loadBridge(table(), { tabs: { Foodies: [...foodies(), [2, 'Nasi Baru', '', '', false, '', '', '']] } })
+    const { key } = b.call('invite', { name: 'Aina', me: 'Owner Name' }).data
+    const ask = (action: string, args: object) => b.call(action, args, key)
+    return { b, ask, fresh: () => b.call('sync').data.fresh.map((f: { name: string }) => f.name) }
+  }
+  it('cannot decide about new names in the owner’s tabs', () => {
+    const { b, ask, fresh } = shared()
+    const from = { tab: 'Foodies', key: 'nasi baru' }
+    expect(ask('link', { tab: 'Foodies', keys: ['nasi baru'], id: '-' }).error).toBe('not_allowed')
+    expect(ask('add', { row: { ...roti }, from }).error).toBe('not_allowed')
+    expect(ask('many', { ops: [{ action: 'link', tab: 'Foodies', keys: ['nasi baru'], id: '-' }] }).error).toBe('not_allowed')
+    expect(b.grid).toHaveLength(2)
+    expect(fresh()).toEqual(['Nasi Baru'])
+    // The owner still can.
+    expect(b.call('link', { tab: 'Foodies', keys: ['nasi baru'], id: '-' }).ok).toBe(true)
+    expect(fresh()).toEqual([])
+  })
+  it('can still add, change and take off places', () => {
+    const { b, ask } = shared()
+    expect(ask('add', { row: { ...roti } }).ok).toBe(true)
+    expect(ask('update', { ids: [roti.id], patch: { cuisine: 'Thai', visited: true, rating: 4 } }).ok).toBe(true)
+    expect(listed(b)[1]).toMatchObject({ cuisine: 'Thai', visited: false, others: [{ name: 'Aina', stars: 4 }] })
+    expect(ask('remove', { id: roti.id }).ok).toBe(true)
+    expect(listed(b).map((p) => p.name)).toEqual(['Senja Grill'])
   })
 })
 
@@ -118,6 +153,30 @@ describe('changes on their way to the sheet', () => {
     expect(names()).toEqual(['Teh'])
     two.change(add('fo-4', 'Kopi'))
     expect(names()).toEqual(['Kopi', 'Teh'])
+  })
+  it('says so while a change could not be kept on the phone', async () => {
+    const disk = memory()
+    let full = true
+    const tight = { ...disk, setItem: (k: string, v: string) => { if (full) throw new Error('QuotaExceededError'); disk.setItem(k, v) } }
+    const s = new ListStore(null, tight)
+    expect(s.get().unkept).toBe(false)
+    s.change(add('fo-2', 'Roti'))
+    expect(s.get()).toMatchObject({ unkept: true, waiting: 1 })
+    full = false
+    s.change(add('fo-3', 'Teh'))
+    expect(s.get()).toMatchObject({ unkept: false, waiting: 2 })
+    expect(disk.getItem('dekat.list')).toContain('Roti')
+    // Sent is as good as kept.
+    full = true
+    const online = new ListStore({ canRemove: true, list: async () => [['id', 'name'], ['fo-4', 'Kopi']], send: async () => {} }, tight)
+    online.change(add('fo-4', 'Kopi'))
+    expect(online.get().unkept).toBe(true)
+    await online.sync()
+    expect(online.get()).toMatchObject({ unkept: false, waiting: 0 })
+    // A phone that lets nothing be kept at all.
+    const none = new ListStore(null, null)
+    none.change(add('fo-5', 'Susu'))
+    expect(none.get().unkept).toBe(true)
   })
   it('does not write one list over another that a second window has opened', () => {
     const disk = memory()
