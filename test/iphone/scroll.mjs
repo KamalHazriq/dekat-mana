@@ -29,6 +29,9 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const PROBE = '<script src="/probe.js"></script>'
 const PROBE_FILE = `
   window.__refused = [];
+  window.__still = [];
+  { let last = Date.now(); setInterval(() => { const t = Date.now(); if (t - last > 3000) window.__still.push({ from: last, to: t }); last = t }, 500) }
+  addEventListener('visibilitychange', () => window.__still.push({ from: Date.now(), hidden: document.visibilityState }));
   addEventListener('securitypolicyviolation', (e) => window.__refused.push(e.effectiveDirective + ' refused ' + (e.blockedURI || 'something') + ' in ' + (e.sourceFile || 'the page')));
   addEventListener('touchstart', (e) => { const t = e.touches[0]; window.__felt = { x: Math.round(t.clientX), y: Math.round(t.clientY), on: e.target.tagName + '.' + String(e.target.className?.baseVal ?? e.target.className).slice(0, 40) } }, { capture: true, passive: true });
   (async () => {
@@ -107,6 +110,9 @@ function deliver() {
   listening.end(JSON.stringify({ id: question.id }))
   listening = null
 }
+/** When this test itself stood still, as it does for every picture it takes. A page that is silent only then is not at fault. */
+let stood = []
+{ let last = Date.now(); setInterval(() => { const t = Date.now(); if (t - last > 3000) stood.push({ from: last, to: t }); last = t }, 500).unref() }
 const js = (fn, ...args) => new Promise((ok, no) => {
   const late = setTimeout(() => ((question = null), no(new Error('the page did not answer'))), 45_000)
   question = { id: ++n, js: `(${fn}).apply(null,${JSON.stringify(args)})`, sent: false, heard: (a) => { clearTimeout(late); question = null; if (a.e) no(new Error(a.e)); else ok(a.v) } }
@@ -289,15 +295,22 @@ const reset = () => js(function () { const d = [...document.querySelectorAll('di
 /** Half way up, so the rows are clear of the tabs. */
 const lift = () => js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p) p.scrollTop = 230; return true })
 async function screen(name, open, tries) {
+  const from = rows.length
+  const began = Math.round((Date.now() - opened) / 1000)
+  let step = 'opening it'
   try {
     await open()
     await wait(1200)
     shot(name.replace(/\W+/g, '-'))
-    for (const [on, find, up] of tries) await drag(name, on, find, up)
+    for (const [on, find, up] of tries) {
+      step = on
+      await drag(name, on, find, up)
+    }
     shot(`${name.replace(/\W+/g, '-')}-after`)
   } catch (e) {
-    rows.push({ screen: name, on: '', ok: false, note: String(e).slice(0, 200) })
+    rows.push({ screen: name, on: step, ok: false, note: String(e).slice(0, 200) })
   }
+  for (const r of rows.slice(from)) r.at = began
 }
 
 async function run(build) {
@@ -312,6 +325,7 @@ async function run(build) {
   await aim('warm again')
   await js(function () { window.__stop = true; return true })
   asked = []
+  stood = []
   held = []
   letGo = false
   opened = Date.now()
@@ -401,6 +415,9 @@ async function run(build) {
   // The old version is only there for its scrolling.
   for (const [on, ok] of Object.entries(lets)) rows.push({ screen: 'What the rules allow', on, ok: ok || !rules.set ? null : false, note: ok ? 'it works' : 'it does not work' })
 
+  // A page that did not answer was either busy or not running, and this tells which, and whether the Mac was.
+  const since = (l) => l.map((x) => `at ${Math.round((x.from - opened) / 1000)} s ${x.hidden ?? `for ${Math.round((x.to - x.from) / 1000)} s`}`).join(', ') || 'never'
+  console.log(`${build}: the page stood still ${since(await js(function () { return window.__still }).catch(() => []))}\n  this test stood still ${since(stood)}\n  screens began ${rows.filter((r, i) => r.screen !== rows[i - 1]?.screen).map((r) => `${r.screen} ${r.at ?? '?'} s`).join(', ')}`)
   for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
   writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))
   const stuck = rows.filter((r) => r.ok === false).length
