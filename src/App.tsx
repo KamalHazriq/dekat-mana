@@ -18,9 +18,9 @@ import { Compass } from './components/Way'
 import { Tabs, type Tab } from './components/Tabs'
 import { PlanSheet, VisitSheet } from './components/VisitSheet'
 import { ConnectForm } from './components/ConnectForm'
-import { minutesAway, PlaceRow, priceOf, type Away, type Price } from './components/PlaceCard'
+import { minutesAway, PlaceRow, priceOf, type Away } from './components/PlaceCard'
 import { pointing } from './map/hot'
-import type { Tag } from './map/MapView'
+import { sameTags, tagOf, type Tags } from './map/tags'
 import { AddSheet, hasDraft } from './components/PlaceForm'
 import { PeopleSheet } from './components/PeopleSheet'
 import { PlacePanel } from './components/PlacePanel'
@@ -35,7 +35,7 @@ import type { Connection } from './data/bridge'
 import { isFind, rowOf, TOPICS, type Find, type Topic } from './data/finds'
 import { sortInbox } from './data/inbox'
 import { copyPicture, ownPhoto, usePicture } from './data/pictures'
-import { fetchDrives, fetchRoute, guessMinutes, knownDrive, type Route } from './data/routes'
+import { fetchDrives, fetchRoute, guessMinutes, hasNoRoad, knownDrive, wantsDrive, type Route } from './data/routes'
 import type { ListStore } from './data/store'
 import { BESIDE, useBeside } from './hooks/useBeside'
 import { useCompass } from './hooks/useCompass'
@@ -51,6 +51,7 @@ import { rowFrom, type Arrival } from './lib/pack'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
 import { dropSecondTap } from './lib/taps'
 import { useTheme } from './lib/theme'
+import { busyAt } from './lib/traffic'
 import { endTrip, tripsToAsk } from './lib/trips'
 import { keepSearch } from './lib/searches'
 import { byMonth, byStars, dayKey, sayDay, soon, taste, trendedIn } from './lib/visits'
@@ -58,8 +59,6 @@ import { byMonth, byStars, dayKey, sayDay, soon, taste, trendedIn } from './lib/
 const MapView = lazy(() => import('./map/MapView'))
 /** A page of its own, so the list does not wait for it. */
 const Insights = lazy(() => import('./components/Insights'))
-/** "9 min" over "5.2 km", as in the list. */
-const tagOf = ({ figure, unit, far }: Price): Tag => (!figure || figure === '0' ? { says: 'Here' } : { says: unit === 'drive' ? figure : `${figure} ${unit.split(' ')[0]}`, far })
 
 export type Mode = 'sheet' | 'file' | 'sample' | 'preview'
 
@@ -110,10 +109,6 @@ const PASS: Record<Filter, (p: Place) => boolean> = {
   activity: (p) => !p.visited && p.category === 'activity',
   date: (p) => !p.visited && (p.category === 'date' || p.category === 'travel'),
 }
-/** How many of the nearest carry their minutes on the map. The rest are dots. */
-const TAGS = 7
-/** A wide map has room for more of them. */
-const TAGS_WIDE = 16
 const TAB = (t: string): Tab => (t === 'new' || t === 'insights' || t === 'been' ? t : 'near')
 const NOUN: Record<Topic, [one: string, many: string]> = { food: ['place to eat', 'places to eat'], cafe: ['cafe', 'cafes'], activity: ['thing to do', 'things to do'], date: ['idea for a date', 'ideas for a date'] }
 /** A few new names in the sheet are added without asking. More than that, or a possible double, is shown first. */
@@ -124,6 +119,8 @@ const LIMITS = [10, 20, 30, 45, 60]
 /** One question to the road service holds 40 places. The rest of a long list is guessed from the distance. */
 const ASKED = 40
 const OLD_FIX = 6 * 3600_000
+/** Farther than this nobody drives, so the road service is not asked. */
+const TOO_FAR = 400_000
 
 export function App({ mode, backend, store, onConnect, onDisconnect, onImport, onPhone, hello, start, arrival, onArrived, onLink, onBegin, linkFor, guestOf, onHome }: Props) {
   const snap = useSyncExternalStore(store.subscribe, store.get)
@@ -288,14 +285,16 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const visible: { place: Place & Point }[] = [...extra.flatMap((f) => (hasLocation(f) ? [{ place: f as Find & Point }] : [])), ...near.slice(0, tab === 'insights' && !searching ? ASKED : count)]
   const askFor = visible.map((n) => n.place.ids[0]).join()
   useEffect(() => {
-    if (!origin || !visible.length || mode === 'preview') return
+    if (!origin || mode === 'preview' || !visible.some(({ place }) => wantsDrive(origin, place))) return
+    // Once it has to be asked, the question is filled up with those that come next. A drive that is longer than its guess moves
+    // down and lets another up, and that one would need a question of its own.
     // The answer counts even if the list has moved on by then: it will not be asked for twice.
-    const t = setTimeout(() => void fetchDrives(origin, visible.map((n) => n.place)).then(() => setTimes((n) => n + 1), () => {}), 250)
+    const t = setTimeout(() => void fetchDrives(origin, [...visible, ...near].map((n) => n.place)).then(() => setTimes((n) => n + 1), () => {}), 250)
     return () => clearTimeout(t)
   }, [askFor, origin?.lat.toFixed(3), origin?.lng.toFixed(3)])
 
   useEffect(() => {
-    if (!picked || !hasLocation(picked) || !origin || mode === 'preview' || walks(distance(origin, picked), rough) || distance(origin, picked) > 400_000) return
+    if (!picked || !hasLocation(picked) || !origin || mode === 'preview' || walks(distance(origin, picked), rough) || distance(origin, picked) > TOO_FAR) return
     let off = false
     fetchRoute(origin, picked).then((r) => {
       if (!off && r) setRoute({ id: picked.ids[0], route: r })
@@ -424,18 +423,37 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (noMap) list.go('half', false)
   }, [noMap])
 
-  // Somewhere they have been is worth its stars. Everywhere else it is how long it takes.
+  const onMap = useMemo(() => (extra.length ? [...shown, ...extra] : shown), [shown, extra])
+  const clock = useClock()
+  // Somewhere they have been is worth its stars. Everywhere else it is how long it takes, for as many as the map has room for.
   const diaryMap = tab === 'been' && !searching
-  const tags: Record<string, Tag> = diaryMap ? Object.fromEntries(shown.filter((p) => p.stars).sort((a, b) => b.stars - a.stars).map((p) => [p.ids[0], { says: `★ ${p.stars}` }])) : Object.fromEntries(
-    near.slice(0, window.innerWidth >= 1200 ? TAGS_WIDE : TAGS).map(({ place, metres }) => [place.ids[0], tagOf(priceOf(away(place, metres)))]),
-  )
-  const sameTags = useRef(tags)
-  if (JSON.stringify(sameTags.current) !== JSON.stringify(tags)) sameTags.current = tags
-  const pickedTag = picked && hasLocation(picked) && origin ? priceOf(away(picked, distance(origin, picked))) : null
-  const mapTags = useMemo(
-    () => (picked && pickedTag?.figure ? { ...sameTags.current, [picked.ids[0]]: tagOf(pickedTag) } : sameTags.current),
-    [sameTags.current, picked, pickedTag?.figure, pickedTag?.unit, pickedTag?.far],
-  )
+  const drawnTags = useRef<Tags>(new Map())
+  const busy = busyAt(clock.now)
+  const tags = useMemo<Tags>(() => {
+    const next: Tags = diaryMap
+      ? new Map(shown.filter((p) => p.stars).sort((a, b) => b.stars - a.stars).map((p) => [p.ids[0], { says: `★ ${p.stars}` }]))
+      // By distance and not by minutes, or an answer that is longer than its guess would hand the tag to a neighbour without one.
+      : new Map((origin ? nearestFirst(onMap, origin) : []).map(({ place, metres }) => [place.ids[0], tagOf(priceOf(away(place, metres)))]))
+    return sameTags(drawnTags.current, next) ? drawnTags.current : (drawnTags.current = next)
+  }, [diaryMap, shown, onMap, origin, rough, times, busy])
+  const pickedPrice = picked && hasLocation(picked) && origin ? priceOf(away(picked, distance(origin, picked))) : null
+  const pickedTag = useMemo(() => (pickedPrice?.figure ? tagOf(pickedPrice) : null), [pickedPrice?.figure, pickedPrice?.unit, pickedPrice?.far])
+
+  /** The map has come to rest and shows a tag for these. Those whose drive nobody has worked out are asked for, in one question. */
+  const askSeen = useRef<(ids: string[]) => boolean>(() => false)
+  askSeen.current = (ids) => {
+    if (!origin || diaryMap || mode === 'preview' || !navigator.onLine) return false
+    const places = new Map(onMap.map((p) => [p.ids[0], p]))
+    const ask = ids.map((id) => places.get(id)).filter((p): p is Place & Point => {
+      if (!p || !hasLocation(p)) return false
+      const metres = distance(origin, p)
+      return !walks(metres, rough && metres < 500) && metres < TOO_FAR && !knownDrive(origin, p) && !hasNoRoad(origin, p)
+    })
+    if (!ask.length) return false
+    void fetchDrives(origin, ask.slice(0, ASKED)).then(() => setTimes((n) => n + 1), () => {})
+    return true
+  }
+  const onSeen = useCallback((ids: string[]) => askSeen.current(ids), [])
 
   const measure = useRef(awayOf)
   measure.current = awayOf
@@ -458,9 +476,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     setRecentre((n) => n + 1)
   }
 
-  const onMap = useMemo(() => (extra.length ? [...shown, ...extra] : shown), [shown, extra])
   const head = whereText()
-  const clock = useClock()
   // Without a position Insights has no board of its own to join to the header.
   const page = searching || (tab === 'insights' && !origin) ? undefined : tab
   /** The dashboard has the place of the map. */
@@ -478,7 +494,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               dark={dark}
               colour={look.colour}
               places={onMap}
-              tags={mapTags}
+              tags={tags}
+              pickedTag={pickedTag}
+              onSeen={onSeen}
               costOf={costOf}
               wide={diaryMap}
               me={origin}
