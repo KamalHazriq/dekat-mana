@@ -21,6 +21,16 @@ interface Stored extends Omit<Picture, 'src'> {
 }
 
 const DB = 'dekat'
+/**
+ * A private window may refuse to keep a picture as it is, and take its bare bytes. They have a database of their own, so
+ * that every other version of the app still finds only what it knows in the first one.
+ */
+const BARE = 'dekat-bytes'
+interface Bare extends Omit<Stored, 'blob'> {
+  bytes: ArrayBuffer
+  type: string
+}
+const whole = ({ bytes, type, ...rest }: Bare): Stored => ({ ...rest, blob: new Blob([bytes], { type }) })
 const TABLE = 'pictures'
 const book = new Map<string, Picture>()
 const listeners = new Set<() => void>()
@@ -35,17 +45,17 @@ const subscribe = (fn: () => void) => {
   }
 }
 
-function open(): Promise<IDBDatabase> {
+function open(name: string): Promise<IDBDatabase> {
   return new Promise((ok, no) => {
-    const r = indexedDB.open(DB, 1)
+    const r = indexedDB.open(name, 1)
     r.onupgradeneeded = () => r.result.createObjectStore(TABLE, { keyPath: 'id' })
     r.onsuccess = () => ok(r.result)
     r.onerror = () => no(r.error)
   })
 }
 
-async function table<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
-  const db = await open()
+async function table<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBRequest<T> | void, name = DB): Promise<T | undefined> {
+  const db = await open(name)
   try {
     return await new Promise<T | undefined>((ok, no) => {
       const tx = db.transaction(TABLE, mode)
@@ -67,7 +77,9 @@ function show({ id, blob, ...rest }: Stored) {
 export async function loadPictures() {
   const all = await table<Stored[]>('readonly', (s) => s.getAll()).catch(() => undefined)
   all?.forEach(show)
-  if (all?.length) changed()
+  const bare = load('bare', false) ? await table<Bare[]>('readonly', (s) => s.getAll(), BARE).catch(() => undefined) : undefined
+  bare?.map(whole).forEach(show)
+  if (all?.length || bare?.length) changed()
 }
 
 /** Photos the person took exist nowhere but on this phone. */
@@ -76,15 +88,29 @@ export const hasOwnPhotos = () => [...book.values()].some((p) => p.own)
 export async function putPictures(items: Stored[]) {
   // The person's own photos are never replaced by ones from a file.
   const keep = items.filter((i) => i.own || !book.get(i.id)?.own)
-  await table('readwrite', (s) => {
-    for (const i of keep) s.put(i)
-  })
+  try {
+    await table('readwrite', (s) => {
+      for (const i of keep) s.put(i)
+    })
+    if (load('bare', false)) await dropBare(keep.map((i) => i.id))
+  } catch {
+    const bare = await Promise.all(keep.map(async ({ blob, ...rest }): Promise<Bare> => ({ ...rest, type: blob.type, bytes: await blob.arrayBuffer() })))
+    await table('readwrite', (s) => {
+      for (const i of bare) s.put(i)
+    }, BARE)
+    save('bare', true)
+  }
   keep.forEach(show)
   changed()
 }
 
+const dropBare = (ids: string[]) => table('readwrite', (s) => {
+  for (const id of ids) s.delete(id)
+}, BARE)
+
 export async function dropPicture(id: string) {
   await table('readwrite', (s) => s.delete(id))
+  if (load('bare', false)) await dropBare([id])
   const old = book.get(id)
   if (old?.src.startsWith('blob:')) URL.revokeObjectURL(old.src)
   book.delete(id)
@@ -95,7 +121,11 @@ export async function dropPicture(id: string) {
 
 /** A find that is saved keeps the picture it was found with. */
 export async function copyPicture(from: string, to: string) {
-  const got = await table<Stored>('readonly', (s) => s.get(from)).catch(() => undefined)
+  let got = await table<Stored>('readonly', (s) => s.get(from)).catch(() => undefined)
+  if (!got && load('bare', false)) {
+    const bare = await table<Bare>('readonly', (s) => s.get(from), BARE).catch(() => undefined)
+    if (bare) got = whole(bare)
+  }
   if (got) await putPictures([{ ...got, id: to }])
 }
 
