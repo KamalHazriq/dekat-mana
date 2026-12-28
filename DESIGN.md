@@ -50,7 +50,9 @@ Whatever needs a second person, or more than one place, is behind one button bes
 Settings: choose together, plan a day out, send places, share the list. They use the same
 cards, lists and minutes as the rest.
 
-Back closes the top form first, then the place, and only then leaves.
+Back closes the top form first, then the place, and only then leaves. On a phone a form can also be pulled
+down by its title. Only the title: a finger on the rest scrolls. A form with words, a star or a photo in it
+that are not saved gives a little and comes back, so nothing is lost by a slip. The cross always closes it.
 
 On a wide screen, and on a phone held sideways, the list stands beside the map instead of over it.
 
@@ -124,5 +126,7 @@ what floats on the map. Shadows only on things
 that float over the map. Cards never lie inside cards: inside one, lines
 are set apart by a rule or by space. Things move when you move them, and stop when the phone asks
 for less motion. Everything you press is at least 44 px. With text at twice the size, lines
-wrap, choices go under each other and headers scroll away instead of being cut. A message never stops a finger: only
+wrap, choices go under each other, and a header says the same in less room and scrolls away once it would take
+more than about a third of the page. What stands in for a page that is still loading has the shape of that page, waits
+a third of a second before it shows, and does not move. A message never stops a finger: only
 its Undo can be pressed.
