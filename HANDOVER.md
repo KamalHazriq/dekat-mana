@@ -1,0 +1,232 @@
+# Handover
+
+For the next person or AI that works on Dekat. Written 28 December 2026, when `main` was at `40d7d6d` (#18) and that
+version was live and checked.
+
+**This repo is public.** Nothing private is in this file. The owner has a private bundle with the sheet's link, notes on
+their own list and the browser checks. Ask them for it (see [The private bundle](#the-private-bundle)).
+
+## Prompt to paste into the next AI
+
+Copy everything in the box, and attach the private bundle if the AI can take files.
+
+```text
+You are taking over "Dekat", my personal web app. Repo: https://github.com/KamalHazriq/dekat-mana (public).
+Live: https://kamalhazriq.github.io/dekat-mana/
+
+What it is: a progressive web app for my iPhone and laptop. It shows my wishlist of food, cafes, activities and date
+ideas, nearest first, on a map. The list lives in my own Google Sheet. I add places from TikTok or Google Maps links,
+or by typing in the sheet.
+
+Before you change anything, read these files in the repo, in this order:
+1. HANDOVER.md  (state, decisions, traps, how to test and release)
+2. README.md    (what it does, set-up, the sheet, what is sent to whom)
+3. PRODUCT.md and DESIGN.md  (who it is for, and the design rules)
+Then read the private notes I attach, if there are any. If I attached none, ask me for the private bundle.
+
+Rules that always hold:
+- The repo is public. Never put my sheet's link, my list or real place names from it, my notes, my email, my location,
+  any key or a connect code in code, tests, commits or pull requests. Use made-up places in tests and pictures.
+- Free only. Do not add anything that costs me money or needs a card. Optional paid extras stay off unless I add a key.
+- My sheet is the database. Do not change my sheet's data without asking me. Only touch the tabs named in the README.
+- Do not delete my data, and ask me before anything that cannot be undone.
+- Test before you release: unit tests, type check, a real browser at phone and laptop size, and the iPhone check on
+  GitHub. Do not release on a red check without knowing why it is red.
+- Tell me the truth: what you tested, what you did not, and what went wrong.
+
+How I like to work:
+- I write short messages, often by voice, so guess the sensible meaning and get on with it. Ask only when you truly need me.
+- Answer in plain, short English. Say what I have to do, step by step, with the exact button names.
+- I want it simple yet useful, interactive, with pictures of places, light and dark mode, and not "AI slop".
+  I like the glass look it has now, with a choice of colours. I do not like anything that feels like a game.
+- I care a lot about speed and about scrolling on my iPhone.
+
+Start by telling me, in a few lines, what state the app is in and what you suggest next. Then wait for my request.
+```
+
+## Where things stand
+
+Everything asked for so far is built, merged and live. No pull request is open and no work is half done.
+
+| Thing | State |
+| --- | --- |
+| App on `main` | `40d7d6d`, live on GitHub Pages, checked on the live site on 28 December 2026 |
+| Unit tests | 237 pass |
+| iPhone check (Safari on a simulator) | Passed on #18: 25 areas scroll, 0 stuck, 7 have nothing to scroll |
+| Script in the owner's sheet | Same as `apps-script/Code.gs` on `main`. Last published 27 December 2026. It has not changed since #15 (`7de135b`) |
+| Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
+| Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
+
+### Waiting for the owner
+
+1. Open Dekat and tap **New version ready. Tap to update**.
+2. Connect the phone: in the sheet on a computer, **Dekat > Connect a phone > Open Dekat and connect**, scan with the
+   iPhone, copy the connect code, **Share > Add to Home Screen**, open the new icon, **Connect my Google Sheet**, paste.
+   Until this is done, **Share this list** does not appear, and TikTok links cannot fill in the form or bring a cover.
+3. Fix one pin that was matched to the wrong place (named in the private notes): open it, tap **Fix it**.
+4. Compare a drive time with Google Maps now and then, and say if it is far off.
+
+### Never tested, so do not claim it works
+
+- How smooth it is on a real iPhone. Only the simulator and a phone-sized browser were used.
+- The whole path with the owner's own phone connected to the real sheet.
+- A real Claude key (trending, looking up hours) or a real Google Maps key.
+- Two real people sharing one list. It was tested with stand-ins.
+- Whether the drive times are right in general. They were compared with one real Google Maps route: Dekat said about 15
+  minutes where Google said 16.
+
+## How it was built, in order
+
+All of it between 26 and 28 December 2026. The pull requests hold the details.
+
+| PR | What it brought |
+| --- | --- |
+| #1 to #3 | The list by distance, then a redesign around a map with pictures and light and dark |
+| #4 to #7 | Connecting the sheet with a link, a QR code or a paste. Syncing with the owner's own tabs. Filling a place in from a link |
+| #8 to #13 | Visits with stars and dates, Pick for me, Discover, search beyond the list, the diary, safer offline use |
+| #14, #16 | The iPhone could not scroll some screens. Fixed, and the simulator check was added so it cannot come back unseen |
+| #15 | Kinds of food, opening hours, sending places, choosing together, sharing the list, planning a day |
+| #17 | The glass look in five colours, and a much faster app |
+| #18 | Times with usual traffic, km on every place, bigger pins, cards that rise under a mouse, a solid header while scrolling |
+
+## What the owner decided
+
+- **Free only.** In their words, "i just want free changes as its for me to use". So live traffic was left out and the
+  usual-traffic estimate stays. TomTom's pricing page speaks of a free monthly allowance without a card, but it needs an
+  account, and whether it covers live traffic was not confirmed.
+- **The Google Sheet stays the database.** Firebase and Neon were looked at. They only make sense with many separate accounts.
+- **GitHub Pages** on a public repo hosts it. The repo's name comes from the owner.
+- **Look:** they were shown seven designs, A to G. They liked A, B and most of all E (glass), and wanted a choice of
+  colours. They disliked C as "too gamey".
+- **Closed places stay in the list** and say so. They are never hidden.
+- **Minutes lead, with km under them.** Both were asked for.
+- **TikTok:** paste a link and the form fills itself in, and every field can be changed.
+- **A friend who gets the plain link must not reach the owner's sheet.** Checked on the live site: they get 11 sample
+  places and no request goes to any sheet. Only **Share this list** gives access, one link for each person, and each
+  can be stopped.
+
+## How it fits together
+
+React 19, TypeScript, Vite 6, Tailwind 4, MapLibre 6. No router, no backend of its own, no account. The README has a table of
+files. This is what it does not say.
+
+- **`src/main.tsx`** picks the mode: `sheet` (connected), `file` (a list file was opened), `sample` (a new visitor) or
+  `preview`. **`src/App.tsx`** holds the pages and is by far the largest file.
+- **`src/data/store.ts`** keeps the last read of the sheet and a queue of changes. Changes show at once, survive a restart and are sent
+  later. `Backend` in `src/data/backend.ts` is what every mode implements.
+- **`apps-script/Code.gs`** is the only server, and runs in the owner's sheet. It answers nobody without the key inside the connect code.
+  A friend has a key of their own. A friend cannot start anything that costs money, or manage other people.
+- **Columns** are found by heading. The app's table is the tab `places (1)`. What it may change is listed in `EDITABLE`, and
+  what belongs to one person in `PERSONAL`.
+- **Kept on the phone:** settings and the list in `localStorage` under `dekat.`, pictures in IndexedDB (`dekat`, table `pictures`).
+  Safari and the Home Screen app do **not** share this, so the Home Screen app is connected separately.
+- **Travels in links after `#`:** connect codes, sent places, choosing together. It never reaches a server.
+- **Updates:** the service worker waits (`registerType: 'prompt'`). People see the new version only after they tap the notice.
+- **Drive times:** OSRM at `routing.openstreetmap.de` gives the time on an empty road, and that is what is stored.
+  `src/lib/traffic.ts` adds what is usual for the hour when it is read. The service is free and shared, so be gentle with it.
+- **Pictures**, in order: the owner's own photo, a TikTok's cover (needs the sheet), a Wikipedia photo for sights, the business's
+  Facebook page picture. Each place is asked about once. Raise `LOOK` in `src/data/pictures.ts` when looking gets better, and
+  places that came up empty are asked about once more.
+- **Search by name** reads `public/places/klang-valley.txt`, 78,000 places from Overture Maps. `hours.txt` beside it is made by
+  `scripts/hours.mjs` from OpenStreetMap.
+
+## Traps, each learned the hard way
+
+**iPhone and speed**
+
+- An iPhone never scrolls a box that lets touches through (`pointer-events: none`), even when the finger is on something inside it that does not (WebKit bug
+  183870). The fix is `.sheet-grip` in `src/index.css`. Do not tidy it away. Only the simulator check catches this.
+- `backdrop-filter` is worked out again for every frame that something moves over it. Only the pane and the tab bar have it, and the
+  pane turns to paint once it covers the map (`data-covers`).
+- Rows use `content-visibility: auto`. In a test, `innerText` of a row off the screen is empty, so read `textContent`.
+- The list listens once for the mouse (`src/map/hot.ts`) and marks rows by attribute. A listener or state for each row made scrolling almost
+  three times as much work.
+- Work out nothing heavy for each row on each draw. `saysFood` keeps its answers for this reason.
+
+**Data and matching**
+
+- Loosening the match between a place and a business page brings the wrong shop's picture. In a trial most of the extra matches were
+  wrong, such as the mall or the shop next door. `pageOf` in `src/data/directory.ts` is strict on purpose.
+- Free pictures are nearly used up: about 4 in 10 of the owner's places have one. Most small shops have no free picture online, and many Facebook
+  pages have a blank one. More will come from the owner's own photos and TikTok covers, not from more searching.
+- A pin with low confidence may be on the wrong place. `astray()` in `src/lib/places.ts` finds these, and the app says "The pin may be wrong".
+- Read a date typed in the sheet with care: with a tick it is the day they went, without one it is the day they plan to go.
+
+**Terms and limits**
+
+- Google's terms do not allow its routes, places or hours beside a map that is not Google's. They show only inside Google's own card, with the owner's key.
+- TomTom publishes averages for Kuala Lumpur, but the page is "All rights reserved". Its table was not copied. The curve in `traffic.ts`
+  was drawn by hand to agree with the published averages.
+- TikTok has no official way to read a post. `Code.gs` reads the public page, so this can break without warning.
+- Wikimedia answers `429` when it is asked too often from a shared server. Stop asking when it does.
+
+**GitHub**
+
+- The iPhone check needs a Mac from GitHub and often waits for one. Before #18 passed it failed three times without opening the app: a page that did not open in time,
+  no Mac to be had, and a simulator that took over two minutes to start. It now waits longer and tries again. **Read the log before blaming the app:** a
+  full run lists every screen and ends with a line like `dist: 25 scroll, 0 stuck, 7 with nothing to scroll`.
+- It runs only when `src/`, `index.html`, `test/iphone/` or its own workflow changes. A change to text files alone skips it.
+- Old branches could not be deleted from the last session (HTTP 403). The owner may delete them. All were merged but three:
+  `claude/touch-tests` holds touch tests for a browser from a separate testing session. They were written before the glass look (#17), and are
+  worth a look before writing new ones. `claude/iphone-scroll` is an early copy of the iPhone check. `claude/iphone-repeat` was an
+  experiment and says so.
+
+## Working on it
+
+```sh
+npm install
+npm run dev          # opens with sample places
+npm test             # unit tests, including Code.gs against a stand-in for Google
+npm run typecheck
+npm run build
+```
+
+Tests with a date or an hour in them need the right time zone. In a browser test set `timezoneId: 'Asia/Kuala_Lumpur'`.
+Replace the road service with a stand-in in tests, so the free one is left alone.
+
+### Before a release
+
+1. Unit tests, type check and build.
+2. A real browser at 390 x 844 and at 1440 x 860, light and dark: open the list, scroll, open a place, add one, Pick for me, the map, no signal, GPS off.
+3. Changed colours or glass: text contrast in all five colours, measured on the screen. At least 4.5 to 1.
+4. Changed the list or the map: compare the speed with the live version on a processor slowed down four times.
+5. Search the change for private data: real place names from the list, the sheet's id, an email, a key. **Do this before the commit and stop if it finds anything.**
+   In #18 a real place name was pushed as an example in a test, because the commit did not wait for the scan. It was replaced within minutes.
+
+### Releasing
+
+1. Branch, commit, push, and open a pull request.
+2. Wait for **Checks**, and for **iPhone** when it runs.
+3. Squash and merge. Every merge to `main` puts the app live by itself, in about a minute.
+4. Check that the live page asks for the same `assets/index-*.js` as your build, then try the live site.
+5. Tell the owner to open Dekat and tap **New version ready. Tap to update**.
+
+### Changing the script in the sheet
+
+A merge does **not** update the sheet. After changing `apps-script/Code.gs`, run `node connect.mjs` in the folder where the owner's
+laptop has the connector. The address and the connect code stay the same. The app must keep working with an older script,
+because the two are never updated together: see `src/data/bridge.ts` for how an action the script does not have is handled.
+
+`google-sign-in.json` and `state.json` in that folder are private. Never read out, copy or commit them.
+
+## Ideas that are left
+
+Nothing here is promised. The first two are worth the most.
+
+1. **More of the owner's own photos.** Free, and the best way left to more pictures: make adding one quicker right after a visit.
+2. **Better drive times.** Collect a few real comparisons from the owner and adjust the curve in `src/lib/traffic.ts`.
+3. Close a form by swiping it down.
+4. Shorter closing animations.
+5. A quiet placeholder where something takes more than a second to load.
+6. A named region and zoom buttons for the map, for people who use a screen reader or a keyboard.
+7. Haiku's trending search is built but unproven, because it needs the owner's own key at about 5 US cents a look.
+
+## The private bundle
+
+The owner has `dekat-private-handover.zip`. **It must never be put in this repo.** It holds:
+
+- `PRIVATE-NOTES.md`: the sheet's link, where the connector is on the laptop, and notes on the list itself.
+- `dekat-list.json`: a copy of the list with its pictures. The app can open it with **Open my list file**.
+- `browser-checks/`: the scripts used for steps 2 to 5 above, with a note on how to run them. The largest runs on the real
+  list, which is why they are not here.
+- `directory-builder/`: how `klang-valley.txt` was made.
