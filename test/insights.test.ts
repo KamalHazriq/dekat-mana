@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  adviceOn, clustersOf, dayCurve, ENDS, habitsOf, inReach, minutesTo, momentOf, OPENS, sayGaps, sayHabit, sayMix, sideOf, spotsFrom, starGaps, visitMonths, type Moment, type Spot,
+  adviceOn, clustersOf, dayCurve, ENDS, habitsOf, inReach, minutesTo, momentOf, OPENS, sayAdvice, sayGaps, sayHabit, sayMix, sideOf, spotsFrom, starGaps, visitMonths, type Moment, type Spot,
 } from '../src/lib/insights'
 import { distance, type Point } from '../src/lib/geo'
 import { parseSheet, type Cell, type Place } from '../src/lib/places'
@@ -121,6 +121,11 @@ describe('adviceOn', () => {
   it('does not send anyone out in the night, before the day has begun', () => {
     const curve = line([6, 20], [9, 12], [18, 5], [21, 18])
     for (const hour of [0, 1, 4, 5]) expect(adviceOn(curve, { at: hour * 60 + 20, n: 20 }).say).not.toBe('go')
+  })
+  it('does not call an hour the best while more is in reach now', () => {
+    const got = adviceOn(line([9, 12], [18, 5], [21, 18]), { at: 4 * 60 + 50, n: 40 })
+    expect(sayAdvice(got, 20, true)).toBe('Later today it is best at 9 pm, with 18 in reach. At 6 pm it is 5.')
+    expect(sayAdvice(got, 20, false)).toBe('Best at 9 pm, with 18 in reach. At 6 pm it is 5.')
   })
   it('says nothing about one place more or less', () => {
     expect(adviceOn(line([18, 5], [20, 6]), { at: 18 * 60, n: 5 }).say).toBe('same')

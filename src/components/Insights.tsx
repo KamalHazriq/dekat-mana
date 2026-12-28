@@ -8,8 +8,8 @@ import { formatDistance, type Point } from '../lib/geo'
 import { openAt, sayTime } from '../lib/hours'
 import { placeless } from '../lib/ideas'
 import {
-  adviceOn, clustersOf, dayCurve, habitsOf, inReach, minutesAt, momentOf, OPENS, sayGaps, sayHabit, sayMix, sideOf, spotsFrom, starGaps, visitMonths,
-  type Advice, type Cluster, type Habit, type Spot,
+  adviceOn, clustersOf, dayCurve, habitsOf, inReach, minutesAt, momentOf, OPENS, sayAdvice, sayGaps, sayHabit, sayMix, sideOf, spotsFrom, starGaps, visitMonths,
+  type Cluster, type Habit, type Spot,
 } from '../lib/insights'
 import { INK, sortOf, type Sort } from '../lib/kinds'
 import { astray, describe, type Place } from '../lib/places'
@@ -186,15 +186,6 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
 }
 
 const NOUN: Record<Sort, [one: string, many: string]> = { food: ['place to eat', 'places to eat'], cafe: ['cafe', 'cafes'], activity: ['thing to do', 'things to do'], date: ['date idea', 'date ideas'] }
-
-function sayAdvice(a: Advice, limit: number, today: boolean): string {
-  switch (a.say) {
-    case 'wait': return `Leave at ${sayTime(a.at)} and ${a.more} more come into reach.`
-    case 'go': return `Go now. By ${sayTime(a.at)} the roads put ${a.fewer} of these out of reach.`
-    case 'best': return `Best at ${sayTime(a.at)}, with ${a.n} in reach. At ${sayTime(a.worst.at)} it is ${a.worst.n}.`
-    default: return today ? `The roads make little difference ${limit <= 10 ? 'this close to you' : 'for the rest of today'}.` : 'The roads make little difference that day.'
-  }
-}
 
 /** The same places as lines, nearest first. It is drawn after the number and the circle, so a long list never holds up a finger. */
 const Reach = memo(function Reach({ spots, limit, rough, when, of, beside, label, onOpen }: Pick<Props, 'limit' | 'rough' | 'beside' | 'onOpen'> & { spots: Spot[]; when: Date; of: (p: Place) => string; label: string }) {

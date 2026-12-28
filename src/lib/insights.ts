@@ -1,5 +1,6 @@
 import { foodLabel, foodOf, type Food } from './foods'
 import { bearing, compassWord, distance, walkMinutes, walks, type Point } from './geo'
+import { sayTime } from './hours'
 import { sortOf, type Sort } from './kinds'
 import { astray, hasLocation, type Place } from './places'
 import { trafficAt } from './traffic'
@@ -103,6 +104,16 @@ export function adviceOn(curve: Moment[], now: Moment | null): Advice {
     return { say: 'go', at: soon.at, fewer: now.n - soon.n }
   }
   return { say: 'same' }
+}
+
+/** The same in words. Before the day has begun more is in reach than at any hour to come, so "best" is said of later on. */
+export function sayAdvice(a: Advice, limit: number, today: boolean): string {
+  switch (a.say) {
+    case 'wait': return `Leave at ${sayTime(a.at)} and ${a.more} more come into reach.`
+    case 'go': return `Go now. By ${sayTime(a.at)} the roads put ${a.fewer} of these out of reach.`
+    case 'best': return `${today ? 'Later today it is best at' : 'Best at'} ${sayTime(a.at)}, with ${a.n} in reach. At ${sayTime(a.worst.at)} it is ${a.worst.n}.`
+    default: return today ? `The roads make little difference ${limit <= 10 ? 'this close to you' : 'for the rest of today'}.` : 'The roads make little difference that day.'
+  }
 }
 
 /** Which side of you most of them are on, when it is plainly one side. */
