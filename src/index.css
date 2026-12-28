@@ -442,7 +442,7 @@
   container: bar / inline-size;
 }
 @container bar (max-width: 16rem) {
-  .top-bar > label:has(button) ~ button {
+  .top-bar > label:has(input:not(:placeholder-shown)) ~ button {
     display: none;
   }
 }

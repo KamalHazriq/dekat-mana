@@ -91,7 +91,7 @@ All of it between 26 and 28 December 2026. The pull requests hold the details.
 | #17 | The glass look in five colours, and a much faster app |
 | #18 | Times with usual traffic, km on every place, bigger pins, cards that rise under a mouse, a solid header while scrolling |
 | #21 | Insights, a calmer look, minutes on far places too, the fixes of the audit, forms that can be pulled down, and rules for which code may run |
-| After #21 | A button for a photo in the message after a visit, more room with very large letters, and less work for the map while it moves |
+| After #21 | A button for a photo in the message after a visit, and more room with very large letters |
 
 ## The audit of December 2026
 
@@ -231,7 +231,7 @@ In `test/browser`, all with made-up places. They need Python 3, curl, and Playwr
 
 ```sh
 test/browser/run.sh bash all.sh                              # everything without arguments, about six minutes. "bad" must be 0
-test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full swipe photo discover stage
+test/browser/run.sh node audit.cjs far                       # one part of the audit's checks: removed typing offline guess sheets first far full swipe photo offer discover stage
 test/browser/run.sh node stress.cjs tap-phone 7               # broken tap-phone tap-laptop clock roads offline access policy large, and the seed for the tapping
 test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
 test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%

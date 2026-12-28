@@ -180,6 +180,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   /** For the photo that can be added from the message after a visit, and that message, so its Undo is there again afterwards. */
   const photoFile = useRef<HTMLInputElement>(null)
   const pictured = useRef<Toast | null>(null)
+  const undone = useRef<Toast['undo'] | null>(null)
   const [allPlans, setAllPlans] = useState(false)
   /** Places planned for the same day, to be put in order. */
   const [outing, setOuting] = useState<{ day: string; ids: string[] } | null>(null)
@@ -850,7 +851,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           const f = e.target.files?.[0]
           e.target.value = ''
           const visit = pictured.current
-          if (f && visit?.photo) void ownPhoto(visit.photo, f).then(() => setToast({ text: 'Visit and photo saved', undo: visit.undo }), () => setToast({ ...visit, text: 'Visit saved, but not the photo' }))
+          if (!f || !visit?.photo) return
+          // A photo takes a moment. The visit may have been undone by then, or something else said since.
+          const say = (now: Toast | null, done: Toast, late = now) => (undone.current === visit.undo ? now : now && now.undo !== visit.undo ? late : done)
+          void ownPhoto(visit.photo, f).then(
+            () => setToast((now) => say(now, { text: 'Photo saved. Undo takes back only the visit', undo: visit.undo })),
+            () => setToast((now) => say(now, { ...visit, text: 'Visit saved, but not the photo' }, now && { ...now, text: `${now.text}. The earlier photo was not saved` })),
+          )
         }}
       />
       <div aria-live="polite" className={`pointer-events-none fixed inset-x-0 z-30 px-3 beside:right-auto beside:left-(--side) beside:w-(--side-width) ${picked ? 'bottom-[max(1.25rem,env(safe-area-inset-bottom))]' : 'bottom-[calc(var(--tabs)+0.75rem)]'}`}>
@@ -875,6 +882,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
                 className="pointer-events-auto min-h-[max(44px,2rem)] shrink-0 rounded-ui px-2.5 font-extrabold underline underline-offset-4"
                 onClick={() => {
                   toast.undo?.()
+                  undone.current = toast.undo
                   setToast(null)
                 }}
               >
