@@ -251,7 +251,7 @@ describe('a change that another phone wrote over in the same moment', () => {
     for (let i = 0; i < 4; i++) await x.store.sync()
     expect([cell('review'), x.store.get().waiting]).toEqual(['Ask for the terrace\nGo early', 0])
   })
-  it.each([['8/10', '2026-10-08'], ['50%', 0.5], ['12:30', '1899-12-30'], ['TRUE', true]] as [string, Cell][])('is not mixed up with %s, which Google keeps as something else', async (words, kept) => {
+  it.each([['8/10', '2026-10-08'], ['8.10.26', '2026-10-08'], ['50%', 0.5], ['7 %', 0.07], ['007', 7], ['1,000', 1000], ['RM5.50', 5.5], ['12:30', '1899-12-30'], ['5pm', '1899-12-30'], ['TRUE', true]] as [string, Cell][])('is not mixed up with %s, which Google keeps as something else', async (words, kept) => {
     const { f, x, cell } = await sheet()
     const { send } = x.backend
     let sent = 0
@@ -264,10 +264,10 @@ describe('a change that another phone wrote over in the same moment', () => {
     for (let i = 0; i < 4; i++) await x.store.sync()
     expect([sent, cell('review'), x.store.get().waiting]).toEqual([1, kept, 0])
   })
-  it('keeps a number that another phone wrote beside words', async () => {
+  it.each([['Go early', '5'], ['Table 6 is best', '5'], ['6', 0.5], ['8/10', '2026-10-09'], ['8/10', '5'], ['12:30', '0.5'], ['TRUE', 'false'], ['-', '5']] as [string, Cell][])('keeps %s beside %s, which another phone wrote', async (words, theirs) => {
     const { cell, apart } = await sheet()
-    await apart([{ review: 'Go early' }], [{ review: '5' }])
-    expect(cell('review')).toBe('5\nGo early')
+    await apart([{ review: words }], [{ review: theirs }])
+    expect(cell('review')).toBe(`${theirs}\n${words}`)
   })
   it('is not sent for ever when the sheet always makes something else of it', async () => {
     const { f, x } = await sheet()

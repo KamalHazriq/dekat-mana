@@ -70,9 +70,17 @@ function knownTo(ops: Op[], id: string, who: string): { first: Seen; lines: Set<
   return first ? { first, lines } : null
 }
 
-/** Google keeps "8/10", "50%" or "12:30" as a day or a number. Those are the same words, not somebody else's. It never does so to a friend's words. */
-const isSame = (who: string, mine: string, kept: string) =>
-  !who && mine.length <= 20 && /\d|^(true|false)$/i.test(mine) && /^(-?\d+(\.\d+)?|true|false|\d{4}-\d\d-\d\d)$/.test(kept)
+/**
+ * Whether these words are kept as something else, and are not somebody else's. Google makes a day of "8/10", a time of "12:30" and a
+ * number of "50%" or "RM5". It never does so to a friend's words.
+ */
+function isSame(mine: string, kept: string): boolean {
+  if (kept === '1899-12-30') return /^\d{1,2}(:\d\d|\s*[ap]m)/i.test(mine)
+  if (/^\d{4}-\d\d-\d\d$/.test(kept)) return /^\d+(\s*[-/.]\s*\d+){1,2}$/.test(mine) && mine.match(/\d+/g)!.every((n) => kept.split('-').some((k) => Number(k) === Number(n) || Number(k) - 2000 === Number(n)))
+  const number = mine.replace(/^rm|[,%\s]/gi, '')
+  if (number && kept) return Math.abs(Number(number) / (mine.endsWith('%') ? 100 : 1) - Number(kept)) < 1e-9 || mine.toLowerCase() === kept
+  return false
+}
 
 /** The script keeps no more than this of a text. */
 const MOST = 1000
@@ -96,7 +104,7 @@ export function together<T extends Op>(op: T, values: Cell[][], who: string, ops
   /** This change leaves it as it was, puts it back, or only empties it. Then what another device wrote stands. */
   const yields = (k: 'review' | 'rating') => text(made[k]) === known.first[k] || (made[k] === '' && now[k] !== '')
   if (isNew('rating') && yields('rating')) patch.rating = now.rating === '' ? '' : Number(now.rating)
-  if (isNew('review') && !isSame(who, text(made.review), now.review)) {
+  if (isNew('review') && (who || !isSame(text(made.review), now.review))) {
     const mine = text(made.review)
     const both = now.review.includes(mine) ? now.review : mine.includes(now.review) ? mine : `${now.review}\n${mine}`
     if (yields('review')) patch.review = now.review
