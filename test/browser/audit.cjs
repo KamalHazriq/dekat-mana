@@ -1,5 +1,5 @@
 // audit.cjs [part] : what the audit of December 2026 found on the screen, each checked on its own, and the map when it is zoomed out.
-// Parts: removed typing offline guess sheets far full stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
+// Parts: removed typing offline guess sheets first far full stage. All places are made up. `far` uses the real map, so it needs a way to tiles.openfreemap.org.
 const { chromium } = require('playwright'), fs = require('fs')
 const S = __dirname + '/'
 require('child_process').execFileSync('node', [S + 'many.cjs'])
@@ -213,6 +213,53 @@ const parts = {
     await p.waitForTimeout(1500)
     const left = await ids(p)
     ok('both changes are there afterwards', !left.includes('fo-00000004') && !left.includes('fo-00000005'), left.join(' '))
+    await p.context().close()
+  },
+  /** The same question for a list that lives on the phone alone, and for a code that is pasted. */
+  async first(ok) {
+    const p = await open(PHONE, 'few', { permissions: ['geolocation', 'clipboard-read', 'clipboard-write'] })
+    const heard = []
+    await p.context().route('https://script.google.com/**', (r) => {
+      const m = r.request().postDataJSON()
+      heard.push(m.action)
+      return r.fulfill({ json: { ok: true, data: m.action === 'sync' ? { rows: [HEAD, HEAD.map((h) => ({ id: 'fo-0000000a', name: 'Dari Helaian', category: 'food', visited: false, lat: 3.08, lng: 101.61 })[h] ?? '')], fresh: [], tabs: {}, who: '', owner: '' } : m.action === 'many' ? { said: m.ops.map(() => '') } : {} }, headers: { 'access-control-allow-origin': '*' } })
+    })
+    const code = (id, k) => 'dekat:' + Buffer.from(JSON.stringify({ u: `https://script.google.com/macros/s/${id}/exec`, k: k.repeat(64) })).toString('base64url')
+    const on = () => p.evaluate(() => (JSON.parse(localStorage.getItem('dekat.connection') ?? 'null')?.url ?? '').split('/s/')[1]?.split('/')[0] ?? '')
+    const paste = async (text) => {
+      await p.evaluate((t) => navigator.clipboard.writeText(t), text)
+      await p.getByRole('button', { name: 'Plan and share' }).click()
+      await p.waitForTimeout(500)
+      await p.getByRole('button', { name: /^Open a link I was sent/ }).click()
+      await p.waitForTimeout(900)
+    }
+    await p.locator('.sheet-body li button', { hasText: 'Kedai Tiga' }).first().click()
+    await p.getByRole('button', { name: 'I’ve been' }).click()
+    await p.waitForTimeout(500)
+    await p.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click()
+    await p.waitForTimeout(500)
+    await p.getByRole('button', { name: 'Back to the list' }).click()
+    await p.waitForTimeout(500)
+    const ask = p.getByRole('dialog', { name: 'Connect this sheet?' }), other = p.getByRole('dialog', { name: 'Change to another sheet?' })
+    await p.evaluate((h) => { location.hash = '#connect=' + h }, code('ONE', 'a'))
+    await p.waitForTimeout(900)
+    ok('a list on the phone with a change is asked about', await ask.count() === 1 && /1 change/.test(await ask.innerText()))
+    await ask.getByRole('button', { name: 'Not now' }).click()
+    await p.waitForTimeout(700)
+    ok('Not now leaves all as it was', !heard.length && await on() === '' && (await ids(p)).length > 1)
+    await paste(code('ONE', 'a'))
+    ok('a pasted code is asked about too', await ask.count() === 1 && !heard.length)
+    await ask.getByRole('button', { name: 'Connect it' }).click()
+    await p.waitForTimeout(1500)
+    ok('a yes connects, and sends the change', await on() === 'ONE' && heard.includes('update') && (await ids(p)).includes('fo-0000000a'), heard.join())
+    for (let i = 0; i < 3 && await p.getByRole('dialog').count(); i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(400) }
+    heard.length = 0
+    await paste(code('TWO', 'b'))
+    ok('a pasted code for another sheet is asked about', await other.count() === 1 && await on() === 'ONE')
+    await p.keyboard.press('Escape')
+    await p.waitForTimeout(600)
+    ok('closing it stays', await on() === 'ONE')
+    ok('no errors', !p.errs.length, p.errs[0])
     await p.context().close()
   },
   async stage(ok) {
