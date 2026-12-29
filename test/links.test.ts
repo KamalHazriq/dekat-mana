@@ -230,6 +230,26 @@ describe('links shared from another app', () => {
     expect(p.box.get().asking).toEqual([])
   })
 
+  it('keeps what a second window on the same phone wrote', async () => {
+    posts[`${L}l`] = { name: 'Salah', spot: spot('Salah'), clear: true }
+    posts[`${L}m`] = 'closed'
+    const { f, backend } = sheet([drop('l')])
+    const [a, b] = [phone(backend), phone(backend)]
+    await quiet(a.store)
+    await quiet(b.store)
+    a.box.undo(a.box.get().settled[0])
+    await quiet(a.store)
+    // The other window reads one more link, and writes down that it has to be asked about.
+    f.drops = [drop('m')]
+    await quiet(b.store)
+    a.close()
+    b.close()
+    const later = phone(backend)
+    await quiet(later.store)
+    expect(later.box.get().asking.map((x) => x.drop.id).sort()).toEqual(['l', 'm'])
+    expect(names(f.values)).toEqual([])
+  })
+
   it('stays away with a script that knows nothing of links', async () => {
     const { f, backend } = sheet([])
     f.drops = undefined

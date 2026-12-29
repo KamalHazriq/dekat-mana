@@ -83,7 +83,7 @@ export class DropBox {
   /** Called when a round of reading is over, with what went on the list by itself. */
   onAdded: (added: Settled[]) => void = () => {}
 
-  private kept: Kept[] = load<Kept[]>(KEY, [])
+  private held: Kept[] = []
   private now: DropsNow = NOTHING
   private listeners = new Set<() => void>()
   /** Links that gave no answer: how often, and when last. */
@@ -188,7 +188,7 @@ export class DropBox {
       return null
     }
     if (!filled?.clear || filled.several.length || !filled.name) {
-      this.keep([...this.kept, k])
+      this.keep([...this.others(k), k])
       this.publish()
       return null
     }
@@ -220,12 +220,13 @@ export class DropBox {
     }
     if (!k.alone) ops.push({ type: 'dropped', ids: [k.drop.id] })
     // Kept first: the list tells everybody at once, and this link must not look unread then.
-    this.keep([...this.kept.filter((x) => x.drop.id !== k.drop.id), { ...k, became, at: Date.now() }])
+    this.keep([...this.others(k), { ...k, became, at: Date.now() }])
     this.store.changeAll(ops)
     this.publish()
     return became
   }
 
+  private others = (k: Kept) => this.kept.filter((x) => x.drop.id !== k.drop.id)
   private find = (id: string) => this.kept.find((k) => k.drop.id === id)
 
   /** Somebody said which place it is, or ticked several. */
@@ -239,7 +240,7 @@ export class DropBox {
   typed(a: Asking) {
     const k = this.find(a.drop.id)
     if (!k) return
-    this.keep(this.kept.filter((x) => x !== k))
+    this.keep(this.others(k))
     if (!k.alone) this.store.changeAll([{ type: 'dropped', ids: [k.drop.id] }])
     this.publish()
   }
@@ -248,7 +249,7 @@ export class DropBox {
   skip(a: Asking): () => void {
     const k = this.find(a.drop.id)
     if (!k) return () => {}
-    this.keep(this.kept.filter((x) => x !== k))
+    this.keep(this.others(k))
     if (!k.alone) this.store.changeAll([{ type: 'dropped', ids: [k.drop.id] }])
     this.publish()
     return () => this.back(k)
@@ -263,13 +264,13 @@ export class DropBox {
     if (!one.before) this.store.change({ type: 'remove', id: one.id })
     // One of several that is not wanted is not a question.
     if (one.several) {
-      this.keep(this.kept.flatMap((x) => (x !== k ? [x] : rest.length ? [{ ...k, became: rest }] : [])))
+      this.keep(this.kept.flatMap((x) => (x.drop.id !== k.drop.id ? [x] : rest.length ? [{ ...k, became: rest }] : [])))
       this.publish()
     } else this.back(k)
   }
 
   private back(k: Kept) {
-    this.keep([...this.kept.filter((x) => x.drop.id !== k.drop.id), { ...k, became: undefined, alone: true, at: Date.now() }])
+    this.keep([...this.others(k), { ...k, became: undefined, alone: true, at: Date.now() }])
     this.publish()
   }
 
@@ -279,9 +280,15 @@ export class DropBox {
     this.publish()
   }
 
+  /** Always as the phone has it, because a second window may have written there. A phone that keeps nothing still has this window's own. */
+  private get kept(): Kept[] {
+    const there = load<{ all: Kept[] } | null>(KEY, null)
+    return there ? there.all : this.held
+  }
+
   private keep(next: Kept[]) {
-    this.kept = next
-    save(KEY, next.length ? next : null)
+    this.held = next
+    save(KEY, { all: next })
   }
 
   private publish() {
