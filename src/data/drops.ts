@@ -5,7 +5,7 @@ import { load, save } from '../lib/device'
 import { distance, type Point } from '../lib/geo'
 import { tidyHours } from '../lib/hours'
 import type { Site } from '../lib/links'
-import { fold, hasLocation, idFrom, newId, type Category, type Place } from '../lib/places'
+import { fold, hasLocation, idFrom, type Category, type Place } from '../lib/places'
 import type { Filled } from './autofill'
 import type { Backend, Drop, NewRow, Op } from './backend'
 import { coverBlob, coverOf, rememberVideo } from './pictures'
@@ -228,8 +228,9 @@ export class DropBox {
         continue
       }
       const { pick } = one as { pick: Pick }
-      // What was undone here is a new place when it is picked again. The sheet knows nothing of its link any more.
-      const row = rowFrom({ link, filled: k.filled }, pick, several || (k.filled?.several.length ?? 0) > 0, (c) => (k.alone ? newId(c) : idFrom(c, [k.drop.id, fold(pick.name), pick.spot?.lat.toFixed(3), pick.spot?.lng.toFixed(3)].join('|'))))
+      // Two phones may find a shop a few steps apart, so where it is only counts when the post has two of that name.
+      const names = (k.filled?.several ?? []).filter((x) => fold(x.name) === fold(pick.name))
+      const row = rowFrom({ link, filled: k.filled }, pick, several || (k.filled?.several.length ?? 0) > 0, (c) => idFrom(c, [k.drop.id, fold(pick.name), ...(names.length > 1 ? [pick.spot?.lat.toFixed(3), pick.spot?.lng.toFixed(3)] : [])].join('|')))
       if (became.some((b) => b.id === row.id)) continue
       ops.push({ type: 'add', row, ...(unasked ? { drop: k.drop.id } : {}) })
       became.push({ id: row.id, name: row.name, area: row.area ?? '', before: false, several })
