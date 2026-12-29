@@ -203,11 +203,13 @@ describe('the links that wait', () => {
     b.call('add', { row: ROW })
     expect(names()).toEqual(['Senja Grill', 'Roti Laju'])
   })
-  it('bring back a place that was only hidden, as any place added again', () => {
+  it('do not bring back a place that was taken off, but a person who adds it again does', () => {
     b.call('add', { row: ROW, drop: id })
     b.call('update', { ids: [ROW.id], patch: { hidden: true } })
     b.call('dropped', { ids: [id] })
     expect(b.call('add', { row: ROW, drop: id }).data.already).toBe(true)
+    expect(b.grid[2][HEAD.indexOf('hidden')]).toBe(true)
+    expect(b.call('add', { row: ROW }).data.already).toBe(true)
     expect(b.grid[2][HEAD.indexOf('hidden')]).toBe('')
   })
   it('work the same in a batch, and when the batch is sent again', () => {

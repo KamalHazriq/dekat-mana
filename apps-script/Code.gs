@@ -152,7 +152,7 @@ function whose_(key) {
 var CHANGES = {
   // New names in your own tabs are for you to decide about, not for somebody you share the list with.
   add: function (req, who) { if (req.from || req.drop) onlyMe_(who); return add_(req.row || {}, req.from, who, req.drop); },
-  update: function (req, who) { return update_([].concat(req.ids || []), req.patch || {}, who, req.stamps); },
+  update: function (req, who) { return update_([].concat(req.ids || []), req.patch || {}, who, req.stamps, who ? '' : req.took); },
   remove: function (req, who) { return remove_(String(req.id || ''), who, req.stamps); },
   link: function (req, who) { onlyMe_(who); return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
   dropped: function (req, who) { onlyMe_(who); return dropped_([].concat(req.ids || [])); },
@@ -532,13 +532,14 @@ function add_(row, from, who, drop) {
   var cols = columns_(s);
   // The phone resends when a reply is lost. The same id again means it already worked.
   var there = rowsById_(s, cols.id)[id];
+  // Another phone read the same link and has dealt with it. The link itself stays here until `dropped`: one post can bring several places.
+  // Nobody asked for this place, so it does not bring back one that was taken off meanwhile either.
+  if (drop && !drops_().some(function (d) { return d.id === drop; })) return { id: id, already: true };
   if (there) {
     // Or that a place which was only hidden is wanted back.
     if (cols.hidden && String(s.getRange(there, cols.hidden).getValue()).toLowerCase() === 'true') s.getRange(there, cols.hidden).setValue('');
     return { id: id, already: true };
   }
-  // Another phone read the same link and has dealt with it. The link itself stays here until `dropped`: one post can bring several places.
-  if (drop && !drops_().some(function (d) { return d.id === drop; })) return { id: id, already: true };
   // Two phones can find the same new name in your tab. The first one adds it.
   if (from) {
     var names = learned_(String(from.tab));
@@ -564,7 +565,7 @@ function add_(row, from, who, drop) {
   return { id: id };
 }
 
-function update_(ids, patch, who, stamps) {
+function update_(ids, patch, who, stamps, took) {
   Object.keys(patch).forEach(function (name) {
     if (EDITABLE.indexOf(name) < 0) fail_('bad_request', 'The app may not change "' + name + '".');
   });
@@ -585,7 +586,7 @@ function update_(ids, patch, who, stamps) {
     if (!cols[name]) return;
     found.forEach(function (r) { s.getRange(r, cols[name]).setValue(safe_(patch[name])); });
   });
-  quietly_(function () { own.forEach(function (o) { changeOwn_(o, patch); }); });
+  quietly_(function () { own.forEach(function (o) { changeOwn_(o, patch, took); }); });
   return { updated: found.length };
 }
 
@@ -825,7 +826,7 @@ function stars_(n) {
 }
 
 /** Copies a change to your own row. Words you typed yourself are only replaced when the app showed those same words. */
-function changeOwn_(o, patch) {
+function changeOwn_(o, patch, took) {
   var at = o.opened.at;
   var set = function (k, v) {
     if (at[k] !== undefined) o.opened.sheet.getRange(o.item.row, at[k] + 1).setValue(safe_(v));
@@ -840,6 +841,8 @@ function changeOwn_(o, patch) {
   else if ('visited' in patch && !been && o.item.done && isDay_(o.item.date)) set('date', '');
   if ('rating' in patch) set('stars', stars_(patch.rating));
   if ('source_link' in patch && patch.source_link && !o.item.link) set('link', patch.source_link);
+  // Undo of a link that the app wrote here a moment ago. A link you typed is never emptied.
+  else if (patch.source_link === '' && took && at.link !== undefined && String(o.opened.sheet.getRange(o.item.row, at.link + 1).getValue()).trim() === String(took)) set('link', '');
   if ('price_raw' in patch && patch.price_raw && patch.price_raw !== o.item.price) set('price', patch.price_raw);
   if ('area' in patch && patch.area && !o.item.area) set('area', patch.area);
   // Your spelling stays. The app remembers that it is this place.

@@ -280,7 +280,7 @@ export class DropBox {
     if (!k || !one) return
     const rest = k.became!.filter((b) => b !== one)
     if (!one.before) this.store.change({ type: 'remove', id: one.id })
-    else if (one.given && this.store.get().places.some((p) => p.ids.includes(one.id) && p.link === k.drop.link)) this.store.change({ type: 'update', ids: [one.id], patch: { source_link: '' } })
+    else if (one.given && this.store.get().places.some((p) => p.ids.includes(one.id) && p.link === k.drop.link)) this.store.change({ type: 'update', ids: [one.id], patch: { source_link: '' }, took: k.drop.link })
     // One of several that is not wanted is not a question.
     if (one.several) {
       this.keep(this.kept.flatMap((x) => (x.drop.id !== k.drop.id ? [x] : rest.length ? [{ ...k, became: rest }] : [])))

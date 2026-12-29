@@ -121,7 +121,7 @@ export type Op =
   | { type: 'dropped'; ids: string[] }
   /** Says which place these names in a tab are. No id leaves them out for good. */
   | { type: 'link'; tab: string; keys: string[]; id: string }
-  | { type: 'update'; ids: string[]; patch: Patch; seen?: Seen; /** As it was written, before anything of another device was put beside it. */ made?: Patch; stamps?: Stamps }
+  | { type: 'update'; ids: string[]; patch: Patch; seen?: Seen; /** As it was written, before anything of another device was put beside it. */ made?: Patch; stamps?: Stamps; /** The link that Dekat itself wrote here and that is taken back. It goes from the person's own tab as well. */ took?: string }
   /** `stamps` is what its rows said when the change was last compared with the sheet. The sheet refuses it when that is not so any more. */
   | { type: 'remove'; id: string; seen?: Seen; stamps?: Stamps }
 

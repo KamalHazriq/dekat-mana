@@ -84,7 +84,7 @@ export function bridge({ url, key }: Connection): Backend {
 
   const wire = (op: Op): { action: string } & Record<string, unknown> =>
     op.type === 'add' ? { action: 'add', row: op.row, from: op.from, drop: op.drop }
-    : op.type === 'update' ? { action: 'update', ids: op.ids, patch: op.patch, stamps: op.stamps }
+    : op.type === 'update' ? { action: 'update', ids: op.ids, patch: op.patch, stamps: op.stamps, took: op.took }
     : op.type === 'link' ? { action: 'link', tab: op.tab, keys: op.keys, id: op.id || '-' }
     : op.type === 'dropped' ? { action: 'dropped', ids: op.ids }
     : { action: 'remove', id: op.id, stamps: op.stamps }
