@@ -318,6 +318,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const links = useDrops(store, backend, mode === 'sheet' && guestOf === null)
   /** The one of them that is being saved through the form. */
   const [typing, setTyping] = useState<Asking | null>(null)
+  /** What brings back the links that were thrown away the last time their sheet was open. */
+  const thrown = useRef<(() => void)[]>([])
   if (links.box) {
     links.box.near = origin
     links.box.areas = areas.map((a) => a.name)
@@ -848,7 +850,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onClose={closeForm}
         />
       )}
-      {form === 'share' && <ShareSheet onClose={closeForm} />}
+      {form === 'share' && <ShareSheet onAddress={mode === 'sheet' && guestOf === null ? backend.dropAddress : undefined} onClose={closeForm} />}
       {form === 'drops' && links.box && (
         <DropsSheet
           reading={links.reading}
@@ -857,7 +859,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           near={origin}
           onAdd={(a, picks) => void links.box?.add(a, picks)}
           onType={(a) => { setTyping(a); setForm('add') }}
-          onSkip={(a) => { const back = links.box?.skip(a); setToast({ text: 'Link thrown away', undo: back }) }}
+          // The sheet says so for all of them at once, when it closes.
+          onSkip={(a) => {
+            const back = links.box?.skip(a)
+            if (back) thrown.current.push(back)
+            const all = thrown.current
+            setToast({ text: all.length === 1 ? 'Link thrown away' : `${all.length} links thrown away`, undo: () => all.forEach((b) => b()) })
+          }}
           onUndo={(s) => links.box?.undo(s)}
           onOpen={(id) => { const p = byId(id); if (p) { links.box?.told(); closeForm(); openPlace(p) } }}
           onClose={() => { links.box?.told(); closeForm() }}
@@ -1305,7 +1313,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       <div className="space-y-1 border-b border-rule bg-panel px-5 py-1.5">
         {lines.map((l) => <p key={l} className="py-1.5">{l}</p>)}
         {out && <Button className="mb-2 !bg-ink !text-bg" onClick={onHome}>Back to my own list</Button>}
-        <DropsStrip reading={links.reading} asking={links.asking.length} settled={links.settled.length} onOpen={() => setForm('drops')} />
+        <DropsStrip reading={links.reading} asking={links.asking.length} settled={links.settled.length} before={links.settled.filter((s) => s.before).length} onOpen={() => { thrown.current = []; setForm('drops') }} />
         {ask > 0 && mode === 'sheet' && (
           <p className="flex items-center justify-between gap-3">
             <span className="font-bold">{ask} new {ask === 1 ? 'name' : 'names'} in your sheet</span>

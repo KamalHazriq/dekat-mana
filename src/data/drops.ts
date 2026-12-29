@@ -21,6 +21,7 @@ interface Kept {
   drop: Drop
   site: Site
   filled: Filled | null
+  about?: string
   cover?: string
   video?: string
   /** What it became. Nothing yet means that somebody has to say. */
@@ -58,6 +59,8 @@ const sameLink = (a: string, b: string) => a === b || (/^https:\/\/[\w.-]*\b(?:t
 /** Which sheet is connected. A question about a link of one list is not asked on another. */
 const listNow = () => load<{ url?: string } | null>('connection', null)?.url ?? ''
 
+/** The first words of a caption, without its tags. */
+const begins = (caption = '') => caption.replace(/#[\p{L}\p{N}_]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 140)
 const plain = (s: string) => fold(s).replace(/[^\p{L}\p{N}]/gu, '')
 /** The place on the list that this is. Another branch of the same shop is another place. */
 function twinOf(places: Place[], { name, spot }: Pick): Place | undefined {
@@ -190,7 +193,7 @@ export class DropBox {
     const { info, filled } = got ?? { info: null, filled: null }
     const k: Kept = {
       drop, site: got?.site ?? 'tiktok', filled, at: Date.now(),
-      ...(info?.cover ? { cover: info.cover } : {}), ...(info?.kind === 'video' && info.id && got?.site === 'tiktok' ? { video: info.id } : {}),
+      ...(begins(info?.caption) ? { about: begins(info?.caption) } : {}), ...(info?.cover ? { cover: info.cover } : {}), ...(info?.kind === 'video' && info.id && got?.site === 'tiktok' ? { video: info.id } : {}),
     }
     const { places } = this.store.get()
     const seen = load<Record<string, string>>('videos', {})
@@ -314,7 +317,7 @@ export class DropBox {
       return
     }
     const there = new Set(places.flatMap((p) => p.ids))
-    const asking = this.kept.filter((k) => !k.became).map(({ drop, site, filled, cover }): Asking => ({ drop, site, filled, ...(cover ? { cover } : {}) }))
+    const asking = this.kept.filter((k) => !k.became).map(({ drop, site, filled, about, cover }): Asking => ({ drop, site, filled, ...(about ? { about } : {}), ...(cover ? { cover } : {}) }))
     const settled = this.kept.flatMap((k) => (k.became ?? []).filter((b) => there.has(b.id)).map(({ id, name, area, before }): Settled => ({ drop: k.drop, id, name, area, before })))
     const next: DropsNow = { reading: this.left().length, asking, settled }
     if (JSON.stringify(next) !== JSON.stringify(this.now)) this.tell(next)

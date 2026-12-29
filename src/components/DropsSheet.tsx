@@ -14,6 +14,8 @@ export interface Asking {
   site: Site
   /** What was read. Null when the post could not be read, and then only a name typed by hand helps. */
   filled: Filled | null
+  /** How the post begins, so that whoever shared it knows which one it was. */
+  about?: string
   /** Its cover picture, when there is one. */
   cover?: string
 }

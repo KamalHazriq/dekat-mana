@@ -9,7 +9,7 @@ const ROW = { id: 'fo-abcdef12', name: 'Roti Laju', category: 'food', lat: 3.15,
 const SAVED = 'Saved. Dekat reads it when you open it.'
 const WAITING = 'That link is already waiting.'
 const UNKNOWN = 'Dekat does not know this kind of link.'
-const REFUSED = 'This address does not work any more. In Dekat, open Settings, then Share from TikTok.'
+const REFUSED = 'This address does not work any more. In Dekat, open Settings, then Share from other apps.'
 const TIKTOK = 'https://vt.tiktok.com/ZSabc12/'
 const YOUTUBE = 'https://www.youtube.com/watch?v=abc_DEF-123'
 

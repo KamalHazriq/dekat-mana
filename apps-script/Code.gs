@@ -342,7 +342,7 @@ var MAX_LINK = 300;
 function drop_(key, query) {
   try {
     var mine = PropertiesService.getScriptProperties().getProperty('DROP');
-    if (!mine || !same_(key, mine)) return 'This address does not work any more. In Dekat, open Settings, then Share from TikTok.';
+    if (!mine || !same_(key, mine)) return 'This address does not work any more. In Dekat, open Settings, then Share from other apps.';
     // The link comes last and may hold an & of its own, so it is not read from the parts Google makes.
     var at = query.search(/(^|&)link=/);
     var link = at < 0 ? '' : shared_(query.slice(query.indexOf('link=', at) + 5));

@@ -70,7 +70,7 @@ export function SettingsSheet({
             {mode === 'sheet' && (
               <Button className="w-full" disabled={loading} onClick={onRead}>{loading ? 'Reading the list…' : guest ? 'Read the list again' : 'Read the sheet again'}</Button>
             )}
-            {mode === 'sheet' && <Button className="w-full" onClick={onShare}>Share from TikTok straight to Dekat</Button>}
+            {mode === 'sheet' && <Button className="w-full" onClick={onShare}>Share from other apps to Dekat</Button>}
             {mode === 'sheet' && <Button className="w-full" onClick={onPhone}>Connect another phone</Button>}
             {mode === 'sheet' && <Button look="quiet" className="-ml-4" onClick={onConnect}>Enter a new connect code</Button>}
             {mode !== 'sheet' && <Button look="main" className="w-full" onClick={onConnect}>Connect my Google Sheet</Button>}
