@@ -24,7 +24,7 @@ const builds = process.argv.slice(2)
 
 // ---------------------------------------------------------------- a short try
 
-const SCREENS = ['A list from a friend', 'Area', 'Nearby', 'Food', 'Discover', 'Insights', 'Been', 'Place page', 'Settings', 'Settings by its title', 'Behind a pulled form', 'Add', 'Pick for me', 'Send places', 'Day out', 'Nearby after sheets', 'From your links']
+const SCREENS = ['A list from a friend', 'Area', 'Nearby', 'Food', 'Discover', 'Insights', 'Been', 'Place page', 'Settings', 'Settings by its title', 'Behind a pulled form', 'Add', 'Pick for me', 'Send places', 'Day out', 'Nearby after sheets', 'From your links', 'Share steps']
 /** These follow from what was open before them, so they cannot be opened again by themselves. */
 const ONCE = ['A list from a friend', 'Settings by its title', 'Behind a pulled form']
 /** The screens asked for, or null for all of them, which is the check. */
@@ -67,7 +67,7 @@ const LINKS = Array.from({ length: 10 }, (_, i) => {
   const link = i % 5 === 4 ? `https://www.instagram.com/reel/contoh${i}/` : i % 5 === 3 ? `https://youtu.be/contoh${i}` : `https://www.tiktok.com/@contoh/video/70000000000000000${10 + i}`
   const several = i % 3 === 0 ? some(i * 10 + 1, 8) : []
   const filled = { name: several.length ? '' : `Warung Contoh ${i * 10}`, others: several.length ? [] : some(i * 10 + 1, 3), spot: several.length ? null : spot(i * 10), hint: 'Bandar Sunway', category: 'food', cuisine: '', price: '', notes: 'Made up for this check', hours: '', sure: false, clear: false, several }
-  return { drop: { id: `contoh-${i}`, link, at: '2026-12-29' }, site: i % 5 === 4 ? 'instagram' : i % 5 === 3 ? 'youtube' : 'tiktok', filled: i === 8 ? null : filled, alone: true, at: Date.now() }
+  return { drop: { id: `contoh-${i}`, link, at: '2026-12-29' }, site: i % 5 === 4 ? 'instagram' : i % 5 === 3 ? 'youtube' : 'tiktok', filled: i === 8 ? null : filled, about: `A made-up post, number ${i + 1}`, alone: true, at: Date.now() }
 })
 
 // ---------------------------------------------------------------- the page, and a way to ask it things
@@ -136,7 +136,7 @@ const server = createServer((req, res) => {
       const asked = JSON.parse(text || '{}')
       const rows = [['id', 'name', 'category', 'lat', 'lng', 'geo_confidence'], ['fo-c0000001', 'Warung Contoh', 'food', 3.15, 101.71, 'high']]
       res.setHeader('content-type', 'application/json')
-      res.end(JSON.stringify({ ok: true, data: asked.action === 'sync' ? { rows, fresh: [], tabs: {}, drops: [] } : asked.action === 'list' ? rows : asked.action === 'many' ? { said: asked.ops.map(() => '') } : {} }))
+      res.end(JSON.stringify({ ok: true, data: asked.action === 'sync' ? { rows, fresh: [], tabs: {}, drops: [] } : asked.action === 'list' ? rows : asked.action === 'many' ? { said: asked.ops.map(() => '') } : asked.action === 'dropkey' ? { key: 'y'.repeat(32) } : {} }))
     })
   }
   if (path === '/warm') {
@@ -458,8 +458,9 @@ async function again(name, open, tries) {
     const began = Date.now()
     let step = 'opening it'
     let opening = 'never opened', dragging = 'not dragged', picture = 'no picture', still = 'not known'
+    let before = 0
     try {
-      const before = await answers(function () { return window.__still.length })
+      before = await answers(function () { return window.__still.length })
       const start = Date.now()
       // These were left for another page of the app, and what opens them expects the list.
       if (list && i > 1) await button('Nearby')
@@ -483,13 +484,16 @@ async function again(name, open, tries) {
       const taken = Date.now()
       const there = await shot(`${name.replace(/\W+/g, '-')}-${i}`, 300_000)
       picture = `picture ${there ? 'took' : 'failed after'} ${secs(taken)}`
+    } catch (e) {
+      rows.push({ screen: name, on: step, ok: false, note: String(e).slice(0, 200) })
+    }
+    // Asked whatever happened: a form that does not open is not a page that stood still.
+    try {
       await answers(function () { return true })
       await wait(600)
       const gaps = await answers(function () { return window.__still })
       still = gaps.slice(before).filter((g) => g.to).map((g) => `${Math.round((g.to - g.from) / 1000)} s`).join(' and ') || 'never'
-    } catch (e) {
-      rows.push({ screen: name, on: step, ok: false, note: String(e).slice(0, 200) })
-    }
+    } catch { /* it never came back, and that counts as standing still */ }
     if (still !== 'never') stills++
     const bad = rows.slice(from).filter((r) => r.ok === false).length
     console.log(`TIME ${i} of ${times}, ${name}, at ${Math.round((began - opened) / 1000)} s: ${opening}, ${dragging}, ${picture}, page stood still ${still}${bad ? `, ${bad} STUCK` : ''}`)
@@ -596,7 +600,7 @@ async function run(build) {
   await screen('Day out', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Plan a day out') }, [['a place to tick', 'dialog[open] li label']])
   await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body li button']])
 
-  if (wants('From your links')) await links().catch((e) => rows.push({ screen: 'From your links', on: 'opening the page', ok: false, note: String(e).slice(0, 200) }))
+  if (wants('From your links') || wants('Share steps')) await links().catch((e) => rows.push({ screen: 'From your links', on: 'opening the page', ok: false, note: String(e).slice(0, 200) }))
   if (only) return report(build)
   // Whether the page's own rules stood in the way of the page.
   const rules = await js(function () { return { set: !!document.querySelector('meta[http-equiv="Content-Security-Policy" i]'), refused: window.__refused } })
@@ -648,8 +652,17 @@ async function links() {
       return true
     }, LINKS)
     await app()
-    // An older version knows nothing of links, and then none of this is on the screen.
-    await screen('From your links', async () => { await reset(); await wait(500); await button('Nearby'); await wait(500); await button('Choose') }, [['a place to tick', 'dialog[open] li label'], ['further down', 'dialog[open] .sheet-words'], ['back down', 'dialog[open] .sheet-words', false]])
+    /** The old version, which is only there to compare with, knows nothing of links. In the one that has to pass, a form that does not open is a fault. */
+    const opens = async (title) => {
+      await wait(900)
+      if (root === builds[0] && !(await js(function (title) { return document.querySelector('dialog[open] h2')?.textContent === title }, title))) throw new Error(`“${title}” did not open`)
+    }
+    await screen('From your links', async () => { await reset(); await wait(500); await button('Nearby'); await wait(500); await button('Choose'); await opens('From your links') }, [
+      ['a place to tick', 'dialog[open] li label'], ['a place to pick', 'dialog[open] li li button'], ['a link', 'dialog[open] li a'], ['back down', 'dialog[open] li', false],
+    ])
+    await screen('Share steps', async () => { await reset(); await wait(500); await button('Settings'); await wait(700); await button('Share from other apps'); await opens('Share straight to Dekat') }, [
+      ['a step', 'dialog[open] li'], ['the copy button', 'dialog[open] li button'], ['back down', 'dialog[open] li', false],
+    ])
   } finally {
     await go('/warm')
     await js(function (kept) { localStorage.clear(); for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v); return true }, kept)

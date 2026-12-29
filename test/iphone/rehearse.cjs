@@ -8,7 +8,9 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms))
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rehearse-'))
   fs.writeFileSync(path.join(dir, 'xcrun'), '#!/bin/bash\n[ "$2" = openurl ] && curl -s --get --data-urlencode "u=$4" http://127.0.0.1:4723/open > /dev/null\nexit 0\n', { mode: 0o755 })
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
-  const c = await b.newContext({ viewport: { width: 393, height: 660 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', timezoneId: 'Asia/Kuala_Lumpur' })
+  // The app shows an iPhone other steps for its share menu than it shows the rest, so it is told that this is one.
+  const userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1'
+  const c = await b.newContext({ userAgent, viewport: { width: 393, height: 660 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', timezoneId: 'Asia/Kuala_Lumpur' })
   const p = await c.newPage(), cdp = await c.newCDPSession(p)
   p.on('pageerror', (e) => console.log('PAGE', String(e).slice(0, 200)))
   const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
