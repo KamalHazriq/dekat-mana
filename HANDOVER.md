@@ -52,7 +52,7 @@ Everything up to #25 is merged, and every merge to `main` goes live by itself.
 | Thing | State |
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
-| Unit tests | 584 pass |
+| Unit tests | 637 pass |
 | iPhone check (Safari on a simulator) | Passed on #21 to #25, each as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
 | Script in the owner's sheet | **Has to be published again** for sharing from other apps and for YouTube links. Everything else works with the one that is there. The owner published version 7 on 29 December 2026 at 05:57 UTC, and says it is `apps-script/Code.gs` as on `main` at `56507af` (#25). The session that wrote this line could not look at it in Google |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
@@ -160,8 +160,9 @@ files. This is what it does not say.
   in a script property, never in a tab, and gives them to the owner's app with `sync`. The app reads each link once a reading of the sheet has come in, and
   sends `dropped` after the places. A place that was added without asking carries the link's id, and the script leaves it out when another phone has dealt with that link. What a person picked is always written.
   With an older script there are no such links, and nothing of this shows. Posting from a Shortcut does not work, because Google answers with a redirect, so it is a plain request.
-- **What makes a place clear enough** is `isClear` in `src/data/autofill.ts`. In made-up posts about shops the directory knows, none of 1,494 was wrong. With 3 of 10 shops taken out of the
-  directory about 3 in 100 were, nearly always another shop of the same name in the same area. Loosen it only with a measurement.
+- **What makes a place clear enough** is `isClear` in `src/data/autofill.ts`. In 4,400 made-up posts 1,451 were clear, and one of them was wrong. With 3 of 10 shops taken out of the
+  directory about 3 in 100 were, nearly always another shop of the same name in the same area. A building that a post was filmed in, and a shop that is only named on the way
+  ("5 minutes from", "but it was full"), are never clear: `isBuilding`, `passedBy` and `isDoubtful` in `src/lib/words.ts` are lists of words, so a new way of saying it can get through. Loosen it only with a measurement.
 - **Travels in links after `#`:** connect codes, sent places, choosing together. It never reaches a server.
 - **Updates:** the service worker waits (`registerType: 'prompt'`). People see the new version only after they tap the notice.
 - **Drive times:** OSRM at `routing.openstreetmap.de` gives the time on an empty road, and that is what is stored.
