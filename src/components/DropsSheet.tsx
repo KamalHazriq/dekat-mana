@@ -198,7 +198,7 @@ function AskLine({ ask, near, said, onAdd, onType, onSkip, onBack }: {
         <ul className="mt-3 divide-y divide-rule overflow-hidden rounded-ui border-2 border-rule">
           {options.map((o, i) => (
             <li key={i}>
-              <button type="button" onClick={hold(() => onAdd([o]))} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left @max-[12rem]:px-2 hover:bg-panel active:bg-press">
+              <button type="button" onClick={hold(() => onAdd([o]))} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left @max-[12rem]:px-1 hover:bg-panel active:bg-press">
                 <span className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">
                   <span className="sr-only">Save </span><span className="block font-bold">{o.name}</span>
                   <span className="tnum block text-[0.9375rem] text-muted">{[whereOf(o), farOf(o, near)].filter(Boolean).join(', ')}</span>
