@@ -1219,6 +1219,11 @@ dialog.settling {
   transform: translateY(-0.1rem) rotate(-45deg);
 }
 
+/* The sheet with shared links, while some are still being read. */
+.sheet-in:has(.drops-tall) {
+  height: calc(94dvh - var(--keyboard, 0px));
+}
+
 /* What stands in for a page shows itself only if the wait is long enough to notice. It does not shimmer. */
 .comes-late {
   animation: comes-late 200ms 350ms both;

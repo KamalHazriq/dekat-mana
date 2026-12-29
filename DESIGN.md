@@ -50,6 +50,11 @@ Whatever needs a second person, or more than one place, is behind one button bes
 Settings: choose together, plan a day out, send places, share the list. They use the same
 cards, lists and minutes as the rest.
 
+Links shared from other apps are said in one line on Nearby, in the box the other messages use, and one
+sheet asks about the unclear ones. Nothing on it moves under a finger: a line that is answered keeps its place
+and its height and says what became of it, and what is read meanwhile comes last. A link is thrown away
+when the sheet closes, so until then it can be taken back.
+
 Back closes the top form first, then the place, and only then leaves. On a phone a form can also be pulled
 down by its title. Only the title: a finger on the rest scrolls. A form with words, a star or a photo in it
 that are not saved gives a little and comes back, so nothing is lost by a slip. The cross always closes it.
