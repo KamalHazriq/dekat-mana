@@ -75,6 +75,9 @@ export interface FreshRow {
   category: Category
 }
 
+/** For each row, by its id, what the sheet says about visits to it, in a few letters. */
+export type Stamps = Record<string, string>
+
 export interface Reading {
   rows: Cell[][]
   fresh: FreshRow[]
@@ -83,6 +86,8 @@ export interface Reading {
   /** The person this phone belongs to, when it is not the sheet's owner. */
   who?: string
   owner?: string
+  /** Missing from a script that has not been updated. */
+  stamps?: Stamps
 }
 
 export interface People {
@@ -103,8 +108,9 @@ export type Op =
   | { type: 'add'; row: NewRow; from?: { tab: string; key: string } }
   /** Says which place these names in a tab are. No id leaves them out for good. */
   | { type: 'link'; tab: string; keys: string[]; id: string }
-  | { type: 'update'; ids: string[]; patch: Patch; seen?: Seen; /** As it was written, before anything of another device was put beside it. */ made?: Patch }
-  | { type: 'remove'; id: string; seen?: Seen }
+  | { type: 'update'; ids: string[]; patch: Patch; seen?: Seen; /** As it was written, before anything of another device was put beside it. */ made?: Patch; stamps?: Stamps }
+  /** `stamps` is what its rows said when the change was last compared with the sheet. The sheet refuses it when that is not so any more. */
+  | { type: 'remove'; id: string; seen?: Seen; stamps?: Stamps }
 
 export interface Candidate extends Point {
   name: string
