@@ -174,10 +174,12 @@ export class ListStore {
     const pending = op.type === 'remove' && !this.busy
       ? this.saved.queue.findIndex((q) => q.type === 'add' && q.row.id === op.id)
       : -1
+    // Another phone may have read the same link and put the place there.
+    const shared = this.saved.queue.some((q, i) => i === pending && q.type === 'add' && q.drop)
     // What was changed on it since goes too.
     if (pending >= 0 && op.type === 'remove') this.saved.queue = this.saved.queue.filter((q, i) => i !== pending && !(q.type === 'update' && q.ids.includes(op.id)))
     // When only the answer was lost the sheet has it, so the sheet is told as well.
-    if (pending < 0 || (op.type === 'remove' && this.saved.tried?.includes(op.id))) this.saved.queue.push(op)
+    if (pending < 0 || shared || (op.type === 'remove' && this.saved.tried?.includes(op.id))) this.saved.queue.push(op)
     this.own([op])
     this.persist()
     this.publish({})

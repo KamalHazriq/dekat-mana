@@ -183,6 +183,12 @@ describe('map links', () => {
     expect(findMapsLink('https://www.google.com/maps/place/X/')).toBe('https://www.google.com/maps/place/X/')
     expect(findMapsLink('https://evil.com/google.com/maps')).toBe('')
     expect(findMapsLink('https://www.google.com/search?q=maps')).toBe('')
+    for (const good of ['https://maps.google.com?q=3.1,101.7', 'https://maps.google.com/?cid=11', 'https://maps.google.com.my/maps?q=x', 'https://google.co.uk/maps/place/X', 'https://www.google.de/maps?q=x', 'https://goo.gl/maps/aB3']) {
+      expect(findMapsLink(`Look: ${good}`)).toBe(good)
+    }
+    for (const bad of ['https://maps.google.com.example/?q=3.1,101.7', 'https://maps.google.com@example.org/?q=X', 'https://www.google.com.example.org/maps/place/X', 'https://google.example/maps/place/X', 'https://maps.app.goo.gl.example/x', 'http://maps.google.com/?q=X']) {
+      expect(findMapsLink(bad)).toBe('')
+    }
   })
   it('reads the name from both kinds of full link', () => {
     expect(nameFromMapsUrl('https://www.google.com/maps/place/Warung+Senja,+Jalan+SS4/data=!4m2!3m1!1s0x1:0x2')).toBe('Warung Senja, Jalan SS4')

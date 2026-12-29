@@ -24,10 +24,20 @@ interface Kept {
   cover?: string
   video?: string
   /** What it became. Nothing yet means that somebody has to say. */
-  became?: { id: string; name: string; area: string; before: boolean; several: boolean }[]
+  became?: Became[]
   /** The script does not have it any more: it was undone here. */
   alone?: boolean
   at: number
+}
+
+interface Became {
+  id: string
+  name: string
+  area: string
+  before: boolean
+  several: boolean
+  /** The place was on the list and had no link, so it was given this one. */
+  given?: boolean
 }
 
 export interface DropsNow {
@@ -43,8 +53,10 @@ const DAY = 24 * 3600_000
 const AGAIN = 60_000
 const TRIES = 3
 const bare = (link: string) => link.replace(/[?#].*$/, '').replace(/\/$/, '')
-/** YouTube says which video it is behind the question mark, so nothing is cut off there. */
-const sameLink = (a: string, b: string) => a === b || (!/youtube\.com\/watch/i.test(a) && a !== '' && bare(a) === bare(b))
+/** What TikTok and Instagram put behind the question mark says who shared it. YouTube and Google Maps say there what it is. */
+const sameLink = (a: string, b: string) => a === b || (/^https:\/\/[\w.-]*\b(?:tiktok|instagram)\.com\//i.test(a) && bare(a) === bare(b))
+/** Which sheet is connected. A question about a link of one list is not asked on another. */
+const listNow = () => load<{ url?: string } | null>('connection', null)?.url ?? ''
 
 const plain = (s: string) => fold(s).replace(/[^\p{L}\p{N}]/gu, '')
 /** The place on the list that this is. Another branch of the same shop is another place. */
@@ -192,28 +204,31 @@ export class DropBox {
       this.publish()
       return null
     }
-    const [became] = this.settle(k, [{ pick: { name: filled.name, spot: filled.spot } }])
+    const [became] = this.settle(k, [{ pick: { name: filled.name, spot: filled.spot } }], true)
     return became.before ? null : { drop, ...became }
   }
 
-  /** Puts places on the list, or says which they are already, and then lets go of the link. */
-  private settle(k: Kept, all: ({ place: Place } | { pick: Pick })[]) {
+  /**
+   * Puts places on the list, or says which they are already, and then lets go of the link. `unasked`: nobody was asked, so the
+   * sheet leaves the place out when another phone has dealt with the link. What a person picked is always written down.
+   */
+  private settle(k: Kept, all: ({ place: Place } | { pick: Pick })[], unasked = false) {
     const ops: Op[] = []
-    const became: NonNullable<Kept['became']> = []
+    const became: Became[] = []
     const several = all.length > 1
     const link = k.drop.link
     for (const one of all) {
       const there = 'place' in one ? one.place : twinOf(this.store.get().places, one.pick)
       if (there) {
         if (!there.link) ops.push({ type: 'update', ids: there.ids, patch: { source_link: link } })
-        if (!became.some((b) => b.id === there.ids[0])) became.push({ id: there.ids[0], name: there.name, area: there.area, before: true, several })
+        if (!became.some((b) => b.id === there.ids[0])) became.push({ id: there.ids[0], name: there.name, area: there.area, before: true, several, ...(there.link ? {} : { given: true }) })
         continue
       }
       const { pick } = one as { pick: Pick }
       // What was undone here is a new place when it is picked again. The sheet knows nothing of its link any more.
-      const row = rowFrom({ link, filled: k.filled }, pick, several || (k.filled?.several.length ?? 0) > 0, (c) => (k.alone ? newId(c) : idFrom(c, `${k.drop.id}|${fold(pick.name)}`)))
+      const row = rowFrom({ link, filled: k.filled }, pick, several || (k.filled?.several.length ?? 0) > 0, (c) => (k.alone ? newId(c) : idFrom(c, [k.drop.id, fold(pick.name), pick.spot?.lat.toFixed(3), pick.spot?.lng.toFixed(3)].join('|'))))
       if (became.some((b) => b.id === row.id)) continue
-      ops.push({ type: 'add', row, ...(k.alone ? {} : { drop: k.drop.id }) })
+      ops.push({ type: 'add', row, ...(unasked ? { drop: k.drop.id } : {}) })
       became.push({ id: row.id, name: row.name, area: row.area ?? '', before: false, several })
       rememberVideo(row.id, k.video)
       if (k.cover && k.site === 'tiktok') void coverBlob(k.cover).then((blob) => coverOf(row.id, blob, link)).catch(() => {})
@@ -262,6 +277,7 @@ export class DropBox {
     if (!k || !one) return
     const rest = k.became!.filter((b) => b !== one)
     if (!one.before) this.store.change({ type: 'remove', id: one.id })
+    else if (one.given && this.store.get().places.some((p) => p.ids.includes(one.id) && p.link === k.drop.link)) this.store.change({ type: 'update', ids: [one.id], patch: { source_link: '' } })
     // One of several that is not wanted is not a question.
     if (one.several) {
       this.keep(this.kept.flatMap((x) => (x.drop.id !== k.drop.id ? [x] : rest.length ? [{ ...k, became: rest }] : [])))
@@ -282,13 +298,13 @@ export class DropBox {
 
   /** Always as the phone has it, because a second window may have written there. A phone that keeps nothing still has this window's own. */
   private get kept(): Kept[] {
-    const there = load<{ all: Kept[] } | null>(KEY, null)
-    return there ? there.all : this.held
+    const there = load<{ of: string; all: Kept[] } | null>(KEY, null)
+    return !there ? this.held : there.of === listNow() ? there.all : []
   }
 
   private keep(next: Kept[]) {
     this.held = next
-    save(KEY, { all: next })
+    save(KEY, { of: listNow(), all: next })
   }
 
   private publish() {
