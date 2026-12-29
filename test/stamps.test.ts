@@ -201,6 +201,21 @@ describe('a place that is in the sheet twice, and is shown as one', () => {
   }
 })
 
+it('keeps the words of both rows of a place that is there twice, when others wrote something else in each', async () => {
+  const head = [...HEAD, 'place_id', 'geo_confidence', 'lat', 'lng']
+  sheet = loadBridge([head, ...[[ONE, 'Senja Cafe'], [TWO, 'Senja Kafe']].map(([id, name]) => [...row(id, name), 'google-1', 'high', 3.1, 101.6])])
+  const x = phoneOn()
+  await calm(x)
+  vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch') })
+  x.change({ type: 'update', ids: [ONE, TWO], patch: { visited: true, visited_at: '2026-12-28', review: 'dari x' } })
+  await calm(x)
+  sheet.call('update', { ids: [ONE], patch: { review: 'dari y' } })
+  sheet.call('update', { ids: [TWO], patch: { review: 'dari z' } })
+  vi.stubGlobal('fetch', async (_: string, how: { body: string }) => { const answer = sheet.raw(how.body); return { json: async () => answer } })
+  await calm(x)
+  expect([cell(ONE, 'review'), cell(TWO, 'review')]).toEqual(Array(2).fill('dari y\ndari z\ndari x'))
+})
+
 it('what is typed in the owner’s own tab does not get in the way', async () => {
   // The tab says another day and other stars than the app's table, and the phone sees those.
   sheet = loadBridge([[...HEAD], row(ONE, 'Kedai Satu')], { tabs: { Foodies: [FOODIES, ['1', 'Kedai Satu', '', '', true, '', '★★☆☆☆', '20/12/2026']] } })

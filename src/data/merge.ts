@@ -89,6 +89,11 @@ function isSame(mine: string, kept: string): boolean {
 
 /** The script keeps no more than this of a text. */
 const MOST = 1000
+/** Two people's words, one below the other. Only the last ones when both are too long together. */
+const beside = (theirs: string, mine: string) => {
+  const both = theirs.includes(mine) ? theirs : mine.includes(theirs) ? mine : `${theirs}\n${mine}`
+  return both.length <= MOST ? both : mine
+}
 
 /** The same change, with the days, words and stars that others have written in this person's name since. `ops` is what waits, with this change in it. */
 export function together<T extends Op>(op: T, values: Cell[][], who: string, ops: Op[] = [op]): T {
@@ -96,13 +101,12 @@ export function together<T extends Op>(op: T, values: Cell[][], who: string, ops
   const known = knownTo(ops, op.ids, who)
   const now = seenIn(values, op.ids, who)
   if (!now || !known) return op
-  // Of a place with two rows, the words and stars that are news count, whichever row they stand in.
-  for (const k of ['review', 'rating'] as const) {
-    const start = `${who}|${k}|`
-    now[k] = now.all.find((l) => l.startsWith(start) && !isEmpty(l) && !known.lines.has(l))?.slice(start.length) ?? now[k]
-  }
   // The sheet may be read more than once before this goes out. Each time it starts from what was written.
   const made = op.made ?? op.patch
+  // Of a place with two rows, the words and stars that are news count, whichever row they stand in.
+  const news = (k: 'review' | 'rating') => now.all.flatMap((l) => (l.startsWith(`${who}|${k}|`) && !isEmpty(l) && !known.lines.has(l) ? [l.slice(`${who}|${k}|`.length)] : []))
+  now.rating = news('rating')[0] ?? now.rating
+  now.review = news('review').filter((w) => who || !isSame(text(made.review), w)).reduce(beside, '') || now.review
   const patch: Patch = { ...made }
   const gained = now.days.filter((d) => !known.lines.has(`${who}|day|${d}`))
   // Taking a visit back takes back one's own, and not one from another device.
@@ -115,10 +119,8 @@ export function together<T extends Op>(op: T, values: Cell[][], who: string, ops
   const yields = (k: 'review' | 'rating') => text(made[k]) === known.first[k] || (made[k] === '' && now[k] !== '')
   if (isNew('rating') && yields('rating')) patch.rating = now.rating === '' ? '' : Number(now.rating)
   if (isNew('review') && (who || !isSame(text(made.review), now.review))) {
-    const mine = text(made.review)
-    const both = now.review.includes(mine) ? now.review : mine.includes(now.review) ? mine : `${now.review}\n${mine}`
     if (yields('review')) patch.review = now.review
-    else if (both.length <= MOST) patch.review = both
+    else patch.review = beside(now.review, text(made.review))
   }
   // Taken off meanwhile, but only hidden: it comes back for what was written about it, as a deleted one does.
   if (wrote(op) && patch.hidden === undefined && rowsOf(values, op.ids).every((r) => text(r[heads(values).indexOf('hidden')]).toLowerCase() === 'true')) patch.hidden = false
