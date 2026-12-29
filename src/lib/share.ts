@@ -1,9 +1,8 @@
-import { findTikTokLink } from './caption'
-import { findMapsLink } from './maps'
+import { findLink } from './links'
 
 /**
  * A link handed to the app: "#add=…" from an iPhone Shortcut, or "?text=…&url=…"
- * from Android's share menu. Only TikTok and Google Maps links are taken, and the
+ * from Android's share menu. Only links to TikTok, YouTube, Instagram and Google Maps are taken, and the
  * address bar is cleaned at once.
  */
 export function readSharedLink(hash: string, search: string): string {
@@ -18,8 +17,8 @@ export function readSharedLink(hash: string, search: string): string {
     } catch {
       /* a stray % is fine */
     }
-    const link = findTikTokLink(text) || findMapsLink(text)
-    if (link) return link
+    const found = findLink(text)
+    if (found) return found.link
   }
   return ''
 }

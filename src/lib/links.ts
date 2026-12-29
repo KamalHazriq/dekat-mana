@@ -12,12 +12,13 @@ const INSTAGRAM = /https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(?:p|reels?
 /** The first link in a text that Dekat can do something with. */
 export function findLink(text: string): { site: Site; link: string } | null {
   const secure = (m: RegExpMatchArray | null) => (m ? m[0].replace(/^http:/i, 'https:') : '')
-  const found: [Site, string][] = [
+  // A full stop or a bracket after a link belongs to the sentence.
+  const found = ([
     ['tiktok', findTikTokLink(text)],
     ['maps', findMapsLink(text)],
     ['youtube', secure(text.match(YOUTUBE))],
     ['instagram', secure(text.match(INSTAGRAM))],
-  ]
+  ] as [Site, string][]).map(([site, link]) => [site, link.replace(/[).,!]+$/, '')] as const)
   const hit = found.find(([, link]) => link)
   return hit ? { site: hit[0], link: hit[1] } : null
 }
