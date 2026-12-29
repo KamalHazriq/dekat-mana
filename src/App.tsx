@@ -381,6 +381,22 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const closePlace = useCallback(() => setPickedId(null), [])
   const closeForm = useCallback(() => { setForm(null); setTyping(null) }, [])
   const dropMap = useCallback(() => setMap(false), [])
+
+  /** What the form gives: one place, or the places of one post. */
+  function saveNew(rows: NewRow[]) {
+    store.changeAll(rows.map((row) => ({ type: 'add', row })))
+    const link = typing && links.box?.typed(typing, rows)
+    // The other links wait on their sheet, and it says there what this one became, with Undo.
+    if (link?.more) {
+      setTyping(null)
+      return setForm('drops')
+    }
+    setToast({
+      text: rows.length === 1 ? `Saved ${rows[0].name}` : `Saved ${rows.length} places`,
+      undo: backend.canRemove ? () => { store.changeAll(rows.map((row) => ({ type: 'remove', id: row.id }))); link?.back() } : undefined,
+    })
+    closeForm()
+  }
   const rate = useCallback((p: Place) => setVisiting(p.ids[0]), [])
 
   function show(t: Tab) {
@@ -825,24 +841,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           }}
           // Whoever came from the shared links goes back to the others that wait.
           onClose={typing ? () => { setTyping(null); setForm('drops') } : closeForm}
-          onSave={(row) => {
-            store.change({ type: 'add', row })
-            if (typing) links.box?.typed(typing)
-            setToast({
-              text: `Saved ${row.name}`,
-              undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined,
-            })
-            closeForm()
-          }}
-          onSaveAll={(rows) => {
-            store.changeAll(rows.map((row) => ({ type: 'add', row })))
-            if (typing) links.box?.typed(typing)
-            setToast({
-              text: `Saved ${rows.length} places`,
-              undo: backend.canRemove ? () => store.changeAll(rows.map((row) => ({ type: 'remove', id: row.id }))) : undefined,
-            })
-            closeForm()
-          }}
+          onSave={(row) => saveNew([row])}
+          onSaveAll={saveNew}
         />
       )}
       {form === 'area' && (

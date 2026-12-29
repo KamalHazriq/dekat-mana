@@ -254,13 +254,19 @@ export class DropBox {
     return this.settle({ ...k, became: undefined }, picks.map((pick) => ({ pick }))).map((b) => ({ drop: k.drop, ...b }))
   }
 
-  /** It was saved through the form, so only the link is left. */
-  typed(a: Asking) {
+  /**
+   * Its places were saved through the form, so only the link is left. While others wait, their list says what this one became.
+   * `more` is whether they do, and `back` brings the link back.
+   */
+  typed(a: Asking, rows: NewRow[]): { more: boolean; back: () => void } {
     const k = this.find(a.drop.id)
-    if (!k) return
-    this.keep(this.others(k))
+    if (!k) return { more: false, back: () => {} }
+    const more = this.others(k).some((x) => !x.became)
+    const became = rows.map((r): Became => ({ id: r.id, name: r.name, area: r.area ?? '', before: false, several: rows.length > 1 }))
+    this.keep([...this.others(k), ...(more ? [{ ...k, became, at: Date.now() }] : [])])
     if (!k.alone) this.store.changeAll([{ type: 'dropped', ids: [k.drop.id] }])
     this.publish()
+    return { more, back: () => this.back(k) }
   }
 
   /** Throws a link away. Gives back what brings it back. */

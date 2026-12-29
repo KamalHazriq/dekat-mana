@@ -267,4 +267,31 @@ describe('the id of a place that came from a link', () => {
     expect(all.size).toBe(5000)
     for (const id of all) expect(id).toMatch(/^ca-[0-9a-f]{8}$/)
   })
+
+  it('one that was typed says what it became while others wait, and Undo asks about it again', async () => {
+    const row = (id: string, name: string) => ({ id, name, category: 'food' as const, source_link: L + 'a' })
+    const { f, backend } = sheet([drop('a'), drop('b')])
+    const { store, box } = phone(backend)
+    await quiet(store)
+    expect(box.get().asking).toHaveLength(2)
+    const save = (at: number, r: ReturnType<typeof row>) => {
+      store.change({ type: 'add', row: r })
+      return box.typed(box.get().asking[at], [r])
+    }
+    expect(save(0, row('fo-00000001', 'Kedai Taip')).more).toBe(true)
+    expect(box.get()).toMatchObject({ asking: [{ drop: { id: 'b' } }], settled: [{ id: 'fo-00000001', name: 'Kedai Taip', before: false }] })
+    box.undo(box.get().settled[0])
+    await quiet(store)
+    expect(names(f.values)).toEqual([])
+    expect(box.get().asking.map((a) => a.drop.id)).toEqual(['b', 'a'])
+    // The last one: nothing is left to look at, so its message has the Undo.
+    save(0, row('fo-00000002', 'Kedai Dua'))
+    const last = save(0, row('fo-00000003', 'Kedai Tiga'))
+    expect(last.more).toBe(false)
+    expect(box.get().asking).toEqual([])
+    last.back()
+    expect(box.get().asking.map((a) => a.drop.id)).toEqual(['a'])
+    await quiet(store)
+    expect(f.drops).toEqual([])
+  })
 })
