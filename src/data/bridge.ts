@@ -116,6 +116,8 @@ export function bridge({ url, key }: Connection): Backend {
       return withArea([...own, ...osm, ...google], query, near)
     },
     tiktok: (link) => call<TikTokInfo>('tiktok', { url: link }),
+    youtube: (link) => call<TikTokInfo>('youtube', { url: link }).catch(oldScript),
+    dropAddress: async (fresh) => `${url}?drop=${(await call<{ key: string }>('dropkey', { fresh }).catch(oldScript)).key}&link=`,
     expandMapsLink: async (link) => (await call<{ url: string }>('mapslink', { url: link })).url,
     trending: (topic, area, how) => call<Reply>('trending', { topic, area, ...how }, 150_000),
     people: () => call<People>('people').catch(oldScript),

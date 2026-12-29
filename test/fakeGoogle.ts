@@ -76,6 +76,8 @@ export function loadBridge(grid: V[][], opts: { tab?: string; /** How many rows 
     getSheetByName: (n: string) => sheets[n] ?? null,
   }
   let serving = false
+  /** What a test can look at or change: how often the spreadsheet was opened, whether another phone has the lock, and what kind of answer went out. */
+  const google = { opened: 0, busy: false, locks: 0, answer: '' }
   const ctx: Record<string, unknown> = {
     console: { log() {} },
     PropertiesService: {
@@ -117,15 +119,21 @@ export function loadBridge(grid: V[][], opts: { tab?: string; /** How many rows 
       getActiveSpreadsheet: () => (serving ? null : book),
       openById: (id: string) => {
         if (id !== 'SHEET-ID') throw new Error('no such spreadsheet')
+        google.opened++
         return book
       },
       flush() {},
       CopyPasteType: { PASTE_FORMAT: 'format', PASTE_DATA_VALIDATION: 'validation' },
     },
-    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => !google.busy && ++google.locks > 0, releaseLock: () => void google.locks-- }) },
     ContentService: {
-      MimeType: { JSON: 'json' },
-      createTextOutput: (t: string) => ({ setMimeType: () => t }),
+      MimeType: { JSON: 'json', TEXT: 'text' },
+      createTextOutput: (t: string) => ({
+        setMimeType: (kind: string) => {
+          google.answer = kind
+          return t
+        },
+      }),
     },
     UrlFetchApp: { fetch: fetchPage, fetchAll: (all: ({ url: string } & Asked)[]) => all.map((r) => fetchPage(r.url, r)) },
     Maps: {
@@ -141,9 +149,20 @@ export function loadBridge(grid: V[][], opts: { tab?: string; /** How many rows 
   serving = true
   const key = props.get('KEY') as string
   const raw = (body: string) => JSON.parse((ctx.doPost as (e: unknown) => string)({ postData: { contents: body } }))
+  /** Opens the script's address with this after the "?". Google gives it both as it came and taken apart, with the first value of each name. */
+  const get = (query: string) => {
+    const parameters: Record<string, string[]> = {}
+    for (const [k, v] of new URLSearchParams(query)) (parameters[k] ??= []).push(v)
+    const parameter = Object.fromEntries(Object.entries(parameters).map(([k, all]) => [k, all[0]]))
+    return (ctx.doGet as (e: unknown) => string)({ queryString: query, parameter, parameters, contentLength: -1 })
+  }
   return {
     grid,
     key,
+    google,
+    get,
+    /** Runs a function of the script that is not reached from outside, such as one in the sheet's menu. */
+    run: (name: string) => (ctx[name] as () => unknown)(),
     fetched,
     formulas,
     copied,
