@@ -1,6 +1,6 @@
 import { PERSONAL, parseSheet, readPeople, type Cell, type Place } from '../lib/places'
-import { bringBack, isGone, minds, placeIn, seenIn, together as withOthers, unseen, writtenOver } from './merge'
-import { BackendError, type Backend, type FreshRow, type NewRow, type Op, type Reading } from './backend'
+import { bringBack, isGone, minds, rowsIn, seenIn, together as withOthers, unseen, writtenOver } from './merge'
+import { BackendError, type Backend, type FreshRow, type NewRow, type Op, type Reading, type Stamps } from './backend'
 
 export interface Snapshot {
   places: Place[]
@@ -26,8 +26,8 @@ export interface Snapshot {
 type Waiting = Op & { mark?: string }
 const marked = (op: Op): Waiting => ({ ...op, mark: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}` })
 /** With what the sheet said about its place when the two were compared, or without when that is not known. */
-const stamped = <T extends Op>(op: T, stamps?: Record<string, string>): T => (minds(op) && op.seen ? { ...op, stamp: stamps && (stamps[placeIn(op)] ?? GONE) } : op)
-/** For a place that was not there. No row ever says this, so one that is back by then is noticed. */
+const stamped = <T extends Op>(op: T, stamps?: Stamps): T => (minds(op) && op.seen ? { ...op, stamps: stamps && Object.fromEntries(rowsIn(op).map((id) => [id, stamps[id] ?? GONE])) } : op)
+/** For a row that was not there. None ever says this, so one that is back by then is noticed. */
 const GONE = '-'
 const nameOf = (op: Waiting) => op.mark ?? JSON.stringify(op)
 
@@ -208,12 +208,12 @@ export class ListStore {
     const back = new Set<string>()
     /** The changes that were compared with the sheet, and those it took. */
     const met = new Set<string>()
-    /** How often another device was quicker. After that many times the change goes as it is, as it does with an older script. */
-    let late = 0
+    /** How often another device was quicker, for each change. After nine times it goes as it is, as it does with an older script. */
+    const late = new Map<string, number>()
     const sent: Op[] = []
     /** The place was taken off on another device. What was written about it brings it back. */
     const putBack = (op: Waiting): boolean => {
-      const row = op.type === 'update' && !back.has(op.ids[0]) ? bringBack(op, this.saved.values, this.saved.who ?? '') : null
+      const row = op.type === 'update' && !op.ids.some((id) => back.has(id)) ? bringBack(op, this.saved.values, this.saved.who ?? '') : null
       if (!row) return false
       back.add(row.id)
       const again = marked({ type: 'add', row })
@@ -240,7 +240,7 @@ export class ListStore {
       while (this.saved.queue.length) {
         // Also one that was made while others were on their way.
         if (this.saved.queue.some((op) => minds(op) && op.seen && !met.has(nameOf(op)))) {
-          refused = (await this.meet(backend, met, late < 9)) ?? refused
+          refused = (await this.meet(backend, met, (op) => (late.get(nameOf(op)) ?? 0) < 9)) ?? refused
           if (this.closed) return
           continue
         }
@@ -273,7 +273,8 @@ export class ListStore {
           }
           // Another device wrote about the same place after this one had read it. It is read again, and both are put together.
           if (err.code === 'changed') {
-            late++
+            // Only the first one of a group is ever refused like this: the script stops there, and the next question begins with it.
+            late.set(nameOf(group[0]), (late.get(nameOf(group[0])) ?? 0) + 1)
             met.clear()
             continue
           }
@@ -299,7 +300,7 @@ export class ListStore {
       }
       // Something waits for a place that is not in there any more. Its row is only known here, and not after this.
       for (const op of [...this.saved.queue]) {
-        if (isGone(op, got.rows) && !this.saved.queue.some((q) => (q.type === 'add' ? q.row.id : q.type === 'remove' ? q.id : '') === placeIn(op))) putBack(op)
+        if (isGone(op, got.rows) && !this.saved.queue.some((q) => rowsIn(op).includes(q.type === 'add' ? q.row.id : q.type === 'remove' ? q.id : ''))) putBack(op)
       }
       this.saved.values = got.rows
       this.saved.fresh = got.fresh
@@ -317,7 +318,7 @@ export class ListStore {
   /** A change to a visit, and one that takes a place off, remember what they were made from. */
   private knowing(op: Op): Op {
     if (!this.backend || !minds(op)) return op
-    const seen = seenIn(applyOps(this.saved.values, this.saved.queue, this.saved.who), placeIn(op), this.saved.who ?? '')
+    const seen = seenIn(applyOps(this.saved.values, this.saved.queue, this.saved.who), rowsIn(op), this.saved.who ?? '')
     return seen ? { ...op, seen } : op
   }
 
@@ -325,17 +326,17 @@ export class ListStore {
    * Before those go out the sheet is read, so that what another device wrote since is kept beside them. A place that somebody wrote
    * about meanwhile is not taken off. That cannot be undone, and whoever took it off could not know.
    */
-  private async meet(backend: Backend, met: Set<string>, careful: boolean): Promise<BackendError | null> {
+  private async meet(backend: Backend, met: Set<string>, careful: (op: Waiting) => boolean): Promise<BackendError | null> {
     const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
     const places = parseSheet(got.rows)
     const waits = this.saved.queue
     const who = got.who ?? ''
     const stay = waits.filter((op) => unseen(op, got.rows, who, waits))
-    this.saved.queue = waits.filter((op) => !stay.includes(op)).map((op) => stamped(withOthers(op, got.rows, who, waits), careful ? got.stamps : undefined))
+    this.saved.queue = waits.filter((op) => !stay.includes(op)).map((op) => stamped(withOthers(op, got.rows, who, waits), careful(op) ? got.stamps : undefined))
     this.own(this.saved.queue)
     for (const op of this.saved.queue) met.add(nameOf(op))
     this.persist()
-    const name = places.find((p) => stay.some((op) => p.ids.includes(placeIn(op))))?.name
+    const name = places.find((p) => stay.some((op) => rowsIn(op).some((id) => p.ids.includes(id))))?.name
     return name ? new BackendError('stays', `${name} stays on the list. Someone wrote about it on another phone.`, false) : null
   }
 

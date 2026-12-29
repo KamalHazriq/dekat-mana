@@ -148,8 +148,8 @@ function whose_(key) {
 var CHANGES = {
   // New names in your own tabs are for you to decide about, not for somebody you share the list with.
   add: function (req, who) { if (req.from) onlyMe_(who); return add_(req.row || {}, req.from, who); },
-  update: function (req, who) { return update_([].concat(req.ids || []), req.patch || {}, who, req.stamp); },
-  remove: function (req, who) { return remove_(String(req.id || ''), who, req.stamp); },
+  update: function (req, who) { return update_([].concat(req.ids || []), req.patch || {}, who, req.stamps); },
+  remove: function (req, who) { return remove_(String(req.id || ''), who, req.stamps); },
   link: function (req, who) { onlyMe_(who); return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
 };
 
@@ -276,11 +276,11 @@ function many_(ops, who) {
     try {
       var op = ops[i] || {};
       if (!Object.prototype.hasOwnProperty.call(CHANGES, op.action)) fail_('bad_request', 'Unknown action.');
-      var id = String(op.action === 'add' ? (op.row || {}).id : op.id || [].concat(op.ids || [])[0]);
-      var knew = Boolean(op.stamp) || own[id] === true;
-      if (own[id] === true) op.stamp = '';
+      var stamps = op.stamps || {};
+      Object.keys(stamps).forEach(function (id) { if (own[id] === true) delete stamps[id]; });
       var did = CHANGES[op.action](op, who);
-      own[id] = op.action === 'add' ? !did.already : knew;
+      Object.keys(stamps).forEach(function (id) { own[id] = true; });
+      if (op.action === 'add') own[op.row.id] = !did.already;
       said.push('');
     } catch (err) {
       if (!err || err.code !== 'bad_request') {
@@ -374,13 +374,18 @@ function stamp_(head, cells) {
 
 /**
  * Stops a change when another phone has written about the same visit since this one read it. The phone then reads again, puts both
- * together and asks once more. An older app sends no stamp, and its change is taken as it comes.
+ * together and asks once more. It gives a stamp for each row the change is for, and '-' for one that it did not find. An older app
+ * gives none, and its change is taken as it comes.
  */
-function unchanged_(s, r, stamp) {
-  if (!r || !stamp) return;
+function unchanged_(s, rows, stamps) {
+  var ids = Object.keys(stamps || {});
+  if (!ids.length) return;
   var width = s.getLastColumn();
   var head = s.getRange(1, 1, 1, width).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
-  if (stamp_(head, plainDates_(s.getRange(r, 1, 1, width).getValues())[0]) !== stamp) fail_('changed', 'Another phone wrote about this place a moment ago.');
+  ids.forEach(function (id) {
+    var now = rows[id] ? stamp_(head, plainDates_(s.getRange(rows[id], 1, 1, width).getValues())[0]) : '-';
+    if (now !== stamps[id]) fail_('changed', 'Another phone wrote about this place a moment ago.');
+  });
 }
 
 /**
@@ -450,7 +455,7 @@ function add_(row, from, who) {
   return { id: id };
 }
 
-function update_(ids, patch, who, stamp) {
+function update_(ids, patch, who, stamps) {
   Object.keys(patch).forEach(function (name) {
     if (EDITABLE.indexOf(name) < 0) fail_('bad_request', 'The app may not change "' + name + '".');
   });
@@ -462,7 +467,7 @@ function update_(ids, patch, who, stamp) {
   var rows = rowsById_(s, cols.id);
   var found = ids.map(function (id) { return rows[String(id)]; }).filter(Boolean);
   if (!found.length) fail_('not_found', 'That place is no longer in the sheet.');
-  unchanged_(s, rows[String(ids[0])], stamp);
+  unchanged_(s, rows, stamps);
   if (parts.own) writePerson_(s, found[0], who, parts.own);
   if (!Object.keys(patch).length) return { updated: found.length };
   // Which of your own rows these are has to be known before a name changes.
@@ -476,12 +481,13 @@ function update_(ids, patch, who, stamp) {
 }
 
 /** Takes back a place added in the app. What you typed is never emptied: the app hides the place instead. */
-function remove_(id, who, stamp) {
+function remove_(id, who, stamps) {
   var s = sheet_();
   var cols = columns_(s);
-  var r = rowsById_(s, cols.id)[id];
+  var rows = rowsById_(s, cols.id);
+  var r = rows[id];
   if (!r) return { removed: 0 };
-  unchanged_(s, r, stamp);
+  unchanged_(s, rows, stamps);
   if (!cols.source_tabs || String(s.getRange(r, cols.source_tabs).getValue()) !== 'App') {
     fail_('not_allowed', 'Only places added from the app can be removed here.');
   }

@@ -18,33 +18,38 @@ type Visit = Partial<Record<(typeof PERSONAL)[number], Cell>>
 
 const text = (v: Cell) => (v === null || v === undefined ? '' : String(v).trim())
 const heads = (values: Cell[][]) => (values[0] ?? []).map((h) => text(h).toLowerCase())
-const rowOf = (values: Cell[][], id: string) => {
+/** The rows of a place. One that was saved twice has two, and is shown as one. */
+const rowsOf = (values: Cell[][], ids: string[]) => {
   const at = heads(values).indexOf('id')
-  return values.slice(1).find((r) => text(r[at]) === id)
+  return ids.map((id) => values.slice(1).find((r) => text(r[at]) === id)).filter((r) => r !== undefined)
 }
 const daysIn = (v: Visit) => readDays([text(v.visited_at), text(v.earlier_visits)].join())
 /** One person's days, stars and words, each as a line of its own. No stars and no words count too: taking them out is a change as well. */
 const linesOf = (who: string, v: Visit) => [...daysIn(v).map((d) => `${who}|day|${d}`), `${who}|rating|${text(v.rating)}`, `${who}|review|${text(v.review)}`]
 const isEmpty = (line: string) => line.endsWith('|rating|') || line.endsWith('|review|')
 
-/** The place a change is about. */
-export const placeIn = (op: Op) => (op.type === 'update' ? op.ids[0] : op.type === 'remove' ? op.id : '')
+/** The rows a change is for. */
+export const rowsIn = (op: Op): string[] => (op.type === 'update' ? op.ids : op.type === 'remove' ? [op.id] : [])
 /** Whether it matters to a change what others wrote: it is about a visit, or it takes the place off. */
 export const minds = (op: Op): op is Op & { type: 'update' | 'remove' } => op.type === 'remove' || (op.type === 'update' && (op.patch.hidden === true || PERSONAL.some((k) => op.patch[k] !== undefined)))
 /** Whether a change holds something a person wrote about a visit, which must not go because the place was taken off meanwhile. */
 const wrote = (op: Update) => op.patch.visited === true || Boolean(op.patch.rating) || Boolean(op.patch.review)
 /** Whether a list has none of the rows a change is for. */
-export const isGone = (op: Op, values: Cell[][]) => op.type === 'update' && !op.ids.some((id) => rowOf(values, id))
+export const isGone = (op: Op, values: Cell[][]) => op.type === 'update' && !rowsOf(values, op.ids).length
 
 /** What a list says about a place: this person's own visits, and everything anybody wrote. Null when it has no such place. */
-export function seenIn(values: Cell[][], id: string, who: string): Seen | null {
-  const row = rowOf(values, id)
-  if (!row) return null
+export function seenIn(values: Cell[][], ids: string[], who: string): Seen | null {
   const head = heads(values)
-  const owner: Visit = Object.fromEntries(PERSONAL.map((k) => [k, row[head.indexOf(k)]]))
-  const all = new Map<string, Visit>([['', owner], ...Object.entries(readPeople(row[head.indexOf('people')]))])
-  const own = all.get(who) ?? {}
-  return { days: daysIn(own), review: text(own.review), rating: text(own.rating), all: [...all.set(who, own)].flatMap(([name, v]) => linesOf(name, v ?? {})) }
+  const rows = rowsOf(values, ids).map((row) => {
+    const owner: Visit = Object.fromEntries(PERSONAL.map((k) => [k, row[head.indexOf(k)]]))
+    const all = new Map<string, Visit>([['', owner], ...Object.entries(readPeople(row[head.indexOf('people')]))])
+    const own = all.get(who) ?? {}
+    return { own, lines: [...all.set(who, own)].flatMap(([name, v]) => linesOf(name, v ?? {})) }
+  })
+  if (!rows.length) return null
+  // As the list shows it: the days of all its rows, and the first words and stars that there are.
+  const first = (k: 'review' | 'rating') => rows.map((r) => text(r.own[k])).find(Boolean) ?? ''
+  return { days: readDays(rows.flatMap((r) => daysIn(r.own)).join()), review: first('review'), rating: first('rating'), all: [...new Set(rows.flatMap((r) => r.lines))] }
 }
 
 /** The days a change leaves on the sheet. */
@@ -54,11 +59,11 @@ const daysOf = (made: Patch, seen: Seen) => (made.visited === false ? [] : made.
  * Everything this device knew of a place, or put there itself: what each change to it was made from, and what it made of it. All
  * that wait count, also later ones, for they may have arrived although the answer did not. `first` is what it all began with.
  */
-function knownTo(ops: Op[], id: string, who: string): { first: Seen; lines: Set<string> } | null {
+function knownTo(ops: Op[], ids: string[], who: string): { first: Seen; lines: Set<string> } | null {
   let first: Seen | undefined
   const lines = new Set<string>()
   for (const op of ops) {
-    if (!minds(op) || (op.type === 'update' ? !op.ids.includes(id) : placeIn(op) !== id)) continue
+    if (!minds(op) || !rowsIn(op).some((id) => ids.includes(id))) continue
     // One kept by an older version does not say what it was made from, so nothing can be told about the others.
     if (!op.seen) return null
     first ??= op.seen
@@ -88,9 +93,14 @@ const MOST = 1000
 /** The same change, with the days, words and stars that others have written in this person's name since. `ops` is what waits, with this change in it. */
 export function together<T extends Op>(op: T, values: Cell[][], who: string, ops: Op[] = [op]): T {
   if (op.type !== 'update' || !op.seen) return op
-  const known = knownTo(ops, op.ids[0], who)
-  const now = seenIn(values, op.ids[0], who)
+  const known = knownTo(ops, op.ids, who)
+  const now = seenIn(values, op.ids, who)
   if (!now || !known) return op
+  // Of a place with two rows, the words and stars that are news count, whichever row they stand in.
+  for (const k of ['review', 'rating'] as const) {
+    const start = `${who}|${k}|`
+    now[k] = now.all.find((l) => l.startsWith(start) && !isEmpty(l) && !known.lines.has(l))?.slice(start.length) ?? now[k]
+  }
   // The sheet may be read more than once before this goes out. Each time it starts from what was written.
   const made = op.made ?? op.patch
   const patch: Patch = { ...made }
@@ -111,15 +121,15 @@ export function together<T extends Op>(op: T, values: Cell[][], who: string, ops
     else if (both.length <= MOST) patch.review = both
   }
   // Taken off meanwhile, but only hidden: it comes back for what was written about it, as a deleted one does.
-  if (wrote(op) && patch.hidden === undefined && text(rowOf(values, op.ids[0])?.[heads(values).indexOf('hidden')]).toLowerCase() === 'true') patch.hidden = false
+  if (wrote(op) && patch.hidden === undefined && rowsOf(values, op.ids).every((r) => text(r[heads(values).indexOf('hidden')]).toLowerCase() === 'true')) patch.hidden = false
   return { ...op, patch, made }
 }
 
 /** Whether a change takes a place off that somebody has written about since. Whoever took it off could not know that. */
 export function unseen(op: Op, values: Cell[][], who: string, ops: Op[]): boolean {
   if (op.type !== 'remove' && !(op.type === 'update' && op.patch.hidden)) return false
-  const known = knownTo(ops, placeIn(op), who)
-  const now = seenIn(values, placeIn(op), who)
+  const known = knownTo(ops, rowsIn(op), who)
+  const now = seenIn(values, rowsIn(op), who)
   return Boolean(known && now?.all.some((l) => !isEmpty(l) && !known.lines.has(l)))
 }
 
@@ -131,16 +141,16 @@ export function unseen(op: Op, values: Cell[][], who: string, ops: Op[]): boolea
 export function writtenOver(sent: Op[], values: Cell[][], who: string): Op[] {
   const one = new Map<string, Update>()
   for (const op of sent) {
-    const id = placeIn(op)
+    const [id = ''] = rowsIn(op)
     const first = one.get(id)
     if (op.type === 'remove' || (op.type === 'update' && op.patch.hidden)) one.delete(id)
     else if (op.type === 'update' && op.seen) {
-      const all = [...(knownTo(sent, id, who)?.lines ?? op.seen.all)]
+      const all = [...(knownTo(sent, op.ids, who)?.lines ?? op.seen.all)]
       one.set(id, { type: 'update', ids: op.ids, patch: { ...first?.patch, ...(op.made ?? op.patch) }, seen: { ...(first?.seen ?? op.seen), all } })
     }
   }
   return [...one.values()].filter((op) => {
-    const now = seenIn(values, op.ids[0], who)
+    const now = seenIn(values, op.ids, who)
     if (!now) return isGone(op, values) && wrote(op)
     const { patch } = together(op, values, who)
     const days = patch.visited_at !== op.patch.visited_at || patch.earlier_visits !== op.patch.earlier_visits
@@ -151,7 +161,7 @@ export function writtenOver(sent: Op[], values: Cell[][], who: string): Op[] {
 /** For a place the sheet no longer has: its row as this device knew it, to be added before the change. Null when nothing was written about it. */
 export function bringBack(op: Op, known: Cell[][], who: string): NewRow | null {
   if (op.type !== 'update' || !wrote(op)) return null
-  const row = rowOf(known, op.ids[0])
+  const [row] = rowsOf(known, op.ids)
   if (!row) return null
   // Somebody else's visits stay out of it: only what belongs to all.
   const skip = new Set<string>(['people', 'hidden', 'added_at', 'source_tabs', ...(who ? PERSONAL : [])])

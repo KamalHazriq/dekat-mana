@@ -91,12 +91,12 @@ describe('four phones that write in the same moment', () => {
 describe('the stamp of a place', () => {
   const went = (day: string) => ({ ids: [ONE], patch: { visited: true, visited_at: day } })
   it('lets a change through once, and refuses the next one made from the same reading', () => {
-    const stamp = stampOf(ONE)
-    expect(sheet.call('update', { ...went('2026-12-27'), stamp }).ok).toBe(true)
-    expect(sheet.call('update', { ...went('2026-12-28'), stamp })).toMatchObject({ ok: false, error: 'changed' })
-    expect(sheet.call('remove', { id: ONE, stamp })).toMatchObject({ ok: false, error: 'changed' })
+    const stamps = { [ONE]: stampOf(ONE) }
+    expect(sheet.call('update', { ...went('2026-12-27'), stamps }).ok).toBe(true)
+    expect(sheet.call('update', { ...went('2026-12-28'), stamps })).toMatchObject({ ok: false, error: 'changed' })
+    expect(sheet.call('remove', { id: ONE, stamps })).toMatchObject({ ok: false, error: 'changed' })
     expect(cell(ONE, 'visited_at')).toBe('2026-12-27')
-    expect(sheet.call('remove', { id: ONE, stamp: stampOf(ONE) }).ok).toBe(true)
+    expect(sheet.call('remove', { id: ONE, stamps: { [ONE]: stampOf(ONE) } }).ok).toBe(true)
     expect(cell(ONE, 'name')).toBe('(no row)')
   })
   it('changes with every visit, star and word, with a friend’s too, and not with a price or another place', () => {
@@ -112,15 +112,24 @@ describe('the stamp of a place', () => {
     expect(stampOf(ONE)).toBe(seen.at(-1))
   })
   it('is not asked for by several changes of one phone that go together', () => {
-    const stamp = stampOf(ONE)
-    const ops = [{ action: 'update', ...went('2026-12-27'), stamp }, { action: 'update', ids: [ONE], patch: { rating: 3 }, stamp }, { action: 'update', ids: [TWO], patch: { rating: 2 }, stamp: 'old' }]
+    const stamps = { [ONE]: stampOf(ONE) }
+    const ops = [{ action: 'update', ...went('2026-12-27'), stamps }, { action: 'update', ids: [ONE], patch: { rating: 3 }, stamps }, { action: 'update', ids: [TWO], patch: { rating: 2 }, stamps: { [TWO]: 'old' } }]
     expect(sheet.call('many', { ops }).data.said).toEqual(['', ''])
     expect([cell(ONE, 'rating'), cell(TWO, 'rating')]).toEqual([3, ''])
   })
   it('counts for a place that another phone has just put back, and not for one put back in the same go', () => {
-    const ops = (id: string) => [{ action: 'add', row: { id, name: 'Kedai Tiga', category: 'food' } }, { action: 'update', ids: [id], patch: { rating: 3 }, stamp: '-' }]
+    const ops = (id: string) => [{ action: 'add', row: { id, name: 'Kedai Tiga', category: 'food' } }, { action: 'update', ids: [id], patch: { rating: 3 }, stamps: { [id]: '-' } }]
     expect(sheet.call('many', { ops: ops('fo-00000003') }).data.said).toEqual(['', ''])
     expect(sheet.call('many', { ops: ops('fo-00000003') }).data.said).toEqual([''])
+  })
+  it('is looked at for every row of a place that is there twice', () => {
+    const both = { ids: [ONE, TWO], patch: { rating: 5 } }
+    const stamps = { [ONE]: stampOf(ONE), [TWO]: stampOf(TWO) }
+    sheet.call('update', { ids: [TWO], patch: { visited: true, visited_at: '2026-12-27' } })
+    expect(sheet.call('update', { ...both, stamps })).toMatchObject({ ok: false, error: 'changed' })
+    expect(sheet.call('update', { ...both, stamps: { [ONE]: '-', [TWO]: stampOf(TWO) } })).toMatchObject({ ok: false, error: 'changed' })
+    expect(sheet.call('update', { ...both, ids: ['fo-0000000f', TWO], stamps: { 'fo-0000000f': '-', [TWO]: stampOf(TWO) } }).ok).toBe(true)
+    expect([cell(ONE, 'rating'), cell(TWO, 'rating')]).toEqual(['', 5])
   })
   it('is not needed: an older app is taken at its word', () => {
     expect([sheet.call('update', went('2026-12-27')).ok, sheet.call('update', went('2026-12-28')).ok, sheet.call('remove', { id: ONE }).ok]).toEqual([true, true, true])
@@ -151,6 +160,45 @@ describe('the app and the script of different ages', () => {
     expect([cell(ONE, 'visited_at'), x.get().waiting, x.get().problem]).toEqual(['2026-12-27', 0, null])
     expect(asked.filter((a) => a === 'update')).toHaveLength(10)
   })
+})
+
+it('one place that is always written about does not take the care away from the others', async () => {
+  const x = phoneOn()
+  await x.sync()
+  let busy = 0
+  // Somebody writes about the first place each time, just after this phone has read. It is what the phone reads that is old by then.
+  heard = (action, answer) => {
+    if (action === 'sync' && busy++ < 12) sheet.call('update', { ids: [ONE], patch: { review: `kata ${busy}` } })
+    if (action === 'sync' && busy === 10) sheet.call('update', { ids: [TWO], patch: { visited: true, visited_at: '2026-12-20' } })
+    return answer
+  }
+  x.changeAll([ONE, TWO].map((id) => ({ type: 'update', ids: [id], patch: { visited: true, visited_at: '2026-12-28' } })))
+  await calm(x)
+  expect([cell(TWO, 'visited_at'), cell(TWO, 'earlier_visits')]).toEqual(['2026-12-28', '2026-12-20'])
+})
+
+describe('a place that is in the sheet twice, and is shown as one', () => {
+  const TWICE = [...HEAD, 'place_id', 'geo_confidence', 'lat', 'lng']
+  const twice = (id: string, name: string, review = '') => [...row(id, name).map((v, i) => (HEAD[i] === 'review' ? review : v)), 'google-1', 'high', 3.1, 101.6]
+  const daysOf = (s: ListStore) => { const p = s.get().places.find((x) => x.ids.includes(ONE) || x.ids.includes(TWO))!; return [p.visitedAt, ...p.earlier] }
+  /** One phone has both rows. The other wrote about the second row alone, before it knew that they are the same. */
+  for (const gone of [false, true]) {
+    it(`keeps a visit that stands on its second row only${gone ? ', when the first row is gone' : ''}`, async () => {
+      sheet = loadBridge([[...TWICE], twice(ONE, 'Senja Cafe', 'lama'), twice(TWO, 'Senja Kafe')])
+      const x = phoneOn()
+      await calm(x)
+      expect(x.get().places).toHaveLength(1)
+      vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch') })
+      x.change({ type: 'update', ids: [ONE, TWO], patch: { visited: true, visited_at: '2026-12-28', review: 'dari x' } })
+      await calm(x)
+      sheet.call('update', { ids: [TWO], patch: { visited: true, visited_at: '2026-12-20', review: 'dari y' } })
+      if (gone) sheet.grid.splice(1, 1)
+      vi.stubGlobal('fetch', async (_: string, how: { body: string }) => { const answer = sheet.raw(how.body); return { json: async () => answer } })
+      await calm(x)
+      expect(daysOf(x)).toEqual(['2026-12-28', '2026-12-20'])
+      expect([cell(TWO, 'visited_at'), cell(TWO, 'earlier_visits'), cell(TWO, 'review')]).toEqual(['2026-12-28', '2026-12-20', 'dari y\ndari x'])
+    })
+  }
 })
 
 it('what is typed in the owner’s own tab does not get in the way', async () => {

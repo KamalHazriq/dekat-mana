@@ -52,7 +52,7 @@ Everything up to #21 is merged, and every merge to `main` goes live by itself.
 | Thing | State |
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
-| Unit tests | 417 pass |
+| Unit tests | 421 pass |
 | iPhone check (Safari on a simulator) | Passed on #21, #22 and #23, each as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
 | Script in the owner's sheet | Last published 27 December 2026, **before #21 changed it and before it gave out stamps**, so it has to be published again: see "Changing the script in the sheet" |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
@@ -141,9 +141,9 @@ files. This is what it does not say.
   later. `Backend` in `src/data/backend.ts` is what every mode implements.
 - **`apps-script/Code.gs`** is the only server, and runs in the owner's sheet. It answers nobody without the key inside the connect code.
   A friend has a key of their own. A friend cannot start anything that costs money, or manage other people.
-- **Two devices:** `src/data/merge.ts` puts together what two of them wrote. The script gives every place a stamp of what it says about visits
-  (`stamp_` in `Code.gs`). A change to a visit carries the stamp of the reading it was made from, and the script refuses it with `changed` when the
-  place says something else by then. The app then reads again and puts both together, ten times at most. In 1,600 visits that four phones wrote in the
+- **Two devices:** `src/data/merge.ts` puts together what two of them wrote. The script gives every row a stamp of what it says about visits
+  (`stamp_` in `Code.gs`). A change to a visit carries the stamps of the reading it was made from (two, for a place that was saved twice), and the
+  script refuses it with `changed` when a row says something else by then. The app then reads again and puts both together, nine times at most for each change. In 1,600 visits that four phones wrote in the
   same moment, 183 were lost without it and none with it. An older script gives no stamps and an older app sends none: both work, without this.
 - **Columns** are found by heading. The app's table is the tab `places (1)`. What it may change is listed in `EDITABLE`, and
   what belongs to one person in `PERSONAL`.
