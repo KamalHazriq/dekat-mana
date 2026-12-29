@@ -47,14 +47,14 @@ Start by telling me, in a few lines, what state the app is in and what you sugge
 
 ## Where things stand
 
-Everything up to #21 is merged, and every merge to `main` goes live by itself.
+Everything up to #25 is merged, and every merge to `main` goes live by itself.
 
 | Thing | State |
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
 | Unit tests | 430 pass |
-| iPhone check (Safari on a simulator) | Passed on #21, #22 and #23, each as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
-| Script in the owner's sheet | Last published 27 December 2026, **before #21 changed it and before it gave out stamps**, so it has to be published again: see "Changing the script in the sheet" |
+| iPhone check (Safari on a simulator) | Passed on #21 to #25, each as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
+| Script in the owner's sheet | **Up to date.** The owner published version 7 on 29 December 2026 at 05:57 UTC, and says it is `apps-script/Code.gs` as on `main` at `56507af` (#25). The session that wrote this line could not look at it in Google |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
 | Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
 
@@ -64,9 +64,8 @@ Everything up to #21 is merged, and every merge to `main` goes live by itself.
 2. Connect the phone: in the sheet on a computer, **Dekat > Connect a phone > Open Dekat and connect**, scan with the
    iPhone, copy the connect code, **Share > Add to Home Screen**, open the new icon, **Connect my Google Sheet**, paste.
    Until this is done, **Share this list** does not appear, and TikTok links cannot fill in the form or bring a cover.
-3. Publish the script again from the laptop, with `node connect.mjs`. The app works without it, but the faults in the script stay until then.
-4. Fix the pin of a cave that was matched to a temple nearby. The owner knows which: open it, tap **Fix it**.
-5. Compare a drive time with Google Maps now and then, and say if it is far off.
+3. Fix the pin of a cave that was matched to a temple nearby. The owner knows which: open it, tap **Fix it**.
+4. Compare a drive time with Google Maps now and then, and say if it is far off.
 
 ### Never tested, so do not claim it works
 
@@ -74,6 +73,7 @@ Everything up to #21 is merged, and every merge to `main` goes live by itself.
 - The whole path with the owner's own phone connected to the real sheet.
 - A real Claude key (trending, looking up hours) or a real Google Maps key.
 - Two real people sharing one list. It was tested with stand-ins.
+- Two real phones that write about one place in the same moment, on the real sheet. The script's stamps were tested with stand-ins for Google.
 - Whether the drive times are right in general. They were compared with one real Google Maps route: Dekat said about 15
   minutes where Google said 16.
 
@@ -284,8 +284,9 @@ A larger set of checks ran on the owner's real list, so it is not here. Until it
 
 ### Changing the script in the sheet
 
-**Since #21 the script here differs from the one in the owner's sheet**, and the stamps came after that. It stays so until the owner has published it again (see the audit above). A merge does **not** update the sheet. After changing `apps-script/Code.gs`, put the new `Code.gs` in the folder where the owner's
-laptop has the connector and run `node connect.mjs` there. It uses a `Code.gs` beside it before the one in the repo. The address and the connect code stay the same. The app must keep working with an older script,
+The sheet has the script as of `56507af`, published on 29 December 2026. `git diff 56507af -- apps-script/Code.gs` shows what has changed since. A merge does **not** update the sheet.
+After changing `apps-script/Code.gs`, put the new `Code.gs` in the folder where the owner's laptop has the connector and run `node connect.mjs` there, then write the new commit and day here and in
+the table at the top. It uses a `Code.gs` beside it before the one in the repo. The address and the connect code stay the same. The app must keep working with an older script,
 because the two are never updated together: see `src/data/bridge.ts` for how an action the script does not have is handled.
 
 `google-sign-in.json` and `state.json` in that folder are private. Never read out, copy or commit them.
