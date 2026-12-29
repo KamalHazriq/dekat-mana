@@ -216,6 +216,26 @@ it('keeps the words of both rows of a place that is there twice, when others wro
   expect([cell(ONE, 'review'), cell(TWO, 'review')]).toEqual(Array(2).fill('dari y\ndari z\ndari x'))
 })
 
+describe('words that stand inside somebody else’s words', () => {
+  /** This phone wrote `mine` while it had no signal, and another one wrote `theirs`. */
+  const meet = async (mine: string, theirs: string) => {
+    const x = phoneOn()
+    await calm(x)
+    vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch') })
+    x.change({ type: 'update', ids: [ONE], patch: { visited: true, visited_at: '2026-12-28', review: mine } })
+    await calm(x)
+    sheet.call('update', { ids: [ONE], patch: { review: theirs } })
+    vi.stubGlobal('fetch', async (_: string, how: { body: string }) => { const answer = sheet.raw(how.body); return { json: async () => answer } })
+    await calm(x)
+    return cell(ONE, 'review')
+  }
+  it('are kept, for they may say the opposite', async () => expect(await meet('sedap', 'tidak sedap')).toBe('tidak sedap\nsedap'))
+  it('are kept the other way round too', async () => expect(await meet('tidak sedap', 'sedap')).toBe('sedap\ntidak sedap'))
+  it('are kept when they are the start of a longer word', async () => expect(await meet('ok', 'okra terlalu masin')).toBe('okra terlalu masin\nok'))
+  it('are not said twice when somebody only wrote on', async () => expect(await meet('sedap', 'sedap, datang lagi')).toBe('sedap, datang lagi'))
+  it('are not said twice when they have a line of their own', async () => expect(await meet('sedap', 'mahal\nsedap')).toBe('mahal\nsedap'))
+})
+
 it('what is typed in the owner’s own tab does not get in the way', async () => {
   // The tab says another day and other stars than the app's table, and the phone sees those.
   sheet = loadBridge([[...HEAD], row(ONE, 'Kedai Satu')], { tabs: { Foodies: [FOODIES, ['1', 'Kedai Satu', '', '', true, '', '★★☆☆☆', '20/12/2026']] } })

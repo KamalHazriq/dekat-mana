@@ -89,9 +89,11 @@ function isSame(mine: string, kept: string): boolean {
 
 /** The script keeps no more than this of a text. */
 const MOST = 1000
+/** Whether `long` is `short` with more behind it, or has it on lines of its own. Elsewhere in it, it may say the opposite: "good" in "not good". */
+const isIn = (short: string, long: string) => !short || `\n${long}\n`.includes(`\n${short}\n`) || (long.startsWith(short) && !/^[\p{L}\p{N}]/u.test(long.slice(short.length)))
 /** Two people's words, one below the other. Only the last ones when both are too long together. */
 const beside = (theirs: string, mine: string) => {
-  const both = theirs.includes(mine) ? theirs : mine.includes(theirs) ? mine : `${theirs}\n${mine}`
+  const both = isIn(mine, theirs) ? theirs : isIn(theirs, mine) ? mine : `${theirs}\n${mine}`
   return both.length <= MOST ? both : mine
 }
 

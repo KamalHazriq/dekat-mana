@@ -52,7 +52,7 @@ Everything up to #21 is merged, and every merge to `main` goes live by itself.
 | Thing | State |
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
-| Unit tests | 422 pass |
+| Unit tests | 427 pass |
 | iPhone check (Safari on a simulator) | Passed on #21, #22 and #23, each as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
 | Script in the owner's sheet | Last published 27 December 2026, **before #21 changed it and before it gave out stamps**, so it has to be published again: see "Changing the script in the sheet" |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
