@@ -823,7 +823,8 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             closeForm()
             openPlace(p)
           }}
-          onClose={closeForm}
+          // Whoever came from the shared links goes back to the others that wait.
+          onClose={typing ? () => { setTyping(null); setForm('drops') } : closeForm}
           onSave={(row) => {
             store.change({ type: 'add', row })
             if (typing) links.box?.typed(typing)

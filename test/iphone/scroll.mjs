@@ -644,12 +644,12 @@ async function links() {
     await js(function (all) {
       localStorage.removeItem('dekat.list')
       localStorage.setItem('dekat.connection', JSON.stringify({ url: `${location.origin}/sheet`, key: 'x'.repeat(64) }))
-      localStorage.setItem('dekat.links', JSON.stringify({ all }))
+      localStorage.setItem('dekat.links', JSON.stringify({ of: `${location.origin}/sheet`, all }))
       return true
     }, LINKS)
     await app()
     // An older version knows nothing of links, and then none of this is on the screen.
-    await screen('From your links', async () => { await reset(); await wait(500); await button('Nearby'); await wait(500); await button('Look') }, [['a place to tick', 'dialog[open] li label'], ['further down', 'dialog[open] .sheet-words'], ['back down', 'dialog[open] .sheet-words', false]])
+    await screen('From your links', async () => { await reset(); await wait(500); await button('Nearby'); await wait(500); await button('Choose') }, [['a place to tick', 'dialog[open] li label'], ['further down', 'dialog[open] .sheet-words'], ['back down', 'dialog[open] .sheet-words', false]])
   } finally {
     await go('/warm')
     await js(function (kept) { localStorage.clear(); for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v); return true }, kept)
