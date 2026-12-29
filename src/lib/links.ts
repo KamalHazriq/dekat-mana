@@ -21,3 +21,7 @@ export function findLink(text: string): { site: Site; link: string } | null {
   const hit = found.find(([, link]) => link)
   return hit ? { site: hit[0], link: hit[1] } : null
 }
+
+/** Which video a YouTube link is about. '' when it does not say. */
+export const youtubeId = (link: string): string =>
+  link.match(/^https?:\/\/(?:(?:[\w-]+\.)?youtube\.com\/(?:shorts\/|live\/|watch\?(?:[^#\s]*&)?v=)|youtu\.be\/)([\w-]{6,20})/i)?.[1] ?? ''
