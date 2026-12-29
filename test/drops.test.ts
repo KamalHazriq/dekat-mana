@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { bridge } from '../src/data/bridge'
+import { findLink } from '../src/lib/links'
 import { loadBridge } from './fakeGoogle'
 
 const HEAD = ['id', 'name', 'category', 'lat', 'lng', 'visited', 'source_link', 'source_tabs', 'hidden']
@@ -119,11 +120,13 @@ describe('sharing a link', () => {
   ])('reads a link: %s', (_, sent, kept) => {
     expect(share(sent)).toBe(SAVED)
     expect(links()).toEqual([kept])
+    // The app knows the same link by the same rules, or it would wait for nothing.
+    expect(findLink(kept)?.link).toBe(kept)
   })
   it.each([
     '', 'hello', '%', '%E0%A4%A', 'https://example.com/a', 'https://nottiktok.com/x', 'https://tiktok.com.evil.example/x', 'https://tiktok.com@evil.example/x',
     'https://www.tiktok.com/', 'https://www.youtube.com/', 'https://www.youtube.com/watch?t=10', 'https://youtu.be/', 'https://www.instagram.com/some.one/',
-    'https://maps.google.evil.example/x', 'https://www.google.com/search?q=maps', 'https://www.google.com/mapsx', 'javascript:alert(1)', '=IMPORTXML(1)', 'ftp://www.tiktok.com/x',
+    'https://maps.google.evil.example/x', 'https://www.google.com/search?q=maps', 'https://www.google.com/mapsx', 'https://www.google.xyz/maps/place/X', 'https://maps.google.zip/?q=X', 'https://google.co.example/maps/place/X', 'javascript:alert(1)', '=IMPORTXML(1)', 'ftp://www.tiktok.com/x',
   ])('does not take %j', (sent) => {
     expect(share(sent)).toBe(UNKNOWN)
     expect(links()).toEqual([])

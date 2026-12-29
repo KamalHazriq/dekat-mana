@@ -401,7 +401,7 @@ function cleanLink_(text) {
   m = text.match(/https?:\/\/((?:(?:www|m|music)\.)?youtube\.com\/watch)\?(?:[^\s"'<>#]*?&)?(v=[\w-]+)/i);
   if (m) return https_(m[1] + '?' + m[2]);
   // A long Google Maps link holds the name and the spot, so all of it is kept but the parts that only count visits.
-  m = text.match(/https?:\/\/((?:maps\.google\.(?:com?\.)?[a-z]{2,3}(?=[\/?])|(?:www\.)?google\.(?:com?\.)?[a-z]{2,3}\/maps(?=[\/?]))[^\s"'<>#]*)/i);
+  m = text.match(/https?:\/\/((?:maps\.google\.(?:com(?:\.[a-z]{2})?|co\.[a-z]{2}|[a-z]{2})(?=[\/?])|(?:www\.)?google\.(?:com(?:\.[a-z]{2})?|co\.[a-z]{2}|[a-z]{2})\/maps(?=[\/?]))[^\s"'<>#]*)/i);
   if (!m) return '';
   var parts = m[1].split('?');
   var asks = parts.slice(1).join('?').split('&').filter(function (p) { return p && !/^(utm_\w+|g_st|g_ep|entry|authuser|hl|shorturl|skid|coh|tts)=/i.test(p); });
