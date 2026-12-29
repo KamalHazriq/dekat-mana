@@ -5,7 +5,7 @@ import { distance, type Point } from '../lib/geo'
 import { directionsUrl, mapsSearchUrl } from '../lib/maps'
 import { describe, hasLocation } from '../lib/places'
 import { Mark } from './Mark'
-import { GoogleCard, hostOf, Line } from './PlacePanel'
+import { GoogleCard, Line, siteOf } from './PlacePanel'
 import { sayUntil } from '../lib/visits'
 import { tell } from '../lib/tell'
 import { Beside, priceOf, Words } from './PlaceCard'
@@ -77,7 +77,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
         <ul className="mt-5 divide-y divide-rule border-t border-rule">
           {find.source && (
             <Line icon={<ExternalLink className="size-5" />} href={find.source}>
-              {find.sourceTitle || 'Where this was read'}<span className="block text-[0.9375rem] text-muted">{hostOf(find.source)}</span>
+              {find.sourceTitle || 'Where this was read'}<span className="block text-[0.9375rem] text-muted">{siteOf(find.source)}</span>
             </Line>
           )}
           <Line icon={<ExternalLink className="size-5" />} href={mapsSearchUrl(where)}>Photos, ratings and reviews on Google Maps</Line>

@@ -817,6 +817,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           startAs={filter === 'all' ? 'food' : filter}
           key={typing?.drop.id}
           start={typing?.drop.link ?? start}
+          byHand={Boolean(typing)}
           canPaste={mode !== 'preview'}
           onOpen={(p) => {
             closeForm()
@@ -829,6 +830,15 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
             setToast({
               text: `Saved ${row.name}`,
               undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined,
+            })
+            closeForm()
+          }}
+          onSaveAll={(rows) => {
+            store.changeAll(rows.map((row) => ({ type: 'add', row })))
+            if (typing) links.box?.typed(typing)
+            setToast({
+              text: `Saved ${rows.length} places`,
+              undo: backend.canRemove ? () => store.changeAll(rows.map((row) => ({ type: 'remove', id: row.id }))) : undefined,
             })
             closeForm()
           }}
