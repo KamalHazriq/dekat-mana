@@ -279,8 +279,10 @@ export class DropBox {
     const one = k?.became?.find((b) => b.id === s.id)
     if (!k || !one) return
     const rest = k.became!.filter((b) => b !== one)
+    // A place that stands in the table twice was given the link in every row of it.
+    const same = one.given && this.store.get().places.find((p) => p.ids.includes(one.id) && p.link === k.drop.link)
     if (!one.before) this.store.change({ type: 'remove', id: one.id })
-    else if (one.given && this.store.get().places.some((p) => p.ids.includes(one.id) && p.link === k.drop.link)) this.store.change({ type: 'update', ids: [one.id], patch: { source_link: '' }, took: k.drop.link })
+    else if (same) this.store.change({ type: 'update', ids: same.ids, patch: { source_link: '' }, took: k.drop.link })
     // One of several that is not wanted is not a question.
     if (one.several) {
       this.keep(this.kept.flatMap((x) => (x.drop.id !== k.drop.id ? [x] : rest.length ? [{ ...k, became: rest }] : [])))

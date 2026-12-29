@@ -20,7 +20,7 @@ vi.mock('../src/data/posts', () => ({
   }),
 }))
 
-const HEAD = ['id', 'name', 'category', 'lat', 'lng', 'visited', 'visited_at', 'source_link', 'source_tabs', 'hidden', 'area']
+const HEAD = ['id', 'name', 'category', 'lat', 'lng', 'visited', 'visited_at', 'source_link', 'source_tabs', 'hidden', 'area', 'place_id']
 const FOODIES = ['No', 'Name', 'Area', 'Food', 'Done', 'Link']
 const L = 'https://vt.tiktok.com/ZSabc/'
 const memory = () => {
@@ -115,6 +115,18 @@ describe('a shared link and the real script', () => {
     a.at.on = true
     await rest(a.store)
     expect(a.store.get().places[0].link).toBe('')
+  })
+  it('Undo takes the link off every row of a place that stands in the table twice', async () => {
+    posts[L] = { name: 'Zz Kopi', clear: true }
+    const row = (id: string, tab: string): Cell[] => [id, 'Zz Kopi', 'food', 3.1, 101.6, false, '', '', tab, '', 'Contoh', 'PLACE-1']
+    open([row('fo-00000001', 'Foodies'), row('fo-00000002', 'Foodies')], [[1, 'Zz Kopi', 'Contoh', 'Kopi', false, '']])
+    const a = phone()
+    await rest(a.store)
+    expect(a.store.get().places.map((p) => [p.ids.length, p.link])).toEqual([[2, L]])
+    a.box.undo(a.box.get().settled[0])
+    await rest(a.store)
+    expect(a.store.get().places.map((p) => p.link)).toEqual([''])
+    expect(b.call('sync').data.rows.slice(1).map((r: Cell[]) => r[HEAD.indexOf('source_link')])).toEqual(['', ''])
   })
   it('a link that the person typed in their own tab stays when it is cleared in the app', async () => {
     for (const typed of ['https://vt.tiktok.com/ZSmine/', L]) {

@@ -280,6 +280,23 @@ describe('reading a YouTube link', () => {
   it.each([['private', { code: 401, body: 'Unauthorized' }], ['not JSON', { code: 200, body: '<html>' }], ['null', { code: 200, body: 'null' }]])('comes back empty for one that is %s', (_, answer) => {
     expect(read({ [oembed]: answer }).got.data).toEqual({ ...whole, caption: '', author: '', cover: '' })
   })
+  it('takes out letters that cannot be seen or turn a line around, and never cuts one in half', () => {
+    const say = (title: string, below = '') => read({ [oembed]: { code: 200, body: JSON.stringify({ title, author_name: title }) }, [page]: { code: 200, body: `"shortDescription":${JSON.stringify(below)}` } }).got.data
+    expect(say('\u202eKe\u0000dai\u200b \u2066Contoh\ufeff\u2069', 'Satu\r\n\u0007Dua')).toMatchObject({ caption: 'Kedai Contoh\nSatu\nDua', author: 'Kedai Contoh' })
+    // Blank to look at, but letters to a computer: a place with no name to tap on.
+    expect(say('📍 \u3164\u2800\u200b').caption).toBe('📍')
+    expect(say('Kafé 茶室 👨‍👩‍👧 مطعم').caption).toBe('Kafé 茶室 👨‍👩‍👧 مطعم')
+    const long = say(`a${'🍜'.repeat(3000)}`)
+    expect(long.caption).toBe(`a${'🍜'.repeat(1099)}`)
+    expect(long.author).toBe(`a${'🍜'.repeat(29)}`)
+  })
+  it('puts nothing that runs into the sheet', () => {
+    const { w, got } = read({ [oembed]: { code: 200, body: JSON.stringify({ title: '=IMPORTXML("http://x")' }) }, [page]: { code: 200, body: '"shortDescription":"+1"' } })
+    const [name, notes] = got.data.caption.split('\n')
+    w.call('add', { row: { ...ROW, name, notes } })
+    expect(w.formulas).toEqual([])
+    expect(w.grid[2][1]).toBe('=IMPORTXML("http://x")')
+  })
   it('fetches nothing for any other address', () => {
     for (const url of ['', TIKTOK, 'https://www.youtube.com/', 'https://evil.example/watch?v=abc', 'https://youtube.com.evil.example/watch?v=abc', 'https://www.youtube.com@evil.example/watch?v=a', 'https://evil.example/?u=https://youtu.be/abc', 'http://169.254.169.254/']) {
       const { w, got } = read({}, url)

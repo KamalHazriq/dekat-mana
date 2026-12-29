@@ -997,6 +997,17 @@ var TIKTOK = /^https:\/\/([a-z0-9-]+\.)?tiktok\.com\//i;
 var GOOGLE_MAPS = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl|maps\.google\.com|www\.google\.com|google\.com|consent\.google\.com)\//i;
 
 /**
+ * Letters that cannot be seen, and those that turn a line around. A name made of them would be a place with nothing to tap on. The one that
+ * joins two emoji is kept.
+ */
+var UNSEEN = /(?![\n\t])[\p{Cc}\p{Cs}\u00ad\u115f\u1160\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\u2800\u3164\ufeff\uffa0]/gu;
+
+/** Words from somebody else's page. Cut last, and never in the middle of an emoji. */
+function said_(v, max) {
+  return typeof v === 'string' ? v.replace(UNSEEN, '').trim().slice(0, max).replace(/[\ud800-\udbff]$/, '').trim() : '';
+}
+
+/**
  * Reads what a TikTok's public page says: the caption, the place it is tagged with,
  * the words on screen and the spoken words. TikTok has no official way to ask for
  * these, so this can stop working if they change the page. Then every field comes
@@ -1020,7 +1031,7 @@ function tiktok_(url) {
     return out;
   }
   if (!item) return out;
-  var text = function (v, max) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; };
+  var text = said_;
   out.caption = text(item.desc, 2200);
   out.author = text(item.author && item.author.uniqueId, 60);
   if (item.poi && item.poi.name) {
@@ -1068,14 +1079,14 @@ function youtube_(url) {
     about = got[0].getResponseCode() === 200 && JSON.parse(got[0].getContentText());
   } catch (err) { /* not an answer */ }
   if (!about || typeof about.title !== 'string') return out;
-  out.author = String(about.author_name || '').trim().slice(0, 60);
+  out.author = said_(about.author_name, 60);
   out.cover = 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg';
   var below = '';
   try {
     var said = got[1].getResponseCode() === 200 && got[1].getContentText().match(/"shortDescription":("[^"\\]*(?:\\.[^"\\]*)*")/);
     if (said) below = JSON.parse(said[1]);
   } catch (err) { /* the title is enough */ }
-  out.caption = (about.title.trim() + '\n' + below.trim()).trim().slice(0, 2200);
+  out.caption = said_(said_(about.title, 2200) + '\n' + said_(below, 2200), 2200);
   return out;
 }
 
