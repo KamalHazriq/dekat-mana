@@ -232,6 +232,11 @@ describe('words that stand inside somebody else’s words', () => {
   it('are kept, for they may say the opposite', async () => expect(await meet('sedap', 'tidak sedap')).toBe('tidak sedap\nsedap'))
   it('are kept the other way round too', async () => expect(await meet('tidak sedap', 'sedap')).toBe('sedap\ntidak sedap'))
   it('are kept when they are the start of a longer word', async () => expect(await meet('ok', 'okra terlalu masin')).toBe('okra terlalu masin\nok'))
+  // The script keeps 1,000 letters. When there is no room for both, the text that has the other in it stays.
+  const long = (n: number) => `tidak sedap ${'x'.repeat(n - 12)}`
+  it('do not take the place of a long text that has them in it, when both do not fit', async () => expect(await meet('sedap', long(995))).toBe(long(995)))
+  it('do not lose a long text to them either', async () => expect(await meet(long(995), 'sedap')).toBe(long(995)))
+  it('go below a long text when both just fit', async () => expect(await meet('sedap', long(994))).toBe(`${long(994)}\nsedap`))
   it('are not said twice when somebody only wrote on', async () => expect(await meet('sedap', 'sedap, datang lagi')).toBe('sedap, datang lagi'))
   it('are not said twice when they have a line of their own', async () => expect(await meet('sedap', 'mahal\nsedap')).toBe('mahal\nsedap'))
 })

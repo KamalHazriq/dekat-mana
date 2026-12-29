@@ -91,10 +91,10 @@ function isSame(mine: string, kept: string): boolean {
 const MOST = 1000
 /** Whether `long` is `short` with more behind it, or has it on lines of its own. Elsewhere in it, it may say the opposite: "good" in "not good". */
 const isIn = (short: string, long: string) => !short || `\n${long}\n`.includes(`\n${short}\n`) || (long.startsWith(short) && !/^[\p{L}\p{N}]/u.test(long.slice(short.length)))
-/** Two people's words, one below the other. Only the last ones when both are too long together. */
+/** Two people's words, one below the other. When both are too long together, the one that has the other in it, or else the last ones. */
 const beside = (theirs: string, mine: string) => {
   const both = isIn(mine, theirs) ? theirs : isIn(theirs, mine) ? mine : `${theirs}\n${mine}`
-  return both.length <= MOST ? both : mine
+  return both.length <= MOST ? both : theirs.includes(mine) ? theirs : mine
 }
 
 /** The same change, with the days, words and stars that others have written in this person's name since. `ops` is what waits, with this change in it. */
