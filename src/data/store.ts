@@ -25,6 +25,10 @@ export interface Snapshot {
 /** A change that waits. Its mark tells it from another one that says the same. One kept by an older version has none. */
 type Waiting = Op & { mark?: string }
 const marked = (op: Op): Waiting => ({ ...op, mark: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}` })
+/** With what the sheet said about its place when the two were compared, or without when that is not known. */
+const stamped = <T extends Op>(op: T, stamps?: Record<string, string>): T => (minds(op) && op.seen ? { ...op, stamp: stamps && (stamps[placeIn(op)] ?? GONE) } : op)
+/** For a place that was not there. No row ever says this, so one that is back by then is noticed. */
+const GONE = '-'
 const nameOf = (op: Waiting) => op.mark ?? JSON.stringify(op)
 
 interface Saved {
@@ -204,6 +208,8 @@ export class ListStore {
     const back = new Set<string>()
     /** The changes that were compared with the sheet, and those it took. */
     const met = new Set<string>()
+    /** How often another device was quicker. After that many times the change goes as it is, as it does with an older script. */
+    let late = 0
     const sent: Op[] = []
     /** The place was taken off on another device. What was written about it brings it back. */
     const putBack = (op: Waiting): boolean => {
@@ -234,7 +240,7 @@ export class ListStore {
       while (this.saved.queue.length) {
         // Also one that was made while others were on their way.
         if (this.saved.queue.some((op) => minds(op) && op.seen && !met.has(nameOf(op)))) {
-          refused = (await this.meet(backend, met)) ?? refused
+          refused = (await this.meet(backend, met, late < 9)) ?? refused
           if (this.closed) return
           continue
         }
@@ -264,6 +270,12 @@ export class ListStore {
           if (err.retry) {
             refused = err
             break
+          }
+          // Another device wrote about the same place after this one had read it. It is read again, and both are put together.
+          if (err.code === 'changed') {
+            late++
+            met.clear()
+            continue
           }
           // An older script in the sheet takes them one at a time.
           if (group.length > 1) together = false
@@ -313,13 +325,13 @@ export class ListStore {
    * Before those go out the sheet is read, so that what another device wrote since is kept beside them. A place that somebody wrote
    * about meanwhile is not taken off. That cannot be undone, and whoever took it off could not know.
    */
-  private async meet(backend: Backend, met: Set<string>): Promise<BackendError | null> {
+  private async meet(backend: Backend, met: Set<string>, careful: boolean): Promise<BackendError | null> {
     const got: Reading = backend.sync ? await backend.sync() : { rows: await backend.list(), fresh: [], tabs: {} }
     const places = parseSheet(got.rows)
     const waits = this.saved.queue
     const who = got.who ?? ''
     const stay = waits.filter((op) => unseen(op, got.rows, who, waits))
-    this.saved.queue = waits.filter((op) => !stay.includes(op)).map((op) => withOthers(op, got.rows, who, waits))
+    this.saved.queue = waits.filter((op) => !stay.includes(op)).map((op) => stamped(withOthers(op, got.rows, who, waits), careful ? got.stamps : undefined))
     this.own(this.saved.queue)
     for (const op of this.saved.queue) met.add(nameOf(op))
     this.persist()

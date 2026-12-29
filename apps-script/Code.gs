@@ -148,8 +148,8 @@ function whose_(key) {
 var CHANGES = {
   // New names in your own tabs are for you to decide about, not for somebody you share the list with.
   add: function (req, who) { if (req.from) onlyMe_(who); return add_(req.row || {}, req.from, who); },
-  update: function (req, who) { return update_(req.ids || [], req.patch || {}, who); },
-  remove: function (req, who) { return remove_(String(req.id || ''), who); },
+  update: function (req, who) { return update_([].concat(req.ids || []), req.patch || {}, who, req.stamp); },
+  remove: function (req, who) { return remove_(String(req.id || ''), who, req.stamp); },
   link: function (req, who) { onlyMe_(who); return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
 };
 
@@ -270,11 +270,17 @@ function fail_(code, message) {
 function many_(ops, who) {
   var said = [];
   var start = Date.now();
+  // What this phone itself wrote in here a moment ago is no news to it.
+  var own = {};
   for (var i = 0; i < ops.length && i < 40 && (!i || Date.now() - start < 12000); i++) {
     try {
       var op = ops[i] || {};
       if (!Object.prototype.hasOwnProperty.call(CHANGES, op.action)) fail_('bad_request', 'Unknown action.');
-      CHANGES[op.action](op, who);
+      var id = String(op.action === 'add' ? (op.row || {}).id : op.id || [].concat(op.ids || [])[0]);
+      var knew = Boolean(op.stamp) || own[id] === true;
+      if (own[id] === true) op.stamp = '';
+      var did = CHANGES[op.action](op, who);
+      own[id] = op.action === 'add' ? !did.already : knew;
       said.push('');
     } catch (err) {
       if (!err || err.code !== 'bad_request') {
@@ -287,7 +293,7 @@ function many_(ops, who) {
   return { said: said };
 }
 
-/** One change at a time, so two phones cannot write over each other. */
+/** One change at a time. What a phone read before its turn may be old by then: see `unchanged_`. */
 function locked_(work) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) fail_('busy', 'The sheet is busy. Try again in a moment.');
@@ -346,6 +352,35 @@ function rowsById_(s, idCol) {
     if (id && !(id in map)) map[id] = i + 2;
   });
   return map;
+}
+
+/**
+ * What a row says about visits and whether it is on the list, in a few letters. The phone gets it with the list and gives it back
+ * with a change that it made from what it read.
+ */
+function stamp_(head, cells) {
+  var text = JSON.stringify(PERSONAL.concat('people', 'hidden').map(function (name) {
+    var at = head.indexOf(name);
+    return at < 0 ? '' : String(cells[at]).trim();
+  }));
+  var a = 5381;
+  var b = 52711;
+  for (var i = 0; i < text.length; i++) {
+    a = Math.imul(a, 33) ^ text.charCodeAt(i);
+    b = Math.imul(b, 31) ^ text.charCodeAt(i);
+  }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36);
+}
+
+/**
+ * Stops a change when another phone has written about the same visit since this one read it. The phone then reads again, puts both
+ * together and asks once more. An older app sends no stamp, and its change is taken as it comes.
+ */
+function unchanged_(s, r, stamp) {
+  if (!r || !stamp) return;
+  var width = s.getLastColumn();
+  var head = s.getRange(1, 1, 1, width).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  if (stamp_(head, plainDates_(s.getRange(r, 1, 1, width).getValues())[0]) !== stamp) fail_('changed', 'Another phone wrote about this place a moment ago.');
 }
 
 /**
@@ -415,7 +450,7 @@ function add_(row, from, who) {
   return { id: id };
 }
 
-function update_(ids, patch, who) {
+function update_(ids, patch, who, stamp) {
   Object.keys(patch).forEach(function (name) {
     if (EDITABLE.indexOf(name) < 0) fail_('bad_request', 'The app may not change "' + name + '".');
   });
@@ -427,6 +462,7 @@ function update_(ids, patch, who) {
   var rows = rowsById_(s, cols.id);
   var found = ids.map(function (id) { return rows[String(id)]; }).filter(Boolean);
   if (!found.length) fail_('not_found', 'That place is no longer in the sheet.');
+  unchanged_(s, rows[String(ids[0])], stamp);
   if (parts.own) writePerson_(s, found[0], who, parts.own);
   if (!Object.keys(patch).length) return { updated: found.length };
   // Which of your own rows these are has to be known before a name changes.
@@ -440,11 +476,12 @@ function update_(ids, patch, who) {
 }
 
 /** Takes back a place added in the app. What you typed is never emptied: the app hides the place instead. */
-function remove_(id, who) {
+function remove_(id, who, stamp) {
   var s = sheet_();
   var cols = columns_(s);
   var r = rowsById_(s, cols.id)[id];
   if (!r) return { removed: 0 };
+  unchanged_(s, r, stamp);
   if (!cols.source_tabs || String(s.getRange(r, cols.source_tabs).getValue()) !== 'App') {
     fail_('not_allowed', 'Only places added from the app can be removed here.');
   }
@@ -594,6 +631,8 @@ function placesOf_(rows) {
 /** The app's table with your own tabs laid over it, and the names in your tabs it does not have yet. */
 function sync_(who) {
   var rows = readAll_();
+  // As the sheet has it, before anything from your own tabs is laid over it.
+  var stamps = stamps_(rows);
   // Shown to the phone even before the table has this column of its own.
   if (rows[0].map(function (h) { return String(h).trim().toLowerCase(); }).indexOf('plan_at') < 0) {
     rows.forEach(function (r, i) { r.push(i ? '' : 'plan_at'); });
@@ -632,7 +671,18 @@ function sync_(who) {
   });
   if (at('visited') >= 0) Object.keys(done).forEach(function (id) { byId[id][at('visited')] = done[id]; });
   // New names in your own tabs are for you to look at.
-  return who ? { rows: rows, fresh: [], tabs: {}, who: who, owner: owner_() } : { rows: rows, fresh: fresh.slice(0, 400), tabs: tabs, who: '', owner: owner_() };
+  return who ? { rows: rows, stamps: stamps, fresh: [], tabs: {}, who: who, owner: owner_() } : { rows: rows, stamps: stamps, fresh: fresh.slice(0, 400), tabs: tabs, who: '', owner: owner_() };
+}
+
+function stamps_(rows) {
+  var head = rows[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var idCol = head.indexOf('id');
+  var out = {};
+  rows.forEach(function (row, i) {
+    var id = String(row[idCol]).trim();
+    if (i && id && !Object.prototype.hasOwnProperty.call(out, id)) out[id] = stamp_(head, row);
+  });
+  return out;
 }
 
 /** Which of your own rows stand for these places. */
