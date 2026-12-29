@@ -16,8 +16,8 @@ Live: https://kamalhazriq.github.io/dekat-mana/
 My Google Sheet: <paste the link here>
 
 What it is: a progressive web app for my iPhone and laptop. It shows my wishlist of food, cafes, activities and date
-ideas, nearest first, on a map. The list lives in my own Google Sheet. I add places from TikTok or Google Maps links,
-or by typing in the sheet.
+ideas, nearest first, on a map. The list lives in my own Google Sheet. I add places by sharing a link from TikTok, YouTube
+or Google Maps, or by typing in the sheet.
 
 Before you change anything, read these files in the repo, in this order:
 1. HANDOVER.md  (state, decisions, traps, how to test and release)
@@ -52,9 +52,9 @@ Everything up to #25 is merged, and every merge to `main` goes live by itself.
 | Thing | State |
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
-| Unit tests | 430 pass |
+| Unit tests | 584 pass |
 | iPhone check (Safari on a simulator) | Passed on #21 to #25, each as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
-| Script in the owner's sheet | **Up to date.** The owner published version 7 on 29 December 2026 at 05:57 UTC, and says it is `apps-script/Code.gs` as on `main` at `56507af` (#25). The session that wrote this line could not look at it in Google |
+| Script in the owner's sheet | **Has to be published again** for sharing from other apps and for YouTube links. Everything else works with the one that is there. The owner published version 7 on 29 December 2026 at 05:57 UTC, and says it is `apps-script/Code.gs` as on `main` at `56507af` (#25). The session that wrote this line could not look at it in Google |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
 | Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
 
@@ -64,11 +64,14 @@ Everything up to #25 is merged, and every merge to `main` goes live by itself.
 2. Connect the phone: in the sheet on a computer, **Dekat > Connect a phone > Open Dekat and connect**, scan with the
    iPhone, copy the connect code, **Share > Add to Home Screen**, open the new icon, **Connect my Google Sheet**, paste.
    Until this is done, **Share this list** does not appear, and TikTok links cannot fill in the form or bring a cover.
-3. Fix the pin of a cave that was matched to a temple nearby. The owner knows which: open it, tap **Fix it**.
-4. Compare a drive time with Google Maps now and then, and say if it is far off.
+3. Publish the new `Code.gs` from the laptop (see "Changing the script in the sheet"), then make the Shortcut: **Settings > Share from other apps to Dekat**.
+4. Fix the pin of a cave that was matched to a temple nearby. The owner knows which: open it, tap **Fix it**.
+5. Compare a drive time with Google Maps now and then, and say if it is far off.
 
 ### Never tested, so do not claim it works
 
+- **Sharing from another app.** Nobody has made the Shortcut on an iPhone: the steps come from what others wrote, and the names of the buttons may differ. Nor was the
+  reading of YouTube tried with the real YouTube, or the new part of the script inside Google. The first try by the owner is the test.
 - How smooth it is on a real iPhone. Only the simulator and a phone-sized browser were used.
 - The whole path with the owner's own phone connected to the real sheet.
 - A real Claude key (trending, looking up hours) or a real Google Maps key.
@@ -126,6 +129,9 @@ Known and left as it is:
 - **Closed places stay in the list** and say so. They are never hidden.
 - **Minutes lead, with km under them.** Both were asked for.
 - **TikTok:** paste a link and the form fills itself in, and every field can be changed.
+- **As few steps as possible.** In their words, "i want it to be less human steps as possible to make it easy". So a shared link is sent
+  without opening Dekat, and a plain place is added without a question. A wrong one has to be easy to undo, so keep Undo in sight.
+- **What they typed is never emptied.** Undo of a shared link takes a link out of their own tab only when Dekat wrote it there (`took` in `Code.gs`).
 - **A friend who gets the plain link must not reach the owner's sheet.** Checked on the live site: they get 11 sample
   places and no request goes to any sheet. Only **Share this list** gives access, one link for each person, and each
   can be stopped.
@@ -149,6 +155,13 @@ files. This is what it does not say.
   what belongs to one person in `PERSONAL`.
 - **Kept on the phone:** settings and the list in `localStorage` under `dekat.`, pictures in IndexedDB (`dekat`, table `pictures`).
   Safari and the Home Screen app do **not** share this, so the Home Screen app is connected separately.
+- **Links shared from other apps** (`src/data/drops.ts`, and the part "links from the share menu" in `Code.gs`): an iPhone Shortcut opens the script's address with
+  `?drop=<key>&link=<link>`. That key (`DROP`) only works there, and no other key works there, because an address is easier to see than the rest. The script keeps the link
+  in a script property, never in a tab, and gives them to the owner's app with `sync`. The app reads each link once a reading of the sheet has come in, and
+  sends `dropped` after the places. A place that was added without asking carries the link's id, and the script leaves it out when another phone has dealt with that link. What a person picked is always written.
+  With an older script there are no such links, and nothing of this shows. Posting from a Shortcut does not work, because Google answers with a redirect, so it is a plain request.
+- **What makes a place clear enough** is `isClear` in `src/data/autofill.ts`. In made-up posts about shops the directory knows, none of 1,494 was wrong. With 3 of 10 shops taken out of the
+  directory about 3 in 100 were, nearly always another shop of the same name in the same area. Loosen it only with a measurement.
 - **Travels in links after `#`:** connect codes, sent places, choosing together. It never reaches a server.
 - **Updates:** the service worker waits (`registerType: 'prompt'`). People see the new version only after they tap the notice.
 - **Drive times:** OSRM at `routing.openstreetmap.de` gives the time on an empty road, and that is what is stored.

@@ -29,11 +29,12 @@ The list is the person's own Google Sheet. The app reads it, sorts it by distanc
 - Added to the iPhone Home Screen. Also opened on a laptop, where the sheet is edited.
 - The sheet has tabs typed by hand (Foodies, Activities, Date Ideas) and a table the app uses.
 - Hundreds of places. Most are food and cafes. Some are ideas with no location.
-- Links come from TikTok and Google Maps. Captions mix Malay and English.
+- Links come from TikTok, YouTube, Instagram and Google Maps, mostly through the share menu. Captions mix Malay and English.
 
 ## Capabilities and Constraints
 
-- Reads a TikTok's caption, tagged place, on-screen text, subtitles and cover. Every filled field can be changed.
+- Reads a TikTok's caption, tagged place, on-screen text, subtitles and cover, and a YouTube video's title and words. Every filled field can be changed.
+- A shared link takes no step that can be spared: a plain place is added without a question and can be undone, and only an unclear one asks.
 - Straight-line distance always works. Drive times come from a free service and may be missing.
 - Fewer than half the places have a picture. Google's own photos need the person's paid key.
 - Must open and work with no signal, and with location switched off.
