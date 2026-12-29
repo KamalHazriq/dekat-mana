@@ -124,7 +124,7 @@ export function DropsSheet({ reading, asking, settled, near, onAdd, onType, onSk
   return (
     <Sheet title="From your links" onClose={onClose}>
       <div className={tall ? 'drops-tall' : undefined}>
-        {group('Which place is it?', now.filter((l) => 'ask' in l))}
+        {group('These need you', now.filter((l) => 'ask' in l))}
         {group('Done for you', now.filter((l) => 'done' in l))}
         {group('Just read', lines.filter((l) => l.late))}
         <p role="status" className="text-muted empty:hidden">{reading > 0 ? `Still reading ${reading} ${reading === 1 ? 'link' : 'links'}` : !lines.length && 'Nothing is waiting here.'}</p>
@@ -231,6 +231,7 @@ function AskLine({ ask, near, said, onAdd, onType, onSkip, onBack }: {
         </div>
         {said === null && <RoundButton label={`Throw away this ${SITE[site]} link`} onClick={hold(onSkip)} className="self-start text-muted hover:bg-panel active:bg-press"><Trash2 className="size-5" /></RoundButton>}
       </div>
+      {ask.about && <p className="mt-2.5 line-clamp-2 leading-snug [overflow-wrap:anywhere]">“{ask.about}”</p>}
       {body}
     </li>
   )
