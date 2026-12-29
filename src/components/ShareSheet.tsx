@@ -103,7 +103,7 @@ function Sending({ onAddress }: { onAddress: (fresh?: boolean) => Promise<string
           <p className="mt-2 text-[0.9375rem] text-muted">It can only add links to your list. It is yours alone, so do not pass it on.</p>
         </>,
         ...SHORTCUT,
-        <>In TikTok, YouTube, Instagram or Google Maps, tap Share, then More, then <b>Dekat</b>. If the iPhone asks, tap <b>Always Allow</b>. The next time you open Dekat, the place is there.</>,
+        <>In TikTok, YouTube, Instagram or Google Maps, tap Share, then <b>Dekat</b>. If you do not see it, tap More first. Each time the iPhone asks, tap <b>Always Allow</b>, or Allow. The next time you open Dekat, the place is there.<Aside>To have Dekat nearer the front, scroll down in the share menu, tap Edit Actions, then the green + beside Dekat.</Aside></>,
       ]} />
       <div className="mt-3 border-t border-rule pt-2">
         <Button look="quiet" className="-ml-4" disabled={!address || renewed === 'busy'} onClick={() => void renew()}>{sure ? 'Tap again to make a new address' : 'Make a new address'}</Button>
@@ -121,10 +121,10 @@ const Aside = ({ children }: { children: ReactNode }) => <span className="mt-1 b
 
 /** Between copying the address and using it. The names are those on a phone in English. */
 const SHORTCUT: ReactNode[] = [
-  <>Open the Shortcuts app and tap +. Tap the name at the top, then <b>Rename</b>, and call it Dekat.</>,
-  <>Open its details, the round <b>i</b>, and turn on <b>Show in Share Sheet</b>.</>,
+  <>Open the Shortcuts app and tap +. Tap the name at the top, then <b>Rename</b>, call it Dekat, and tap Done.</>,
+  <>Open its details, the round <b>i</b>, turn on <b>Show in Share Sheet</b>, and tap Done.<Aside>A line about what it receives appears. Leave it as it is.</Aside></>,
   <>Add the action <b>URL Encode</b>. It has to say <b>Shortcut Input</b>.<Aside>Search for an action by its name. Some iPhones have a button for it, Add Action.</Aside></>,
-  <>Add the action <b>Get Contents of URL</b> and paste your address into it. Right behind its last sign, with no space, insert <b>URL Encoded Text</b>.<Aside>If a blue word is in the field already, clear it first.</Aside></>,
+  <>Add the action <b>Get Contents of URL</b> and paste your address into it. Right behind the = at its end, with no space, insert <b>URL Encoded Text</b>.<Aside>If a blue word is in the field already, clear it first.</Aside></>,
   <>Add the action <b>Show Notification</b> and replace its words with <b>Contents of URL</b>. Then tap Done.<Aside>If no message shows later, use Show Content instead. Older iPhones call it Show Result.</Aside></>,
 ]
 
