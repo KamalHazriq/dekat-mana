@@ -18,6 +18,10 @@ export interface Filled {
   hours: string
   /** Whether the name was found in a list of real businesses, or tagged by the person who posted. */
   sure: boolean
+  /** Whether it may go on the list without being asked about: one place, plainly named, and it is known where it is. */
+  clear: boolean
+  /** The places of a post that lists several, in its own order. Empty for a post about one place. */
+  several: { name: string; spot: Candidate | null }[]
 }
 
 interface Option {
@@ -83,5 +87,7 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     notes: usefulLines(info.caption),
     hours: hoursSaid(text),
     sure: Boolean(best && (best.score >= 85 || best.spot)),
+    clear: false,
+    several: [],
   }
 }

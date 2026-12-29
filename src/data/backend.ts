@@ -78,8 +78,18 @@ export interface FreshRow {
 /** For each row, by its id, what the sheet says about visits to it, in a few letters. */
 export type Stamps = Record<string, string>
 
+/** A link sent from a phone's share menu. It waits with the sheet's script until the app has read it. */
+export interface Drop {
+  id: string
+  link: string
+  /** The day it was sent, 2026-12-29. */
+  at: string
+}
+
 export interface Reading {
   rows: Cell[][]
+  /** Links waiting to be read. Only for the owner. Missing from a script that has not been updated. */
+  drops?: Drop[]
   fresh: FreshRow[]
   /** For each tab, the places its rows stand for. */
   tabs: Record<string, string[]>
@@ -105,7 +115,10 @@ export interface Seen {
 }
 
 export type Op =
-  | { type: 'add'; row: NewRow; from?: { tab: string; key: string } }
+  /** `drop` is the link it was read from. The sheet leaves the place out when another phone has already dealt with that link. */
+  | { type: 'add'; row: NewRow; from?: { tab: string; key: string }; drop?: string }
+  /** These links are dealt with. It goes after the places that were read from them. */
+  | { type: 'dropped'; ids: string[] }
   /** Says which place these names in a tab are. No id leaves them out for good. */
   | { type: 'link'; tab: string; keys: string[]; id: string }
   | { type: 'update'; ids: string[]; patch: Patch; seen?: Seen; /** As it was written, before anything of another device was put beside it. */ made?: Patch; stamps?: Stamps }
@@ -154,6 +167,10 @@ export interface Backend {
   /** Missing where the page cannot reach a map search. */
   lookup?(query: string, near: Point | null): Promise<Candidate[]>
   tiktok?(url: string): Promise<TikTokInfo>
+  /** The title, the words below it and the picture of a YouTube video, in the same form. */
+  youtube?(url: string): Promise<TikTokInfo>
+  /** The address a phone's share menu sends links to. It can only add a link. `fresh` makes a new one, and the old one stops working. */
+  dropAddress?(fresh?: boolean): Promise<string>
   expandMapsLink?(url: string): Promise<string>
   /** What people are talking about near an area. `peek` only asks whether an answer is ready. */
   trending?(topic: Topic, area: string, how: { again?: boolean; peek?: boolean }): Promise<Reply>
