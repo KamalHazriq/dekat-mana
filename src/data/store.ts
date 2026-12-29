@@ -75,7 +75,12 @@ export function applyOps(values: Cell[][], ops: Op[], who = ''): Cell[][] {
   for (const op of ops) {
     if (op.type === 'link' || op.type === 'dropped') continue
     if (op.type === 'add') {
-      if (rows.some((r) => String(r[idCol]) === op.row.id)) continue
+      const there = rows.find((r) => String(r[idCol]) === op.row.id)
+      if (there) {
+        // As the sheet does it: one that was only hidden is wanted back. A place nobody asked for stays off once its link was dealt with.
+        if (!op.drop && head.includes('hidden')) there[head.indexOf('hidden')] = ''
+        continue
+      }
       const row = { source_tabs: 'App', ...op.row } as Record<string, Cell>
       rows.push(head.map((h) => row[h] ?? ''))
     } else if (op.type === 'remove') {

@@ -230,6 +230,37 @@ describe('a phone that goes to another list', () => {
   })
 })
 
+describe('a place that was undone and is picked again', () => {
+  const COLS = ['id', 'name', 'category', 'area', 'lat', 'lng', 'visited', 'rating', 'source_link', 'source_tabs', 'hidden', 'people']
+  it.each([['deleted its row', false], ['only hid its row, because a friend had written about it', true]])('is there again, once, when the script %s', async (_, friend) => {
+    const b = loadBridge([[...COLS]])
+    const url = 'https://sheet.test/x'
+    vi.stubGlobal('fetch', async (_url: string, how: { body: string }) => { const said = b.raw(how.body); return { json: async () => said } })
+    b.get(`drop=${b.call('dropkey').data.key}&link=${L}a`)
+    posts[`${L}a`] = { name: 'Kopi Cuba', spot: spot('Kopi Cuba'), clear: true }
+    const p = phone(bridge({ url, key: b.key }))
+    await quiet(p.store)
+    const row = () => b.grid.slice(1).map((r) => [r[1], String(r[10])])
+    expect(row()).toEqual([['Kopi Cuba', '']])
+    if (friend) {
+      const aina = b.call('invite', { name: 'Aina', me: 'Siti' }).data.key
+      expect(b.call('update', { ids: [b.grid[1][0]], patch: { visited: true, rating: 4 } }, aina).ok).toBe(true)
+      await quiet(p.store)
+    }
+    p.box.undo(p.box.get().settled[0])
+    await quiet(p.store)
+    expect(row()).toEqual(friend ? [['Kopi Cuba', 'true']] : [])
+    expect(p.store.get().places).toEqual([])
+    p.box.add(p.box.get().asking[0], [{ name: 'Kopi Cuba', spot: spot('Kopi Cuba') }])
+    // On the screen at once, and not only when the sheet has answered.
+    expect(p.store.get().places.map((x) => x.name)).toEqual(['Kopi Cuba'])
+    await quiet(p.store)
+    expect(row()).toEqual([['Kopi Cuba', '']])
+    expect(p.store.get().places.map((x) => [x.name, x.others.length])).toEqual([['Kopi Cuba', friend ? 1 : 0]])
+    expect(p.box.get()).toMatchObject({ asking: [], settled: [{ name: 'Kopi Cuba' }] })
+  })
+})
+
 describe('three phones and many links on the real script, at random', () => {
   const dice = (seed: number) => () => ((seed = Math.imul(seed ^ (seed >>> 15), 1 | seed) + 0x6d2b79f5 | 0), ((seed ^ (seed >>> 14)) >>> 0) / 2 ** 32)
   const COLS = ['id', 'name', 'category', 'area', 'city', 'lat', 'lng', 'geo_confidence', 'visited', 'visited_at', 'rating', 'review', 'notes', 'source_link', 'added_at', 'source_tabs', 'hidden', 'people']
