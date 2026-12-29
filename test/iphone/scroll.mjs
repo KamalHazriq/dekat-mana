@@ -14,7 +14,7 @@
  * map is held back for the same reason. It opens a list somebody sent, and keeps it.
  */
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { cpus, loadavg } from 'node:os'
 import { extname, join } from 'node:path'
@@ -33,7 +33,9 @@ const times = process.env.TIMES?.trim() ? Number(process.env.TIMES) : 0
 /** The times of a short try in which the page stood still, or did not come back to say so. */
 let stills = 0
 {
-  const refuse = (why) => { console.log(`NOTHING WAS TRIED: ${why}`); process.exit(1) }
+  // On a Mac console.log only hands a line over, and one said while leaving is lost. This writes it at once.
+  const sayNow = (line) => { for (let i = 0; i < 1000; i++) try { return writeSync(1, `${line}\n`) } catch (e) { if (e.code !== 'EAGAIN') return } }
+  const refuse = (why) => { sayNow(`NOTHING WAS TRIED: ${why}`); process.exit(1) }
   if (times && !only) refuse('TIMES needs ONLY, with the screens to open again and again')
   if (process.env.TIMES?.trim() && !(Number.isInteger(times) && times >= 1 && times <= 100)) refuse('TIMES has to be a whole number from 1 to 100')
   if (only) {
@@ -44,7 +46,7 @@ let stills = 0
     if (process.env.GITHUB_EVENT_NAME === 'pull_request') refuse('a pull request needs the whole check, so ONLY is not for it')
     builds.splice(1)
     // However it ends, this is the last thing it says.
-    process.on('exit', (code) => console.log(`SHORT TRY, NOT THE WHOLE CHECK: only ${only.join(', ')}${times ? `, ${times} times each` : ''}. ${code ? 'Something went wrong in it' : 'Nothing was stuck in it'}${times ? `, and the page stood still in ${stills} of its times` : ''}. The other screens were not tried.`))
+    process.on('exit', (code) => sayNow(`SHORT TRY, NOT THE WHOLE CHECK: only ${only.join(', ')}${times ? `, ${times} times each` : ''}. ${code ? 'Something went wrong in it' : 'Nothing was stuck in it'}${times ? `, and the page stood still in ${stills} of its times` : ''}. The other screens were not tried.`))
   }
 }
 const wants = (name) => !only || only.includes(name)
@@ -614,4 +616,9 @@ try {
   await looking
   await Promise.race([send('DELETE', at).catch(() => {}), wait(15_000)])
 }
-process.exit(good ? 0 : 1)
+// Leaving with process.exit() threw away what a slow Mac had not written yet, the line with the totals among it. So it says how it went, and what still holds it open is closed.
+process.exitCode = good ? 0 : 1
+server.close()
+server.closeAllConnections()
+// Should anything else keep it, such as a finger that never came back, it leaves once all that was said is out.
+setTimeout(() => process.stdout.write('', () => process.exit()), 10_000).unref()
