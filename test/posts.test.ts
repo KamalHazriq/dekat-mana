@@ -80,6 +80,40 @@ describe('whether it may go on the list by itself', () => {
   })
 })
 
+describe('a building with shops in it', () => {
+  /** A map that finds whatever it is asked for. */
+  const all = { lookup: async (q: string): Promise<Candidate[]> => [{ name: q.split(',')[0], address: q, lat: 3.05, lng: 101.585, placeId: 'p', area: '', city: '', exact: true }] } as unknown as Backend
+  const at = (caption: string, name: string, type: string) => read(caption, { place: { name, address: 'Subang Jaya, Selangor', type } }, all)
+  it.each([
+    ['Zzorbi Lutan sedap gila', 'Sunway Pyramid', 'Shopping Mall'], ['minum kopi petang', 'Zz Contoh Shopping Mall', 'Mall'], ['Makan di kedai baru', 'Universiti Zz Contoh', 'College'],
+    ['ootd hari ini', 'Hotel Zz Contoh', 'Hotel'], ['tunggu tren', 'Stesen Zz Contoh', ''],
+  ])('never goes on the list by itself: %s, in %s', async (caption, name, type) => {
+    expect((await at(caption, name, type)).clear).toBe(false)
+  })
+  it('gives way to a shop that is named, and says where to look for it', async () => {
+    expect(await at('Finally tried Warung Zzorbi Lutan! laksa padu', 'Zz Contoh Shopping Mall', 'Mall')).toMatchObject({ name: 'Warung Zzorbi Lutan', spot: { address: 'Warung Zzorbi Lutan, Zz Contoh Shopping Mall' } })
+    expect(names((await at('Zzorbi Lutan sedap gila', 'Sunway Pyramid', 'Shopping Mall')).others)).toContain('Zzorbi Lutan')
+  })
+  it('is not a restaurant with such a word in its name', async () => {
+    expect((await at('sedapnya', 'Zz Plaza Contoh', 'Restaurant')).clear).toBe(true)
+  })
+})
+
+describe('a shop that is only named on the way', () => {
+  const X = 'Village Park Restaurant, Damansara Utama'
+  it.each([
+    `We went to ${X} but it was full, so we ate next door`, `Ex chef from ${X} opened his own stall`, `5 minutes from ${X}. Finally opened my own cafe`,
+    `parking dekat ${X} lepas tu jalan kaki ke kedai ni`, `Jangan pergi ${X}! Kena tipu`, 'Nak pergi Village Park Restaurant tapi tutup, singgah sini je', `Otw ke ${X} terjumpa kedai ni`,
+    `Meet at ${X} then follow the van`, `Tukang masak lama ${X} kini berniaga sendiri`, `I used to work at ${X}, now I sell laksa from home`, `Kerja kosong di ${X}`, `laksa at ${X} gave me food poisoning`,
+    `Lokasi: belakang ${X}`, `Not going to Village Park Restaurant again. Damansara Utama`, '5 minutes from @village.park.restaurant',
+  ])('does not go on the list by itself: %s', async (caption) => {
+    expect((await read(caption)).clear).toBe(false)
+  })
+  it.each([`nasi lemak from ${X} is so good`, `Jangan lupa singgah ${X}`, `Tak tipu, sedap gila! Makan dekat ${X}`, `Finally tried ${X}. Closed on Mondays`, `Bawa family makan kat ${X}`])('but one that was eaten at does: %s', async (caption) => {
+    expect((await read(caption)).clear).toBe(true)
+  })
+})
+
 describe('a post that lists places', () => {
   const LIST = ['Village Park Restaurant', 'Warung Zzorbi Lutan', 'Restoran Zzab Kari']
   it.each([

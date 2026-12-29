@@ -3,7 +3,7 @@ import { cuisineIn, guessCategory, guessedNames, hoursSaid, isAName, isTrip, lis
 import type { Point } from '../lib/geo'
 import { sameName } from '../lib/match'
 import { fold, type Category } from '../lib/places'
-import { before, isDish, isEveryday, isShopWord, wordsOf, type Word } from '../lib/words'
+import { before, isBuilding, isDish, isDoubtful, isEveryday, isShopWord, passedBy, wordsOf, type Word } from '../lib/words'
 import type { Backend, Candidate, TikTokInfo } from './backend'
 import { fromTag, indexGently, loadDirectory, nameAt, namedIn, placeOf, rowName, textOf, type Resolved } from './directory'
 
@@ -35,6 +35,8 @@ interface Option {
   plain: boolean
   /** Its name stands in the directory. */
   listed: boolean
+  /** Only named on the way, or a building with shops in it. It is never put on the list unasked. */
+  passing?: boolean
 }
 type Book = Awaited<ReturnType<typeof loadDirectory>>
 type Spot = Resolved & { spot: Candidate | null }
@@ -96,9 +98,15 @@ function mentions(d: Book, text: string, how: 'caption' | 'screen' | 'spoken'): 
     if (lead === 'beside') score = Math.min(score - 60, 20)
     // With more of a name right behind it, it could be another shop with a longer one.
     const longer = after.length > 0 && !/[^\s]/.test(after[0].gap) && !close.length && (isShopWord(after[0].w) || (!small && /^\p{Lu}/u.test(after[0].raw)))
-    out.push({ name: hit.name, score, areas: close, plain: own && !longer && (lead === 'to' || (alone && how === 'screen')), listed: true })
+    out.push({ name: hit.name, score, areas: close, plain: own && !longer && (lead === 'to' || (alone && how === 'screen')), listed: true, passing: passedBy(words, hit.from, hit.n) })
   }
   return out
+}
+/** The same for a handle, which stands in the sentence without its spaces. */
+function isOnTheWay(caption: string, name: string): boolean {
+  const flat = key(name)
+  const words = wordsOf(caption.replace(/@([\p{L}\p{N}_.]+)/gu, (_, h: string) => h.replace(/[_.]/g, '')))
+  return words.some((w, i) => w.w === flat && passedBy(words, i, 1))
 }
 /** "… in Cheras", ", Cheras", "Cheras". */
 function areasBehind(after: Word[]): Area[] {
@@ -166,8 +174,15 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     if (!same.areas.length) same.areas = o.areas
     same.plain ||= o.plain
     same.listed ||= o.listed
+    same.passing ||= o.passing
   }
+  /** Where it was filmed is not what it is about. The building says where to look for a shop, and is what is left when none is named. */
+  const inside = info.place && isBuilding(info.place.name, info.place.type) ? info.place.name : ''
   for (const i of ideas) {
+    if (i.from === 'tagged' && inside) {
+      add({ name: i.text, score: 48, areas: [], plain: false, listed: false, passing: true })
+      continue
+    }
     if (i.from === 'labelled') {
       const words = wordsOf(i.line ?? i.text)
       const hit = d && nameAt(d, words, 0)
@@ -175,7 +190,7 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
       const whole = hit && (key(hit.name).length >= key(i.text).length || areasBehind(words.slice(hit.n)).length > 0)
       const name = whole ? hit.name : i.text
       const rest = whole ? textOf(words.slice(hit.n)) : (i.line ?? '').slice(i.text.length)
-      add({ name, score: BASE.labelled + (whole ? 5 : 0), areas: areasIn(rest), plain: true, listed: Boolean(whole) })
+      add({ name, score: BASE.labelled + (whole ? 5 : 0), areas: areasIn(rest), plain: true, listed: Boolean(whole), passing: isBuilding(name) })
       continue
     }
     const rows = d && i.from !== 'tagged' ? fromTag(d, i.text) : []
@@ -184,7 +199,7 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     const squashed = i.from === 'tag' || !/\s/.test(i.text)
     const name = rows.length && d && (squashed || i.text === i.text.toLowerCase()) ? rowName(d, rows[0]) : i.text
     const areas = i.from === 'tagged' ? areasIn(info.place?.address ?? '') : []
-    add({ name, score: BASE[i.from] + (rows.length ? 25 : 0), areas, plain: i.from === 'tagged' || i.from === 'mention', listed: rows.length > 0 })
+    add({ name, score: BASE[i.from] + (rows.length ? 25 : 0), areas, plain: i.from === 'tagged' || i.from === 'mention', listed: rows.length > 0, passing: i.from !== 'tagged' && isOnTheWay(info.caption, i.text) })
   }
   // Hashtags were read above, and a handle is no sentence.
   const sentences = info.caption.replace(/#[\p{L}\p{N}_]+|(?<![\p{L}\p{N}])@[\p{L}\p{N}_.]+/gu, ' \n ')
@@ -192,7 +207,7 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
   for (const [t, lines] of [[sentences, false], [screen, true], [info.spoken ?? '', false]] as const) if (t.trim()) for (const g of guessedNames(t, lines).slice(0, 3)) if (!options.some((o) => o.score > g.score && oneOf(o.name, g.name))) add({ ...g, areas: [], plain: false, listed: false })
   options.sort((a, b) => b.score - a.score)
 
-  const said = areasIn(`${text}\n${info.spoken ?? ''}`)
+  const said = areasIn([text, info.spoken, inside && `${info.place!.name}, ${info.place!.address}`].filter(Boolean).join('\n'))
   /** Where a name is, going by what the post says about where. */
   const find = (o: Option): Spot => {
     if (!d) return NOWHERE
@@ -207,7 +222,7 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
   // The address on a tagged place is exact, and small shops are often missing from the directory.
   if (best && !spot && backend.lookup) {
     const tagged = info.place && info.place.name.startsWith(best.name)
-    const where = best.areas[0]?.name ?? (hint || said[0]?.name)
+    const where = (tagged ? '' : inside) || best.areas[0]?.name || (hint || said[0]?.name)
     const all = await backend.lookup(tagged ? `${info.place!.name}, ${info.place!.address}` : [best.name, where].filter(Boolean).join(', '), near).catch(() => [])
     // Another shop is no answer. A street or a part of town at least says about where.
     spot = all.find((c) => c.name && oneOf(c.name, best.name)) ?? all.find((c) => !c.name || !c.exact) ?? null
@@ -226,14 +241,14 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     notes: usefulLines(info.caption),
     hours: hoursSaid(text),
     sure: Boolean(best && (best.score >= 85 || (best.listed && spot))),
-    clear: Boolean(best && spot && isClear(best, options, found, looked, said, spot, text)),
+    clear: Boolean(best && spot && isClear(best, options, found, looked, said, spot, `${text}\n${info.spoken ?? ''}`, info.place?.name.startsWith(best.name) ? info.place.type : '')),
     several,
   }
 }
 
 /** A wrong place that puts itself on the list is worse than one more question. So everything has to be right. */
-function isClear(best: Option, options: Option[], found: Spot, looked: boolean, said: Area[], spot: Candidate, text: string): boolean {
-  if (!best.plain || best.score < 85 || !telling(best.name)) return false
+function isClear(best: Option, options: Option[], found: Spot, looked: boolean, said: Area[], spot: Candidate, text: string, type = ''): boolean {
+  if (!best.plain || best.passing || best.score < 85 || !telling(best.name) || isBuilding(best.name, type) || isDoubtful(text)) return false
   // Another name that could be meant as well, a post about several, or one from far away.
   if (options.some((o) => o !== best && o.score >= 50) || speaksOfSeveral(text) || said.some(isAway)) return false
   if (!(looked || (found.how === 'only' && found.exact))) return false

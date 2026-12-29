@@ -248,6 +248,8 @@ export function guessedNames(text: string, lines = false): { name: string; score
       if (shop) score += 20
       if (area) score += 12
       if (said.length === 1) score -= 12
+      // "Laba Lutan sedap gila"
+      else if (cased && starts && !ahead && /^(?:sedap|best|padu|memang|terbaik|is|dah|never|ni|worth)$/.test(words[i + n]?.w ?? '')) score += 22
       if (score >= 36) out.push({ name: cased ? name : titled(name), score })
       i += n - 1
     }
