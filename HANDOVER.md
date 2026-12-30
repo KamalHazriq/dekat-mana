@@ -47,14 +47,14 @@ Start by telling me, in a few lines, what state the app is in and what you sugge
 
 ## Where things stand
 
-Everything up to #25 is merged, and every merge to `main` goes live by itself.
+Everything up to #27 is merged, and every merge to `main` goes live by itself.
 
 | Thing | State |
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
 | Unit tests | 683 pass |
-| iPhone check (Safari on a simulator) | Passed on #21 to #25, each as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
-| Script in the owner's sheet | **Has to be published again** for sharing from other apps and for YouTube links. Everything else works with the one that is there. The owner published version 7 on 29 December 2026 at 05:57 UTC, and says it is `apps-script/Code.gs` as on `main` at `56507af` (#25). The session that wrote this line could not look at it in Google |
+| iPhone check (Safari on a simulator) | Passed on #21 to #25 and #27, each as it was merged. On #27: 40 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
+| Script in the owner's sheet | Up to date. The owner published version 8 on 30 December 2026 at 20:20 UTC, and says it is `apps-script/Code.gs` as on `main` at `639f0d4` (#27). The session that wrote this line could not look at it in Google |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
 | Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
 
@@ -64,14 +64,14 @@ Everything up to #25 is merged, and every merge to `main` goes live by itself.
 2. Connect the phone: in the sheet on a computer, **Dekat > Connect a phone > Open Dekat and connect**, scan with the
    iPhone, copy the connect code, **Share > Add to Home Screen**, open the new icon, **Connect my Google Sheet**, paste.
    Until this is done, **Share this list** does not appear, and TikTok links cannot fill in the form or bring a cover.
-3. Publish the new `Code.gs` from the laptop (see "Changing the script in the sheet"), then make the Shortcut: **Settings > Share from other apps to Dekat**.
+3. Make the Shortcut on the iPhone: **Settings > Share from other apps to Dekat**. Then share 3 to 5 real links and say what goes wrong.
 4. Fix the pin of a cave that was matched to a temple nearby. The owner knows which: open it, tap **Fix it**.
 5. Compare a drive time with Google Maps now and then, and say if it is far off.
 
 ### Never tested, so do not claim it works
 
-- **Sharing from another app.** Nobody has made the Shortcut on an iPhone: the steps come from what others wrote, and the names of the buttons may differ. Nor was the
-  reading of YouTube tried with the real YouTube, or the new part of the script inside Google. The first try by the owner is the test.
+- **Sharing from another app.** Nobody has made the Shortcut on an iPhone: the steps come from what others wrote, and the names of the buttons may differ. The script
+  for it is in the sheet since 30 December 2026, but nobody has said yet that it takes a link there, or that it reads the real YouTube. The first try by the owner is the test.
 - How smooth it is on a real iPhone. Only the simulator and a phone-sized browser were used.
 - The whole path with the owner's own phone connected to the real sheet.
 - A real Claude key (trending, looking up hours) or a real Google Maps key.
@@ -298,7 +298,7 @@ A larger set of checks ran on the owner's real list, so it is not here. Until it
 
 ### Changing the script in the sheet
 
-The sheet has the script as of `56507af`, published on 29 December 2026. `git diff 56507af -- apps-script/Code.gs` shows what has changed since. A merge does **not** update the sheet.
+The sheet has the script as of `639f0d4`, published on 30 December 2026. `git diff 639f0d4 -- apps-script/Code.gs` shows what has changed since. A merge does **not** update the sheet.
 After changing `apps-script/Code.gs`, put the new `Code.gs` in the folder where the owner's laptop has the connector and run `node connect.mjs` there, then write the new commit and day here and in
 the table at the top. It uses a `Code.gs` beside it before the one in the repo. The address and the connect code stay the same. The app must keep working with an older script,
 because the two are never updated together: see `src/data/bridge.ts` for how an action the script does not have is handled.
