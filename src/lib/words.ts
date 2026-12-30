@@ -133,6 +133,17 @@ export const isDoubtful = (text: string) => DOUBTFUL.test(` ${wordsOf(text).map(
 /** Somewhere that holds shops, or where people are: a mall, a hotel, a campus, a station. A post filmed there is seldom about it. */
 const BUILDING = /\b(?:malls?|shopping|department store|plazas?|kompleks|complex|hotels?|resorts?|lodging|hostel|homestay|airbnb|inn|colleges?|kolej|universit(?:y|i)|campus|kampus|schools?|sekolah|institut(?:e|ion)?|hospitals?|medical cent(?:re|er)|klinik|clinic|stations?|stesen|lrt|mrt|ktm|monorail|transit|terminals?|airports?|lapangan terbang|towers?|menara|wisma|buildings?|bangunan|offices?|pejabat|apartments?|condo(?:minium)?s?|residen(?:ce|cy|ces|si|tial)|pangsapuri|flats?|taman perumahan|stadiums?|stadium|convention|masjid|mosques?|surau|church|temple|neighbou?rhoods?|streets?|roads?|bus stop|parking|gym|court|bandar|town|petrol|stesen minyak)\b/i
 /** What a tag calls a place that serves people. Its name may well have "Hotel" or "Plaza" in it. */
-const SERVES = /restaurant|caf[eé]|coffee|food|bakery|bar\b|bistro|dessert|tea|diner|eatery|kopitiam|museum|theme park|attraction|gallery/i
+const SERVES = /restaurant|restoran|caf[eé]|kafe|coffee|fast food|bakery|\bbar\b|bistro|dessert|\btea\b|diner|eatery|kopitiam|grill|noodle|museum|theme park|attraction|gallery/i
 export const isBuilding = (name: string, type = '') =>
   SERVES.test(type) ? false : BUILDING.test(type) || (BUILDING.test(name) && !wordsOf(name).some((w) => isShopWord(w.w)))
+
+/** Many stalls under one name, or something that is only there for some days. The stall is what is meant. */
+const GATHERING = /\b(?:medan selera|food ?courts?|baza+rs?|pasar|markets?|fest(?:ival)?|carnival|karnival|expo|pop ?-?up|food trucks?|tapak|astaka|uptown|downtown|dewan|car boot|hall|booth|kiosk)\b/i
+export const isGathering = (name: string) => GATHERING.test(name)
+/** Whether a tag is a place that serves people. One of a kind that is not known is not: a person looks at it. */
+export const servesPeople = (name: string, type: string) => (type.trim() ? SERVES.test(type) && !isGathering(type) : wordsOf(name).some((w) => isShopWord(w.w)))
+/** A sentence that names one place and means another one. There are too many ways to say that for a list of them, but they share these words. */
+const ELSEWHERE = /\b(?:tapi|but|instead|pula|pulak|lain(?! macam)|else|this (?:one|stall|gem|uncle|place)|yang ni|kedai (?:ni|hujung)|gerai (?:ni|pakcik)|sini|mine|someone|gave up|tak payah|don['’]?t have to|hardly|supply)\b/i
+/** Someone who puts a pin before a name means that name. */
+const PINNED = /[📍📌]|(?:lokasi|location)\s*:/iu
+export const pointsElsewhere = (text: string) => ELSEWHERE.test(text) && !PINNED.test(text)

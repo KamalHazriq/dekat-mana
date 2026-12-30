@@ -3,7 +3,7 @@ import { cuisineIn, guessCategory, guessedNames, hoursSaid, isAName, isTrip, lis
 import type { Point } from '../lib/geo'
 import { sameName } from '../lib/match'
 import { fold, type Category } from '../lib/places'
-import { before, isBuilding, isDish, isDoubtful, isEveryday, isShopWord, passedBy, wordsOf, type Word } from '../lib/words'
+import { before, isBuilding, isDish, isDoubtful, isEveryday, isGathering, isShopWord, passedBy, pointsElsewhere, servesPeople, wordsOf, type Word } from '../lib/words'
 import type { Backend, Candidate, TikTokInfo } from './backend'
 import { fromTag, indexGently, loadDirectory, nameAt, namedIn, placeOf, rowName, textOf, type Resolved } from './directory'
 
@@ -241,16 +241,17 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     notes: usefulLines(info.caption),
     hours: hoursSaid(text),
     sure: Boolean(best && (best.score >= 85 || (best.listed && spot))),
-    clear: Boolean(best && spot && isClear(best, options, found, looked, said, spot, `${text}\n${info.spoken ?? ''}`, info.place?.name.startsWith(best.name) ? info.place.type : '')),
+    clear: Boolean(best && spot && isClear(best, options, found, looked, said, spot, text, info.spoken ?? '', info.place?.name.startsWith(best.name) ? info.place : null)),
     several,
   }
 }
 
 /** A wrong place that puts itself on the list is worse than one more question. So everything has to be right. */
-function isClear(best: Option, options: Option[], found: Spot, looked: boolean, said: Area[], spot: Candidate, text: string, type = ''): boolean {
-  if (!best.plain || best.passing || best.score < 85 || !telling(best.name) || isBuilding(best.name, type) || isDoubtful(text)) return false
+function isClear(best: Option, options: Option[], found: Spot, looked: boolean, said: Area[], spot: Candidate, text: string, spoken: string, tag: TikTokInfo['place']): boolean {
+  if (!best.plain || best.passing || best.score < 85 || !telling(best.name) || isBuilding(best.name, tag?.type) || isGathering(best.name) || isDoubtful(`${text}\n${spoken}`)) return false
+  if (tag ? !servesPeople(tag.name, tag.type) : pointsElsewhere(text)) return false
   // Another name that could be meant as well, a post about several, or one from far away.
-  if (options.some((o) => o !== best && o.score >= 50) || speaksOfSeveral(text) || said.some(isAway)) return false
+  if (options.some((o) => o !== best && o.score >= 50) || speaksOfSeveral(`${text}\n${spoken}`) || said.some(isAway)) return false
   if (!(looked || (found.how === 'only' && found.exact))) return false
   const fits = fitting(best.areas.length ? best.areas : said)
   return !fits || fits(spot)

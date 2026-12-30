@@ -179,15 +179,49 @@ describe('a wrong place never puts itself on the list', () => {
     `5 minutes from ${V}, Damansara Utama. Finally opened my own cafe`,
     `parking dekat ${V}, damansara utama lepas tu jalan kaki ke kedai ni`,
     `Jangan pergi ${V}, Damansara Utama! Kena tipu`,
+    `Semua orang beratur kat ${V}, Damansara Utama, tapi aku pilih kedai hujung tu`,
+    `POV: kau penat beratur kat ${V}, Damansara Utama so kau lari ke gerai pakcik ni`,
+    `Everyone goes to ${V} in Damansara Utama. Hardly anyone knows this one`,
+    `My grab guy said his fav is ${V} in Damansara Utama but mine is this stall`,
+    `Sambal dia supply ke ${V}, Damansara Utama tau`,
+    `Tak payah pergi ${V}, Damansara Utama dah, kat rumah pun boleh buat`,
+    `Went to ${V} in Damansara Utama so you dont have to`,
+    `We queued at ${V} in Damansara Utama, gave up, and found this gem across the road`,
   ])('when it is only named on the way to another one: %s', async (caption) => {
     expect((await read(caption)).clear).toBe(false)
   })
   it.each([
     ['Zzorbi Lutan sedap gila', 'Sunway Pyramid', 'Shopping Mall'],
+    ['makan2 dgn family', 'Sunway Pyramid', ''],
+    ['lepak petang', 'The Zzcontoh Curve', 'Retail'],
+    ['staycation breakfast buffet', 'Zz Contoh Suites Kuala Lumpur', 'Accommodation'],
+    ['jom', 'Pasar Malam Zz Contoh', 'Market'],
+    ['lunch', 'Medan Selera Zz Contoh', 'Food Court'],
+    ['iftar', 'Bazaar Ramadhan Zz Contoh', 'Food'],
+    ['ngopi', 'Zz Contoh Hub', 'Commercial Area'],
+    ['movie then makan', 'Zz Contoh Cineplex', 'Movie Theater'],
+    ['family day', 'Taman Tasik Zz Contoh', 'Park'],
+    ['snack', 'Zz Contoh Convenience', 'Convenience Store'],
     ['minum kopi petang', 'Zz Contoh Shopping Mall', 'Mall'],
     ['Makan di kedai baru', 'Universiti Zz Contoh', 'College'],
     ['ootd hari ini', 'Hotel Zz Contoh', 'Hotel'],
   ])('when the post is tagged with the building that it was filmed in: %s, %s', async (caption, name, type) => {
     expect((await read(caption, { place: { name, address: 'Bandar Sunway, Subang Jaya', type } })).clear).toBe(false)
+  })
+  it.each([
+    'Zz Contoh Food Fest, this weekend only! 10-12 Jan', 'Pasar Malam Taman Zz Contoh, setiap Rabu', 'Uptown Zz Contoh, cari van warna kuning', 'Karnival Makan Zz Contoh, Shah Alam', 'Pasar Tani Zz Contoh, Seksyen 7',
+    'Zz Contoh Expo Hall 3, booth B12', 'Astaka Zz Contoh, gerai Kak Zz', 'Kiosk Zzlutan, LG Zz Contoh Mall',
+  ])('when it is a market or a fair with many stalls: %s', async (where) => {
+    expect((await read(`📍 ${where}`)).clear).toBe(false)
+  })
+  /** Asking about everything would be no help either. */
+  it.each<[string, string?, string?]>([
+    [`Finally tried ${V} in Damansara Utama! The nasi lemak is so good #fyp`], [`Jom pergi ${V}, Damansara Utama! Ayam goreng dia rangup gila`], [`📍 ${V}, Damansara Utama\nBuka 7am-7pm`], [`Breakfast at ${V}, Damansara Utama. Worth the queue 🔥`],
+    [`makan kat ${V}, damansara utama, sedap tak tipu`], [`Best nasi lemak in PJ 📍 ${V}, Damansara Utama`], [`Lunch at ${V} in Damansara Utama, RM15 for two, dont miss the sambal`], [`Tried ${V} in Damansara Utama for the first time and wow`],
+    [`Queue panjang but worth it! 📍 ${V}, Damansara Utama`], [`Sarapan kat ${V}, Damansara Utama pagi tadi, sambal dia padu`], [`Lunch kat ${V}, Damansara Utama dengan family`],
+    ['must try laksa', 'Kedai Kopi Zz Lutan', 'Restaurant'], ['date night', 'Zzorbi Bistro Lutan', 'Bar & Grill'], ['kopi sedap', 'Zzlutan Coffee', 'Coffee Shop'], ['best cendol', 'Cendol Zz Lutan', 'Dessert Shop'],
+    ['ramen!!', 'Zzorbi Ramen Lutan', 'Ramen Restaurant'], ['Kek batik dia', 'Zz Lutan Bakery', 'Bakery'], ['sedap', 'Warung Zz Lutan', ''],
+  ])('but a plain one does: %s %s', async (caption, name, type) => {
+    expect((await read(caption, name ? { place: { name, address: 'Bandar Sunway, Subang Jaya', type: type! } } : {})).clear).toBe(true)
   })
 })
