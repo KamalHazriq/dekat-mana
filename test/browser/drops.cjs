@@ -26,8 +26,8 @@ async function open(name, shape) {
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)))
   return Object.assign(p, {
     net, errs,
-    /** As the Shortcut on the phone does it. */
-    share: (link) => fetch(`${at}/exec?drop=${key}&link=${encodeURIComponent(link)}`).then((r) => r.text()),
+    /** As the Shortcut on the phone does it: the link as it is, right behind the address. */
+    share: (link) => fetch(`${at}/exec?drop=${key}&link=${link}`).then((r) => r.text()),
     start: async () => { await p.goto(`http://localhost:${PORT}/`); await p.locator('.sheet-body li [data-place]').first().waitFor({ state: 'attached' }) },
     /** The places on the sheet, by heading. One in the stand-in's own tab comes on the list by itself and is left out. */
     rows: async () => { const [head, ...all] = await fetch(at + '/rows').then((r) => r.json()); return all.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]]))).filter((r) => r.id && String(r.hidden) !== 'true' && r.source_tabs !== 'Foodies') },
