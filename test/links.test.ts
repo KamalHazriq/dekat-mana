@@ -88,6 +88,32 @@ describe('links shared from another app', () => {
     expect(p.box.get().settled).toEqual([])
   })
 
+  it('can still undo from the message at the bottom, after the list of links was closed', async () => {
+    posts[`${L}a`] = { name: 'Warung Contoh', spot: spot('Warung Contoh'), clear: true }
+    const { f, backend } = sheet([drop('a')])
+    const p = phone(backend)
+    await quiet(p.store)
+    const [one] = p.box.get().settled
+    p.box.told()
+    p.box.undo(one)
+    await quiet(p.store)
+    expect(names(f.values)).toEqual([])
+    expect(p.box.get()).toMatchObject({ asking: [{ drop: { id: 'a' } }], settled: [] })
+    // Twice does no more than once.
+    p.box.undo(one)
+    expect(p.box.get().asking).toHaveLength(1)
+  })
+
+  it('knows a YouTube video that is on the list under another form of its link', async () => {
+    const link = 'https://www.youtube.com/watch?v=contohVid01'
+    posts[link] = { name: 'Nama Lain', spot: spot('Nama Lain', 4), clear: true }
+    const { f, backend } = sheet([{ id: 'y', link, at: '2026-12-29' }], [['fo-1', 'Kedai Tiub', 3, 101, 'https://youtu.be/contohVid01?si=x', false, 'App', 'Contoh']])
+    const p = phone(backend)
+    await quiet(p.store)
+    expect(names(f.values)).toEqual(['Kedai Tiub'])
+    expect(f.drops).toEqual([])
+  })
+
   it('asks when the post is not clear, and never reads it twice', async () => {
     posts[`${L}b`] = { name: 'Kopi Entah', others: [{ name: 'Kopi Satu', spot: spot('Kopi Satu') }] }
     const { f, backend } = sheet([drop('b')])

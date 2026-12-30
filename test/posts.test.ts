@@ -168,6 +168,8 @@ describe('reading a link', () => {
     expect((await go(MAP, { expandMapsLink: async () => long }))?.filled).toMatchObject({ name: 'Village Park Restaurant', clear: true, category: 'food', spot: { lat: 3.1377, lng: 101.6225 }, several: [] })
     // Only the middle of the map that was on the screen.
     expect((await go('https://www.google.com/maps/place/Warung+Zz/@3.13,101.62,17z', {}))?.filled).toMatchObject({ name: 'Warung Zz', clear: false })
+    // A name to search for, or the middle of the map, is not where the place is.
+    for (const l of ['https://www.google.com/maps/place/Warung+Zz/@3.13,101.62,17z?q=Warung+Zz', 'https://www.google.com/maps/place/Warung+Zz/?ll=3.13,101.62']) expect((await go(l, {}))?.filled, l).toMatchObject({ name: 'Warung Zz', clear: false })
   })
   it('knows the links of all four, also from the share menu', () => {
     expect([TT, YT, IG, MAP].map((l) => findLink(`(${l}).`))).toEqual([['tiktok', TT], ['youtube', YT], ['instagram', IG], ['maps', MAP]].map(([site, link]) => ({ site, link })))

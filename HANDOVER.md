@@ -52,7 +52,7 @@ Everything up to #25 is merged, and every merge to `main` goes live by itself.
 | Thing | State |
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
-| Unit tests | 681 pass |
+| Unit tests | 683 pass |
 | iPhone check (Safari on a simulator) | Passed on #21 to #25, each as it was merged: 33 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
 | Script in the owner's sheet | **Has to be published again** for sharing from other apps and for YouTube links. Everything else works with the one that is there. The owner published version 7 on 29 December 2026 at 05:57 UTC, and says it is `apps-script/Code.gs` as on `main` at `56507af` (#25). The session that wrote this line could not look at it in Google |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |

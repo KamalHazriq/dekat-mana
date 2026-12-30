@@ -13,7 +13,9 @@ export async function readMapsLink(backend: Backend, link: string, near: Point |
   const name = full.split(',')[0].trim()
   const point = pointFromText(long)
   if (point) {
-    const pinned = /!3d-?\d|[?&](?:q|query|ll|destination|daddr)=/.test(decodeSafely(long))
+    const said = decodeSafely(long)
+    // "ll" is the middle of the map, and "q" is often only a name.
+    const pinned = /!3d-?[\d.]+!4d-?\d/.test(said) || (/[?&](?:q|query|destination|daddr)=-?\d+(?:\.\d+)?\s*,\s*\+?-?\d/.test(said) && !/[?&]ll=/.test(said))
     return { name, pinned, spot: { ...point, name, address: full.split(',').slice(1).join(',').trim(), placeId: '', area: '', city: '', exact: true } }
   }
   const found = full && backend.lookup ? await backend.lookup(full, near) : []

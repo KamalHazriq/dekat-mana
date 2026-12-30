@@ -4,7 +4,7 @@ import { guessCategory } from '../lib/caption'
 import { load, save } from '../lib/device'
 import { distance, type Point } from '../lib/geo'
 import { tidyHours } from '../lib/hours'
-import type { Site } from '../lib/links'
+import { youtubeId, type Site } from '../lib/links'
 import { fold, hasLocation, idFrom, type Category, type Place } from '../lib/places'
 import type { Filled } from './autofill'
 import type { Backend, Drop, NewRow, Op } from './backend'
@@ -55,7 +55,7 @@ const AGAIN = 60_000
 const TRIES = 3
 const bare = (link: string) => link.replace(/[?#].*$/, '').replace(/\/$/, '')
 /** What TikTok and Instagram put behind the question mark says who shared it. YouTube and Google Maps say there what it is. */
-const sameLink = (a: string, b: string) => a === b || (/^https:\/\/[\w.-]*\b(?:tiktok|instagram)\.com\//i.test(a) && bare(a) === bare(b))
+const sameLink = (a: string, b: string) => a === b || (/^https:\/\/[\w.-]*\b(?:tiktok|instagram)\.com\//i.test(a) && bare(a) === bare(b)) || (youtubeId(a) !== '' && youtubeId(a) === youtubeId(b))
 /** Which sheet is connected. A question about a link of one list is not asked on another. */
 const listNow = () => load<{ url?: string } | null>('connection', null)?.url ?? ''
 
@@ -103,6 +103,8 @@ export class DropBox {
   private listeners = new Set<() => void>()
   /** Links that gave no answer: how often, and when last. */
   private failed = new Map<string, { times: number; at: number }>()
+  /** What was told already. The message at the bottom may still offer Undo for it. */
+  private gone = new Map<string, Kept>()
   private born = Date.now()
   /** Which time it was opened. What a closed one was still reading is thrown away. */
   private turn = 0
@@ -282,7 +284,7 @@ export class DropBox {
 
   /** Takes the place off again. The link is asked about then, because it was the wrong place and not the wrong link. */
   undo(s: Settled) {
-    const k = this.find(s.drop.id)
+    const k = this.find(s.drop.id) ?? this.gone.get(s.drop.id)
     const one = k?.became?.find((b) => b.id === s.id)
     if (!k || !one) return
     const rest = k.became!.filter((b) => b !== one)
@@ -298,12 +300,14 @@ export class DropBox {
   }
 
   private back(k: Kept) {
+    this.gone.delete(k.drop.id)
     this.keep([...this.others(k), { ...k, became: undefined, alone: true, at: Date.now() }])
     this.publish()
   }
 
   /** What was told is told once. */
   told() {
+    for (const k of this.kept) if (k.became) this.gone.set(k.drop.id, k)
     this.keep(this.kept.filter((k) => !k.became))
     this.publish()
   }
