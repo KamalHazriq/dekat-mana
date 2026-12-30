@@ -131,6 +131,10 @@ describe('TikTok and map links', () => {
     })
     expect(w.call('tiktok', { url: short }).data).toMatchObject({ kind: 'photo', id: '9', caption: 'new cafe', cover, place: null })
   })
+  it('takes out letters that cannot be seen or turn a line around', () => {
+    const w = loadBridge(fresh(), { web: { [video]: { code: 200, body: page({ desc: '\u202e📍Kucing\u0000 \u3164Cafe\nJom', poi: { name: '\u3164\u200bKucing Cafe', address: '' } }) } } })
+    expect(w.call('tiktok', { url: video }).data).toMatchObject({ caption: '📍Kucing Cafe\nJom', place: { name: 'Kucing Cafe' } })
+  })
   it('comes back empty when TikTok changes its page, and never passes on a picture from another site', () => {
     const w = loadBridge(fresh(), { web: { [video]: { code: 200, body: '<html>' } } })
     expect(w.call('tiktok', { url: video }).data).toMatchObject({ kind: 'video', caption: '', cover: '' })

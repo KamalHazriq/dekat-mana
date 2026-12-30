@@ -83,9 +83,10 @@ export function bridge({ url, key }: Connection): Backend {
   }
 
   const wire = (op: Op): { action: string } & Record<string, unknown> =>
-    op.type === 'add' ? { action: 'add', row: op.row, from: op.from }
-    : op.type === 'update' ? { action: 'update', ids: op.ids, patch: op.patch, stamps: op.stamps }
+    op.type === 'add' ? { action: 'add', row: op.row, from: op.from, drop: op.drop }
+    : op.type === 'update' ? { action: 'update', ids: op.ids, patch: op.patch, stamps: op.stamps, took: op.took }
     : op.type === 'link' ? { action: 'link', tab: op.tab, keys: op.keys, id: op.id || '-' }
+    : op.type === 'dropped' ? { action: 'dropped', ids: op.ids }
     : { action: 'remove', id: op.id, stamps: op.stamps }
 
   return {
@@ -115,6 +116,8 @@ export function bridge({ url, key }: Connection): Backend {
       return withArea([...own, ...osm, ...google], query, near)
     },
     tiktok: (link) => call<TikTokInfo>('tiktok', { url: link }),
+    youtube: (link) => call<TikTokInfo>('youtube', { url: link }).catch(oldScript),
+    dropAddress: async (fresh) => `${url}?drop=${(await call<{ key: string }>('dropkey', { fresh }).catch(oldScript)).key}&link=`,
     expandMapsLink: async (link) => (await call<{ url: string }>('mapslink', { url: link })).url,
     trending: (topic, area, how) => call<Reply>('trending', { topic, area, ...how }, 150_000),
     people: () => call<People>('people').catch(oldScript),

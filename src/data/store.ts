@@ -1,6 +1,6 @@
 import { PERSONAL, parseSheet, readPeople, type Cell, type Place } from '../lib/places'
 import { bringBack, isGone, minds, rowsIn, seenIn, together as withOthers, unseen, writtenOver } from './merge'
-import { BackendError, type Backend, type FreshRow, type NewRow, type Op, type Reading, type Stamps } from './backend'
+import { BackendError, type Backend, type Drop, type FreshRow, type NewRow, type Op, type Reading, type Stamps } from './backend'
 
 export interface Snapshot {
   places: Place[]
@@ -17,6 +17,8 @@ export interface Snapshot {
   /** Names in the person's own tabs that are not on the list yet. */
   fresh: FreshRow[]
   tabs: Record<string, string[]>
+  /** Links shared from other apps that nobody has dealt with yet. Null when the script in the sheet cannot take any. */
+  drops: Drop[] | null
   /** The person this phone belongs to, on somebody else's list. '' on one's own. */
   who: string
   owner: string
@@ -37,6 +39,7 @@ interface Saved {
   queue: Waiting[]
   fresh?: FreshRow[]
   tabs?: Record<string, string[]>
+  drops?: Drop[]
   who?: string
   owner?: string
   /** Places whose adding was sent and not answered yet. The sheet may have them. */
@@ -64,15 +67,20 @@ export function applyOps(values: Cell[][], ops: Op[], who = ''): Cell[][] {
   const head = values[0].map((h) => String(h ?? '').trim().toLowerCase())
   // Columns the sheet gets when they are first used.
   for (const op of ops) {
-    if (op.type === 'link' || op.type === 'remove') continue
+    if (op.type === 'link' || op.type === 'dropped' || op.type === 'remove') continue
     for (const k of [...Object.keys(op.type === 'add' ? op.row : op.patch), ...(who ? ['people'] : [])]) if (!head.includes(k)) head.push(k)
   }
   const idCol = head.indexOf('id')
   let rows = values.slice(1).map((r) => [...r])
   for (const op of ops) {
-    if (op.type === 'link') continue
+    if (op.type === 'link' || op.type === 'dropped') continue
     if (op.type === 'add') {
-      if (rows.some((r) => String(r[idCol]) === op.row.id)) continue
+      const there = rows.find((r) => String(r[idCol]) === op.row.id)
+      if (there) {
+        // As the sheet does it: one that was only hidden is wanted back. A place nobody asked for stays off once its link was dealt with.
+        if (!op.drop && head.includes('hidden')) there[head.indexOf('hidden')] = ''
+        continue
+      }
       const row = { source_tabs: 'App', ...op.row } as Record<string, Cell>
       rows.push(head.map((h) => row[h] ?? ''))
     } else if (op.type === 'remove') {
@@ -93,7 +101,7 @@ export function applyOps(values: Cell[][], ops: Op[], who = ''): Cell[][] {
 
 export class ListStore {
   private saved: Saved = { values: [], readAt: null, queue: [] }
-  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null, unkept: false, moved: false, fresh: [], tabs: {}, who: '', owner: '' }
+  private snap: Snapshot = { places: [], readAt: null, loading: false, waiting: 0, problem: null, unkept: false, moved: false, fresh: [], tabs: {}, drops: null, who: '', owner: '' }
   private listeners = new Set<() => void>()
   private busy: Promise<void> | null = null
   private again = false
@@ -171,10 +179,12 @@ export class ListStore {
     const pending = op.type === 'remove' && !this.busy
       ? this.saved.queue.findIndex((q) => q.type === 'add' && q.row.id === op.id)
       : -1
+    // Another phone may have read the same link and put the place there.
+    const shared = this.saved.queue.some((q, i) => i === pending && q.type === 'add' && q.drop)
     // What was changed on it since goes too.
     if (pending >= 0 && op.type === 'remove') this.saved.queue = this.saved.queue.filter((q, i) => i !== pending && !(q.type === 'update' && q.ids.includes(op.id)))
     // When only the answer was lost the sheet has it, so the sheet is told as well.
-    if (pending < 0 || (op.type === 'remove' && this.saved.tried?.includes(op.id))) this.saved.queue.push(op)
+    if (pending < 0 || shared || (op.type === 'remove' && this.saved.tried?.includes(op.id))) this.saved.queue.push(op)
     this.own([op])
     this.persist()
     this.publish({})
@@ -234,6 +244,7 @@ export class ListStore {
       sent.push(op)
       this.saved.values = applyOps(this.saved.values, [op], this.saved.who)
       this.saved.fresh = this.saved.fresh?.filter((f) => !(op.type === 'add' && op.from?.tab === f.tab && op.from.key === f.key) && !(op.type === 'link' && op.tab === f.tab && op.keys.includes(f.key)))
+      if (op.type === 'dropped') this.saved.drops = this.saved.drops?.filter((d) => !op.ids.includes(d.id))
     }
     this.dropSent()
     try {
@@ -305,6 +316,7 @@ export class ListStore {
       this.saved.values = got.rows
       this.saved.fresh = got.fresh
       this.saved.tabs = got.tabs
+      this.saved.drops = got.drops
       this.saved.who = got.who ?? ''
       this.saved.owner = got.owner ?? ''
       this.saved.readAt = Date.now()
@@ -415,7 +427,9 @@ export class ListStore {
       this.saved.queue.flatMap((q) => (q.type === 'add' && q.from ? [`${q.from.tab}|${q.from.key}`] : q.type === 'link' ? q.keys.map((k) => `${q.tab}|${k}`) : [])),
     )
     const fresh = (this.saved.fresh ?? []).filter((f) => !settled.has(`${f.tab}|${f.key}`))
-    this.snap = { ...this.snap, fresh, tabs: this.saved.tabs ?? {}, who: this.saved.who ?? '', owner: this.saved.owner ?? '', places, readAt: this.saved.readAt, waiting: this.saved.queue.length, unkept: !this.kept && this.saved.queue.length > 0, moved: this.moved, ...part }
+    const dealt = new Set(this.saved.queue.flatMap((q) => (q.type === 'dropped' ? q.ids : [])))
+    const drops = this.saved.drops?.filter((d) => !dealt.has(d.id)) ?? null
+    this.snap = { ...this.snap, fresh, drops, tabs: this.saved.tabs ?? {}, who: this.saved.who ?? '', owner: this.saved.owner ?? '', places, readAt: this.saved.readAt, waiting: this.saved.queue.length, unkept: !this.kept && this.saved.queue.length > 0, moved: this.moved, ...part }
     this.tell()
   }
 

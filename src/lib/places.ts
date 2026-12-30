@@ -375,6 +375,16 @@ const PREFIX: Record<Category, string> = {
   food: 'fo', cafe: 'ca', activity: 'ac', date: 'da', travel: 'tr',
 }
 
+/** The same words always give the same id, so two phones that read the same link write the same row. */
+export function idFrom(category: Category, words: string): string {
+  let h = 0x811c9dc5
+  for (const c of new TextEncoder().encode(words)) h = Math.imul(h ^ c, 0x01000193) >>> 0
+  // One more round, or words that differ only at the end give ids that differ only a little.
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0
+  h = (h ^ (h >>> 13)) >>> 0
+  return `${PREFIX[category]}-${h.toString(16).padStart(8, '0')}`
+}
+
 export function newId(category: Category): string {
   const bytes = crypto.getRandomValues(new Uint8Array(4))
   return `${PREFIX[category]}-${[...bytes].map((b) => b.toString(16).padStart(2, '0')).join('')}`

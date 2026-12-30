@@ -1,21 +1,22 @@
 import { ClipboardPaste, Trash2 } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { fillFromTikTok } from '../data/autofill'
+import { fillFromTikTok, type Filled } from '../data/autofill'
 import type { Backend, Candidate, NewRow, Patch } from '../data/backend'
-import { loadDirectory, searchDirectory, searchWithArea } from '../data/directory'
-import { readMapsLink } from '../data/fromMaps'
-import { coverBlob, coverOf, rememberVideo } from '../data/pictures'
-import { cuisineIn, findTikTokLink, guessCategory } from '../lib/caption'
+import { loadDirectory, searchWithArea } from '../data/directory'
+import { coverBlob, putPictures, rememberVideo } from '../data/pictures'
+import { readLink, type ReadPost } from '../data/posts'
+import { cuisineIn, guessCategory } from '../lib/caption'
 import { FOODS } from '../lib/foods'
 import { keptHours, tidyHours, typedHours } from '../lib/hours'
 import { load, save as keep } from '../lib/device'
 import { distance, formatDistance, type Point } from '../lib/geo'
 import { TYPES } from '../lib/kinds'
-import { findMapsLink } from '../lib/maps'
+import { findLink, SITE, youtubeId, type Site } from '../lib/links'
 import { fold, findDuplicate, newId, type Category, type Place } from '../lib/places'
 import { HoursField } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
 import { Mark } from './Mark'
+import { PickList } from './PickList'
 import { Button, Choice, Field, field, Sheet } from './ui'
 
 interface Draft {
@@ -30,17 +31,39 @@ interface Draft {
   caption: string
   spot: Candidate | null
   video?: string
+  /** The places of a post that lists several, and which of them are ticked. */
+  several?: Filled['several']
+  picked?: number[]
 }
 
 /** iPhones often close a web app while you are in TikTok copying a link. The half-filled form is kept. */
 export const hasDraft = () => load<Draft | null>('draft', null) !== null
 
-const bare = (link: string) => link.replace(/[?#].*$/, '').replace(/\/$/, '')
+/** The post itself, whatever way its link is written. The video of a YouTube link can stand after the question mark. */
+function postOf(link: string): string {
+  const id = youtubeId(link) || (findLink(link)?.site === 'instagram' && link.match(/\/(?:p|reels?|tv)\/([\w-]+)/)?.[1])
+  return id || link.replace(/[?#].*$/, '').replace(/\/$/, '')
+}
+
+/** A link of a site that Dekat cannot read. It is kept, and it is no name. */
+const ANY = /https?:\/\/[^\s"'<>]+\.[^\s"'<>]+/i
+
+const READING: Record<Site, string> = { tiktok: 'Reading the TikTok', youtube: 'Reading the YouTube video', instagram: 'Reading the Instagram post', maps: 'Opening the Maps link' }
+
+/** Why a link gave nothing, and what to do next. */
+function noLuck({ site, why }: ReadPost): string {
+  if (site === 'maps') return why === 'no sheet' ? 'A short Maps link can only be opened with your Google Sheet connected. Type the name for now.' : 'That Maps link could not be opened. Type the name.'
+  if (why === 'no sheet') return 'Link kept. To fill in the rest by itself, the app needs your Google Sheet connected. Type the name for now.'
+  if (why === 'old script') return `Link kept. The script in your Google Sheet is too old to read ${SITE[site]}. Type the name, or paste the caption.`
+  if (why === 'closed') return `Link kept. ${SITE[site]} does not let other apps read its posts. Copy the caption there and paste it here, or type the name.`
+  if (why === 'no answer') return `Link kept, but ${SITE[site]} did not answer. Type the name.`
+  return 'Link kept, but this post could not be read. Type the name, or paste the caption.'
+}
 
 const isFood = (c: Category) => c === 'food' || c === 'cafe'
 
 export function AddSheet({
-  backend, places, knownAreas, here, near, startAs, start, canPaste, onSave, onOpen, onClose,
+  backend, places, knownAreas, here, near, startAs, start, byHand = false, canPaste, onSave, onSaveAll, onOpen, onClose,
 }: {
   backend: Backend
   places: Place[]
@@ -50,8 +73,12 @@ export function AddSheet({
   startAs: Category
   /** A link that opened the app, from the phone's share menu. */
   start: string
+  /** They chose to type the name for that link, so nothing stands between them and the field. What the post says is only offered. */
+  byHand?: boolean
   canPaste: boolean
   onSave: (row: NewRow) => void
+  /** The places of one post that lists several. */
+  onSaveAll?: (rows: NewRow[]) => void
   /** Opens a place that is already on the list. */
   onOpen: (p: Place) => void
   onClose: () => void
@@ -68,11 +95,14 @@ export function AddSheet({
   const [message, setMessage] = useState('')
   const [others, setOthers] = useState<{ name: string; spot: Candidate | null }[]>([])
   const [ideas, setIdeas] = useState<Candidate[]>([])
-  const [cover, setCover] = useState<{ blob: Blob; src: string } | null>(null)
+  const [cover, setCover] = useState<{ blob: Blob; src: string; site: Site } | null>(null)
   const latest = useRef(0)
   /** The place this very link was saved for. */
   const [linked, setLinked] = useState<Place | null>(null)
-  const started = Boolean(d.name.trim() || d.link || d.spot)
+  const site = findLink(d.link)?.site
+  const several = d.several ?? []
+  const picked = d.picked ?? []
+  const started = Boolean(d.name.trim() || d.link || d.spot || several.length)
 
   useEffect(() => void loadDirectory().catch(() => {}), [])
   useEffect(() => () => void (cover && URL.revokeObjectURL(cover.src)), [cover])
@@ -93,7 +123,7 @@ export function AddSheet({
   useEffect(() => keep('draft', started || d.notes.trim() ? d : null), [d])
   useEffect(() => {
     if (start) void onText(start)
-    else if (draft.link && !draft.name && !draft.caption) void onText(draft.link)
+    else if (draft.link && !draft.name && !draft.caption) void onText(draft.link, true)
   }, [])
 
   /** `named`: picked from the list under the name, so its name is what they meant. */
@@ -109,18 +139,40 @@ export function AddSheet({
 
   const twin = useMemo(() => linked ?? findDuplicate(places, d.name, d.spot?.placeId ?? ''), [places, d.name, d.spot, linked])
 
-  async function onText(text: string) {
-    const maps = findMapsLink(text)
-    if (maps && (backend.expandMapsLink || maps.length > 60)) return onMapsLink(maps)
-    const tiktok = findTikTokLink(text)
-    if (tiktok) return onTikTok(tiktok)
-    // A pasted caption, not a name.
-    if (text.length > 60 && /[#📍📌]|lokasi|location/iu.test(text)) return onCaption(text)
+  /** Words that came in at once are a paste. Letter by letter, a link is not finished until it is. */
+  async function onText(text: string, pasted = text.length > d.name.length + 5) {
+    const found = findLink(text)
+    // A caption can have a link in it. The one that was there first is what the caption belongs to.
+    const caption = text.length > 60 && (/[#📍📌]|lokasi|location/iu.test(text) || (pasted && Boolean(d.link)))
+    if (caption && (!found || (d.link && text.length > found.link.length + 60))) return onCaption(text)
+    if (found) return onLink(found.site, found.link)
+    const any = pasted && text.match(ANY)?.[0]
+    if (any) return onOther(any.replace(/^http:/i, 'https:'))
     set({ name: text })
   }
 
+  /** A new link or caption, so nothing of the one before may stay, and an answer that is still on its way is too late. */
+  function begin(part: Partial<Draft>): number {
+    set({ name: '', several: [], picked: [], ...part })
+    setOthers([])
+    setMessage('')
+    return ++latest.current
+  }
+
+  function keepLink(link: string): number {
+    setLinked(places.find((p) => p.link && postOf(p.link) === postOf(link)) ?? null)
+    setCover(null)
+    return begin({ link, caption: '', spot: null, video: undefined })
+  }
+
+  function onOther(link: string) {
+    keepLink(link)
+    setReading('')
+    setMessage('Link kept. Type the name.')
+  }
+
   async function onCaption(caption: string) {
-    const turn = ++latest.current
+    const turn = begin({})
     setReading('Reading the caption')
     const got = await fillFromTikTok({ kind: 'other', caption }, backend, knownAreas, near)
     if (turn !== latest.current) return
@@ -128,8 +180,13 @@ export function AddSheet({
     fillIn(got, caption)
   }
 
-  function fillIn(got: Awaited<ReturnType<typeof fillFromTikTok>>, caption: string, more: Partial<Draft> = {}) {
-    set({ name: got.name, hint: got.hint, spot: got.spot, what: got.cuisine, price: got.price, notes: got.notes, hours: typedHours(got.hours), caption, ...(got.category ? { category: got.category } : {}), ...more })
+  function fillIn(got: Filled, caption: string) {
+    if (got.several.length > 1) {
+      const fresh = got.several.flatMap((o, i) => (known(o) ? [] : [i]))
+      set({ caption, several: got.several, picked: fresh, ...(got.category ? { category: got.category } : {}) })
+      return
+    }
+    set({ name: got.name, hint: got.hint, spot: got.spot, what: got.cuisine, price: got.price, notes: got.notes, hours: typedHours(got.hours), caption, ...(got.category ? { category: got.category } : {}) })
     setOthers(got.others)
     setMessage(
       !got.name ? (got.others.length ? 'The post does not say the name plainly. Is it one of these?' : 'The post does not say which place it is. Type the name.')
@@ -138,69 +195,59 @@ export function AddSheet({
     )
   }
 
-  async function onTikTok(link: string) {
-    const turn = ++latest.current
-    set({ link, name: '', caption: '', spot: null })
-    setLinked(places.find((p) => p.link && bare(p.link) === bare(link)) ?? null)
-    setOthers([])
-    setCover(null)
-    if (!backend.tiktok) {
-      setMessage('Link kept. To fill in the rest by itself, the app needs your Google Sheet connected. Type the name for now.')
-      return
-    }
-    setReading('Reading the TikTok')
-    setMessage('')
-    try {
-      const info = await backend.tiktok(link)
-      if (turn !== latest.current) return
-      if (info.cover) coverBlob(info.cover).then((blob) => turn === latest.current && setCover({ blob, src: URL.createObjectURL(blob) }), () => {})
-      const video = info.kind === 'video' ? info.id : undefined
+  async function onLink(site: Site, link: string) {
+    // A map link says where a place is, and goes with the post that was pasted before it.
+    const turn = site === 'maps' ? begin({}) : keepLink(link)
+    const quiet = byHand && link === findLink(start)?.link && site !== 'maps'
+    if (quiet) setMessage('Link kept. Type the name.')
+    else setReading(READING[site])
+    const read = await readLink(link, backend, knownAreas, near).catch(() => null)
+    if (turn !== latest.current) return
+    setReading('')
+    const info = read?.info
+    if (info?.cover) coverBlob(info.cover).then((blob) => turn === latest.current && setCover({ blob, src: URL.createObjectURL(blob), site }), () => {})
+    if (info?.id) {
       // A short link and a long one can be the same video.
       const seen = load<Record<string, string>>('videos', {})
-      if (info.id) setLinked((old) => old ?? places.find((p) => p.link.includes(`/${info.id}`) || p.ids.some((i) => seen[i] === info.id)) ?? null)
-      if (!info.caption && !info.place) {
-        set({ video })
-        setMessage('Link kept, but this post could not be read. Type the name, or paste the caption.')
-        return
-      }
-      const got = await fillFromTikTok(info, backend, knownAreas, near)
-      if (turn === latest.current) fillIn(got, info.caption, { video })
-    } catch {
-      if (turn === latest.current) setMessage('Link kept, but TikTok did not answer. Type the name.')
-    } finally {
-      if (turn === latest.current) setReading('')
+      const id = info.id
+      setLinked((old) => old ?? places.find((p) => p.link.includes(`/${id}`) || p.ids.some((i) => seen[i] === id)) ?? null)
+      if (site === 'tiktok' && info.kind === 'video') set({ video: id })
     }
+    const got = read?.filled
+    if (quiet) {
+      if (!got) return
+      set({ caption: info?.caption ?? '', ...(got.category ? { category: got.category } : {}) })
+      return setOthers([...(got.name ? [{ name: got.name, spot: got.spot }] : []), ...got.others, ...got.several].filter((o, i, all) => all.findIndex((x) => x.name === o.name) === i))
+    }
+    if (!got) return setMessage(noLuck(read ?? { site, link, info: null, filled: null, why: 'no answer' }))
+    if (site !== 'maps') return fillIn(got, info?.caption ?? '')
+    set({ name: got.name, spot: got.spot, what: got.cuisine, ...(got.category ? { category: got.category } : {}) })
+    setMessage(
+      !got.name ? 'The link does not say what the place is called. Type the name.'
+      : got.spot ? 'Filled in from Google Maps. Change anything that is wrong.'
+      : 'Name taken from Google Maps, but not where it is.',
+    )
   }
 
-  async function onMapsLink(maps: string) {
-    const turn = ++latest.current
-    set({ name: '' })
-    setReading('Opening the Maps link')
-    setMessage('')
-    try {
-      const got = await readMapsLink(backend, maps, near)
-      if (turn !== latest.current) return
-      // The directory knows what kind of place it is, which the link does not say.
-      const known = got.spot && (await searchDirectory(got.name, got.spot).catch(() => [])).find((c) => distance(c, got.spot!) < 300)
-      const kind = guessCategory(got.name) ?? known?.category
-      set({ name: got.name, spot: got.spot && { ...got.spot, address: got.spot.address || known?.address || '', city: got.spot.city || known?.city || '' }, what: cuisineIn(got.name), ...(kind ? { category: kind } : {}) })
-      setMessage(
-        !got.name ? 'The link does not say what the place is called. Type the name.'
-        : got.spot ? 'Filled in from Google Maps. Change anything that is wrong.'
-        : 'Name taken from Google Maps, but not where it is.',
-      )
-    } catch {
-      if (turn === latest.current) setMessage('That Maps link could not be opened. Type the name.')
-    } finally {
-      if (turn === latest.current) setReading('')
-    }
-  }
+  const known = (o: Filled['several'][number]) => findDuplicate(places, o.name, o.spot?.placeId ?? '')
 
   async function paste() {
     try {
       const text = (await navigator.clipboard.readText()).trim()
-      if (text) await onText(text)
+      if (text) await onText(text, true)
       else setMessage('Nothing is copied yet. In TikTok, tap Share, then Copy link.')
+    } catch {
+      nameRef.current?.focus()
+    }
+  }
+
+  async function pasteCaption() {
+    try {
+      const text = (await navigator.clipboard.readText()).trim()
+      const where = site ? SITE[site] : 'the post'
+      if (!text) setMessage(`Nothing is copied yet. Copy the caption in ${where}, then tap Paste the caption.`)
+      else if (text === text.match(ANY)?.[0]) setMessage(`That is still the link. Copy the caption in ${where}, then tap Paste the caption.`)
+      else await onCaption(text)
     } catch {
       nameRef.current?.focus()
     }
@@ -211,32 +258,51 @@ export function AddSheet({
     then()
   }
 
+  /** Where it is, as the sheet writes it down. */
+  const placed = (spot: Candidate | null, area: string) => (spot
+    ? {
+        lat: spot.lat, lng: spot.lng, address: spot.address, area: spot.area, city: spot.city,
+        google_name: spot.name, place_id: spot.placeId, geo_confidence: spot.exact ? 'high' as const : 'medium' as const,
+      }
+    : { lat: '' as const, lng: '' as const, area, geo_confidence: 'skipped' as const })
+
   function save() {
-    const { spot } = d
     const row: NewRow = {
       id: newId(d.category), name: d.name.trim().slice(0, 200), category: d.category, notes: d.notes.trim(), source_link: d.link, visited: false,
       price_raw: d.price.trim(), ...(tidyHours(d.hours) ? { hours: tidyHours(d.hours) } : {}), ...(isFood(d.category) ? { cuisine: d.what.trim() } : { primary_type: d.what.trim() }),
-      ...(spot
-        ? {
-            lat: spot.lat, lng: spot.lng, address: spot.address, area: spot.area, city: spot.city,
-            google_name: spot.name, place_id: spot.placeId, geo_confidence: spot.exact ? 'high' : 'medium',
-          }
-        : { lat: '' as const, lng: '' as const, area: d.hint, geo_confidence: 'skipped' }),
+      ...placed(d.spot, d.hint),
     }
-    if (cover) void coverOf(row.id, cover.blob, d.link).catch(() => {})
+    if (cover) void putPictures([{ id: row.id, blob: cover.blob, fit: 'photo', credit: SITE[cover.site], page: d.link }]).catch(() => {})
     rememberVideo(row.id, d.video)
     finish(() => onSave(row))
+  }
+
+  /** What the post says about prices and hours belongs to one of them, and it does not say which, so it is left out. */
+  function saveAll() {
+    const rows = picked.map((i) => several[i]).map(({ name, spot }): NewRow => {
+      const category = guessCategory(name) ?? spot?.category ?? d.category
+      return {
+        id: newId(category), name: name.trim().slice(0, 200), category, notes: '', source_link: d.link, visited: false, price_raw: '',
+        ...(isFood(category) ? { cuisine: cuisineIn(name) } : {}), ...placed(spot, ''),
+      }
+    })
+    rows.forEach((row) => rememberVideo(row.id, d.video))
+    finish(() => (rows.length === 1 || !onSaveAll ? rows.forEach(onSave) : onSaveAll(rows)))
   }
 
   return (
     <Sheet
       title="Add a place"
       onClose={() => finish(onClose)}
-      footer={started && !reading && (
+      footer={started && !reading && (several.length ? (
+        <Button look="main" onClick={saveAll} disabled={!picked.length} className="w-full text-[1.1875rem]">
+          {picked.length ? `Save ${picked.length} ${picked.length === 1 ? 'place' : 'places'}` : 'Tick what you want'}
+        </Button>
+      ) : (
         <Button look={twin ? 'plain' : 'main'} onClick={save} disabled={!d.name.trim()} className="w-full text-[1.1875rem]">
           {twin ? 'Save it as another place' : d.spot || !d.name.trim() ? 'Save to my list' : 'Save without a location'}
         </Button>
-      )}
+      ))}
     >
       {!started && !reading && (
         <div className="mb-6">
@@ -245,7 +311,7 @@ export function AddSheet({
               <ClipboardPaste className="size-5.5" aria-hidden="true" /> Paste a link
             </Button>
           ) : null}
-          <p className="mt-2.5 text-muted">Copy a link in TikTok or Google Maps, and the rest fills itself in.</p>
+          <p className="mt-2.5 text-muted">Copy a link in TikTok, YouTube or Google Maps, and the rest fills itself in. A link from Instagram is kept, and you add the name.</p>
           <p aria-live="polite" className="mt-2 font-bold empty:hidden">{message}</p>
         </div>
       )}
@@ -257,14 +323,28 @@ export function AddSheet({
           <div className="waiting h-12 rounded-ui" />
           <div className="waiting h-12 w-2/3 rounded-ui" />
         </div>
+      ) : several.length ? (
+        <>
+          <p className="mb-4 font-bold">This post has {several.length} places. Tick the ones you want.</p>
+          <PickList options={several} chosen={new Set(picked)} onChange={(now) => set({ picked: [...now].sort((a, b) => a - b) })} near={near} />
+          {several.some(known) && (
+            <ul className="mt-3 text-muted">
+              {several.map((o, i) => known(o) && <li key={i}><b className="text-ink">{o.name}</b> is on your list already.</li>)}
+            </ul>
+          )}
+          <Button look="quiet" className="mt-2 -ml-4" onClick={() => { set({ several: [], picked: [] }); setMessage('Type the name.') }}>Type a name instead</Button>
+        </>
       ) : (
         <div className="space-y-5">
           {started && (message || cover) && (
             <div className="flex items-start gap-3.5">
-              {cover && <img src={cover.src} alt="Cover of the TikTok" className="h-32 w-24 shrink-0 rounded-thumb object-cover" />}
+              {cover && <img src={cover.src} alt="Cover of the post" className="h-32 w-24 shrink-0 rounded-thumb object-cover" />}
               <div className="min-w-0 flex-1">
                 <p aria-live="polite" className="font-bold empty:hidden">{message}</p>
                 {d.caption && <p className="mt-1.5 line-clamp-4 text-[0.9375rem] text-muted">{d.caption}</p>}
+                {d.link && site !== 'maps' && !d.name.trim() && !d.caption && canPaste && 'clipboard' in navigator && (
+                  <Button className="mt-2.5" onClick={pasteCaption}><ClipboardPaste className="size-5" aria-hidden="true" /> Paste the caption</Button>
+                )}
               </div>
             </div>
           )}
@@ -276,7 +356,7 @@ export function AddSheet({
             />
             {others.length > 0 && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                {d.name && <span className="text-[0.9375rem] text-muted">Or is it</span>}
+                {(d.name || byHand) && <span className="text-[0.9375rem] text-muted">{d.name ? 'Or is it' : 'Is it'}</span>}
                 {others.map((o) => (
                   <Button
                     key={o.name} className="min-h-11 px-3"

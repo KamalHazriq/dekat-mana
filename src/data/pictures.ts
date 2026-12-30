@@ -3,6 +3,7 @@ import { distance } from '../lib/geo'
 import { keepStorage, load, save } from '../lib/device'
 import { hasLocation, kindOf, type Place } from '../lib/places'
 import type { TikTokInfo } from './backend'
+import { youtubeId } from '../lib/links'
 import { loadDirectory, pageOf } from './directory'
 
 export interface Picture {
@@ -267,10 +268,13 @@ function find(p: Place): Picture | null {
     const got = book.get(id)
     if (got) return got
   }
-  if (!p.picture) return null
+  const video = p.picture ? '' : youtubeId(p.link)
+  if (!p.picture && !video) return null
   const same = given.get(p)
   if (same) return same
-  const made: Picture = { src: p.picture, fit: 'photo', credit: 'Wikimedia Commons', page: p.picturePage }
+  const made: Picture = video
+    ? { src: `https://i.ytimg.com/vi/${video}/hqdefault.jpg`, fit: 'photo', credit: 'YouTube', page: p.link }
+    : { src: p.picture, fit: 'photo', credit: 'Wikimedia Commons', page: p.picturePage }
   given.set(p, made)
   return made
 }

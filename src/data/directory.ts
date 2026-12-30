@@ -1,5 +1,6 @@
 import { distance, type Point } from '../lib/geo'
 import { fold, hasLocation, type Place } from '../lib/places'
+import { breaks, isEveryday, squashWords, wordsOf as spoken, type Word } from '../lib/words'
 import type { Candidate } from './backend'
 import { searchOpenStreetMap } from './osm'
 
@@ -251,53 +252,158 @@ export function pageOf(d: Directory, p: Place): string {
 }
 
 /** For names written without spaces, such as #monographdining or @cowboysbarbecuengrill. Built the first time it is needed. */
-let squashed: { of: Directory; map: Map<string, number>; count: Map<string, number>; first: Map<string, number[]> } | null = null
+interface Index {
+  of: Directory
+  /** Every row with a name, by its letters. */
+  map: Map<string, number[]>
+  /** The same by a shorter name: "ZUS Coffee - KIPMall" is a ZUS Coffee, and "Restoran Teng Fung" is called Teng Fung. */
+  short: Map<string, number[]>
+  count: Map<string, number>
+  first: Map<string, number[]>
+}
+let squashed: Index | null = null
 const squash = (s: string) => fold(s).replace(/&amp;|&|\band\b/g, 'n').replace(/[^\p{L}\p{N}]/gu, '')
+const push = <K>(m: Map<K, number[]>, k: K, i: number) => {
+  const there = m.get(k)
+  if (there) there.push(i)
+  else m.set(k, [i])
+}
 
-function index(d: Directory) {
-  if (squashed?.of === d) return squashed
-  const map = new Map<string, number>()
-  const count = new Map<string, number>()
-  const first = new Map<string, number[]>()
-  d.names.forEach((name, i) => {
+/** A name without its branch. */
+const baseOf = (name: string) => name.split(/\s+[-–|]\s+|\s*[,(@|]/)[0].trim()
+
+function* indexing(d: Directory): Generator<undefined, Index> {
+  const x: Index = { of: d, map: new Map(), short: new Map(), count: new Map(), first: new Map() }
+  for (let i = 0; i < d.names.length; i++) {
+    const name = d.names[i]
     const key = squash(name)
-    if (!map.has(key)) map.set(key, i)
+    push(x.map, key, i)
+    const base = baseOf(name)
+    const bare = base.replace(/^(?:restoran|restaurant|kedai makan|kedai kopi|the)\s+/i, '').replace(/\s+(?:restaurant|restoran|sdn\.? bhd\.?|malaysia|kl)$/i, '')
+    for (const s of new Set([squash(base), squash(bare)])) if (s !== key && s.length >= 6) push(x.short, s, i)
     const words = d.plain[i].trim().split(' ')
-    for (const w of new Set(words)) count.set(w, (count.get(w) ?? 0) + 1)
-    first.set(words[0], [...(first.get(words[0]) ?? []), i])
-  })
-  return (squashed = { of: d, map, count, first })
+    for (const w of new Set(words)) x.count.set(w, (x.count.get(w) ?? 0) + 1)
+    push(x.first, words[0], i)
+    if (i % 200 === 0) yield
+  }
+  return x
+}
+function index(d: Directory): Index {
+  if (squashed?.of === d) return squashed
+  for (const r = indexing(d); ; ) {
+    const step = r.next()
+    if (step.done) return (squashed = step.value)
+  }
+}
+/** The same in small steps, so that a phone keeps answering to a finger. For before several posts are read in a row. */
+export async function indexGently(d: Directory) {
+  if (squashed?.of === d) return
+  let since = performance.now()
+  for (const r = indexing(d); ; ) {
+    const step = r.next()
+    if (step.done) return void (squashed = step.value)
+    if (performance.now() - since > 5) {
+      await new Promise((ok) => setTimeout(ok))
+      since = performance.now()
+    }
+  }
 }
 
 const distinctive = (d: Directory, i: number) => d.plain[i].trim().split(' ').some((w) => w.length > 2 && !COMMON.has(w))
 
-/** The business a tag or handle spells out, or null. */
-export function fromTag(d: Directory, tag: string): Candidate | null {
-  const i = index(d).map.get(squash(tag))
-  return i !== undefined && distinctive(d, i) ? candidate(d, i) : null
+/** The businesses a tag or handle spells out. */
+export function fromTag(d: Directory, tag: string): number[] {
+  return (index(d).map.get(squash(tag)) ?? []).filter((i) => distinctive(d, i))
+}
+
+/** The longest name of a business that begins at a word, as its rows and how many words it takes. */
+export function nameAt(d: Directory, words: Word[], from: number, most = 9): { rows: number[]; n: number; name: string } | null {
+  const { map, short } = index(d)
+  if (from >= words.length) return null
+  let last = 1
+  while (last < most && from + last < words.length && !breaks(words[from + last].gap)) last++
+  for (let n = last; n > 0; n--) {
+    const key = squashWords(words, from, n)
+    if (key.length < 3) continue
+    // "Village Park's nasi lemak" is about Village Park.
+    const whole = map.get(key) ?? (/['’`]s$/i.test(words[from + n - 1].raw) ? map.get(key.slice(0, -1)) : undefined)
+    // One word is too little to leave the rest of a name out.
+    const rows = whole ?? (n > 1 ? short.get(key) : undefined)
+    if (!rows) continue
+    const said = words.slice(from, from + n)
+    // Small letters say nothing about how a shop writes its name. The directory does.
+    const small = said.every((w) => w.raw === w.raw.toLowerCase())
+    return { rows, n, name: small ? (whole ? d.names[rows[0]] : baseOf(d.names[rows[0]])) : textOf(said).replace(/['’`]s$/i, (s) => (whole && map.get(key) ? s : '')) }
+  }
+  return null
+}
+
+export interface Resolved {
+  spot: Candidate | null
+  /** How sure that spot is: the only one there is, one of several branches, or none where the post says it is. */
+  how: 'only' | 'branches' | 'elsewhere' | 'unknown'
+  /** Whether a business has exactly this name, and not only a longer one. */
+  exact: boolean
 }
 
 /**
- * Businesses named in running text. Either the text holds the whole name, or it
- * holds a first word that hardly any other business uses.
+ * Where a name is. With `fits` only rows that can be where the post says count. Rows with the same name within a short
+ * walk are one place. A longer name that begins with this one is a branch, or another shop: either way it is not the only one.
  */
-export function namedIn(d: Directory, text: string): { at: Candidate; whole: boolean; times: number }[] {
-  const { map, count, first } = index(d)
-  const words = fold(text).replace(/['’]s\b/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ')
-  const out = new Map<number, { at: Candidate; whole: boolean; times: number }>()
-  const add = (i: number, whole: boolean) => {
-    const old = out.get(i)
-    if (old) old.times++
-    else out.set(i, { at: candidate(d, i), whole, times: 1 })
-  }
-  for (let from = 0; from < words.length; from++) {
-    for (let n = 5; n > 1; n--) {
-      const i = from + n <= words.length ? map.get(squash(words.slice(from, from + n).join(' '))) : undefined
-      // "to go" is not the shop called Togo.
-      if (i !== undefined && distinctive(d, i) && d.plain[i].trim().includes(' ')) add(i, true)
+export function placeOf(d: Directory, name: string, fits: ((p: Point) => boolean) | null, near: Point | null): Resolved {
+  const { map, short, first } = index(d)
+  const key = squash(name)
+  const named = [...new Set([...(map.get(key) ?? []), ...(short.get(key) ?? [])])]
+  const words = plainOf(name)
+  const longer = key.length > 4 && words.trim() ? (first.get(words.trim().split(' ')[0]) ?? []).filter((i) => d.plain[i].startsWith(`${words.trimEnd()} `) && !named.includes(i)) : []
+  const spots = (rows: number[]) => {
+    const out: Candidate[] = []
+    for (const i of rows) {
+      const c = candidate(d, i)
+      if (fits && !fits(c)) continue
+      // The first of a group stays: it is the one whose name is closest.
+      if (!out.some((o) => distance(o, c) < 400)) out.push(c)
     }
-    const w = words[from]
-    if (w.length >= 5 && !COMMON.has(w) && (count.get(w) ?? 0) <= 3) first.get(w)?.slice(0, 2).forEach((i) => add(i, false))
+    return out
   }
-  return [...out.values()]
+  if (!named.length && !longer.length) return { spot: null, how: 'unknown', exact: false }
+  const own = spots(named)
+  const all = [...own, ...spots(longer).filter((c) => !own.some((o) => distance(o, c) < 400))]
+  if (!all.length) return { spot: null, how: 'elsewhere', exact: named.length > 0 }
+  const pool = own.length ? own : all
+  const spot = near ? pool.reduce((a, b) => (distance(near, b) < distance(near, a) ? b : a)) : pool[0]
+  return { spot, how: all.length === 1 ? 'only' : 'branches', exact: own.length > 0 }
 }
+
+export interface Named {
+  rows: number[]
+  name: string
+  /** Where in the words it begins, and how many it takes. */
+  from: number
+  n: number
+  /** Only its first word is there, one that hardly any other business uses. */
+  part: boolean
+}
+
+/** Businesses named in running text. Either it holds the whole name, or a first word that hardly any other business uses. */
+export function namedIn(d: Directory, text: Word[] | string): Named[] {
+  const { count, first } = index(d)
+  const words = typeof text === 'string' ? spoken(text) : text
+  const out: Named[] = []
+  for (let from = 0; from < words.length; ) {
+    // "nama kedai Kamrai": the name begins after both words.
+    const hit = words[from].w === 'kedai' && words[from - 1]?.w === 'nama' ? null : nameAt(d, words, from)
+    if (hit) {
+      out.push({ ...hit, from, part: false })
+      from += hit.n
+      continue
+    }
+    const { w } = words[from]
+    if (w.length >= 5 && !COMMON.has(w) && !isEveryday(w) && (count.get(w) ?? 0) <= 3) for (const i of (first.get(w) ?? []).slice(0, 2)) out.push({ rows: [i], name: d.names[i], from, n: 1, part: true })
+    from++
+  }
+  return out
+}
+export const rowName = (d: Directory, i: number) => d.names[i]
+/** Words as they were written, with what stood between them. */
+export const textOf = (words: Word[]) => words.map((w, i) => (i ? w.gap : '') + w.raw).join('').replace(/\s+/g, ' ').trim()

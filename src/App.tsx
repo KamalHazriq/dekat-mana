@@ -27,6 +27,8 @@ import { AddSheet, hasDraft } from './components/PlaceForm'
 import { PeopleSheet } from './components/PeopleSheet'
 import { PlacePanel } from './components/PlacePanel'
 import { ParcelSheet, say, SendSheet } from './components/SendSheet'
+import { DropsSheet, type Asking } from './components/DropsSheet'
+import { DropsStrip } from './components/DropsStrip'
 import { ShareSheet } from './components/ShareSheet'
 import { ImportButton, SettingsSheet } from './components/SettingsSheet'
 import { TogetherSheet } from './components/TogetherSheet'
@@ -35,6 +37,7 @@ import { WithOthers } from './components/WithOthers'
 import type { Backend, NewRow, Op, Patch } from './data/backend'
 import type { Connection } from './data/bridge'
 import { isFind, rowOf, TOPICS, type Find, type Topic } from './data/finds'
+import { useDrops } from './data/drops'
 import { sortInbox } from './data/inbox'
 import { copyPicture, ownPhoto, usePicture } from './data/pictures'
 import { fetchDrives, fetchRoute, guessMinutes, hasNoRoad, knownDrive, wantsDrive, type Route } from './data/routes'
@@ -165,7 +168,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const query = useDeferredValue(typed)
   const [count, setCount] = useState(PAGE)
   const [pickedId, setPickedId] = useState<string | null>(null)
-  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | 'decide' | 'swipe' | 'rate' | 'foods' | 'ideas' | 'others' | 'together' | 'dayout' | 'send' | 'people' | null>(() => (start || hasDraft() ? 'add' : null))
+  const [form, setForm] = useState<'add' | 'area' | 'settings' | 'connect' | 'inbox' | 'share' | 'decide' | 'swipe' | 'rate' | 'foods' | 'ideas' | 'others' | 'together' | 'dayout' | 'send' | 'people' | 'drops' | null>(() => (start || hasDraft() ? 'add' : null))
   const [toast, setToast] = useState<Toast | null>(() => (hello ? { text: hello } : null))
   const [map, setMap] = useState(mode !== 'preview')
   const [recentre, setRecentre] = useState(0)
@@ -311,6 +314,21 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     })
   }, [inbox, snap.loading])
 
+  // Links shared from other apps while Dekat was closed.
+  const links = useDrops(store, backend, mode === 'sheet' && guestOf === null)
+  /** The one of them that is being saved through the form. */
+  const [typing, setTyping] = useState<Asking | null>(null)
+  /** What brings back the links that were thrown away the last time their sheet was open. */
+  const thrown = useRef<(() => void)[]>([])
+  if (links.box) {
+    links.box.near = origin
+    links.box.areas = areas.map((a) => a.name)
+    links.box.onAdded = (added) => setToast({
+      text: added.length === 1 ? `Added ${added[0].name} from your link` : `Added ${added.length} places from your links`,
+      undo: () => added.forEach((s) => links.box?.undo(s)),
+    })
+  }
+
   // Driving times for what is on screen first.
   const visible: { place: Place & Point }[] = [...extra.flatMap((f) => (hasLocation(f) ? [{ place: f as Find & Point }] : [])), ...near.slice(0, tab === 'insights' && !searching ? ASKED : count)]
   const askFor = visible.map((n) => n.place.ids[0]).join()
@@ -361,8 +379,24 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }, [pickedId])
   const openPlace = useCallback((p: Place) => openId(p.ids[0]), [openId])
   const closePlace = useCallback(() => setPickedId(null), [])
-  const closeForm = useCallback(() => setForm(null), [])
+  const closeForm = useCallback(() => { setForm(null); setTyping(null) }, [])
   const dropMap = useCallback(() => setMap(false), [])
+
+  /** What the form gives: one place, or the places of one post. */
+  function saveNew(rows: NewRow[]) {
+    store.changeAll(rows.map((row) => ({ type: 'add', row })))
+    const link = typing && links.box?.typed(typing, rows)
+    // The other links wait on their sheet, and it says there what this one became, with Undo.
+    if (link?.more) {
+      setTyping(null)
+      return setForm('drops')
+    }
+    setToast({
+      text: rows.length === 1 ? `Saved ${rows[0].name}` : `Saved ${rows.length} places`,
+      undo: backend.canRemove ? () => { store.changeAll(rows.map((row) => ({ type: 'remove', id: row.id }))); link?.back() } : undefined,
+    })
+    closeForm()
+  }
   const rate = useCallback((p: Place) => setVisiting(p.ids[0]), [])
 
   function show(t: Tab) {
@@ -797,21 +831,18 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           here={here}
           near={origin}
           startAs={filter === 'all' ? 'food' : filter}
-          start={start}
+          key={typing?.drop.id}
+          start={typing?.drop.link ?? start}
+          byHand={Boolean(typing)}
           canPaste={mode !== 'preview'}
           onOpen={(p) => {
             closeForm()
             openPlace(p)
           }}
-          onClose={closeForm}
-          onSave={(row) => {
-            store.change({ type: 'add', row })
-            setToast({
-              text: `Saved ${row.name}`,
-              undo: backend.canRemove ? () => store.change({ type: 'remove', id: row.id }) : undefined,
-            })
-            closeForm()
-          }}
+          // Whoever came from the shared links goes back to the others that wait.
+          onClose={typing ? () => { setTyping(null); setForm('drops') } : closeForm}
+          onSave={(row) => saveNew([row])}
+          onSaveAll={saveNew}
         />
       )}
       {form === 'area' && (
@@ -830,7 +861,27 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onClose={closeForm}
         />
       )}
-      {form === 'share' && <ShareSheet onClose={closeForm} />}
+      {form === 'share' && <ShareSheet onAddress={mode === 'sheet' && guestOf === null ? backend.dropAddress : undefined} onClose={closeForm} />}
+      {form === 'drops' && links.box && (
+        <DropsSheet
+          reading={links.reading}
+          asking={links.asking}
+          settled={links.settled}
+          near={origin}
+          onAdd={(a, picks) => void links.box?.add(a, picks)}
+          onType={(a) => { setTyping(a); setForm('add') }}
+          // The sheet says so for all of them at once, when it closes.
+          onSkip={(a) => {
+            const back = links.box?.skip(a)
+            if (back) thrown.current.push(back)
+            const all = thrown.current
+            setToast({ text: all.length === 1 ? 'Link thrown away' : `${all.length} links thrown away`, undo: () => all.forEach((b) => b()) })
+          }}
+          onUndo={(s) => links.box?.undo(s)}
+          onOpen={(id) => { const p = byId(id); if (p) { links.box?.told(); closeForm(); openPlace(p) } }}
+          onClose={() => { links.box?.told(); closeForm() }}
+        />
+      )}
       {form === 'inbox' && (
         <InboxSheet
           fresh={snap.fresh}
@@ -1266,12 +1317,14 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       lines.push(readAt ? `Google Sheets did not answer. Last read ${ago(readAt)}.` : 'Showing a saved copy of your list. Your live sheet did not answer.')
     }
     if (waiting > 0 && problem && !unkept) lines.push(`${waiting} ${waiting === 1 ? 'change is' : 'changes are'} kept here and will be sent when it works again.`)
-    if (!lines.length && !ask) return null
+    const shared = links.reading + links.asking.length + links.settled.length > 0
+    if (!lines.length && !ask && !shared) return null
     const out = guestOf !== null && problem?.code === 'bad_key'
     return (
       <div className="space-y-1 border-b border-rule bg-panel px-5 py-1.5">
         {lines.map((l) => <p key={l} className="py-1.5">{l}</p>)}
         {out && <Button className="mb-2 !bg-ink !text-bg" onClick={onHome}>Back to my own list</Button>}
+        <DropsStrip reading={links.reading} asking={links.asking.length} settled={links.settled.length} before={links.settled.filter((s) => s.before).length} onOpen={() => { thrown.current = []; setForm('drops') }} />
         {ask > 0 && mode === 'sheet' && (
           <p className="flex items-center justify-between gap-3">
             <span className="font-bold">{ask} new {ask === 1 ? 'name' : 'names'} in your sheet</span>

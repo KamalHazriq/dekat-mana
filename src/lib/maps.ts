@@ -39,9 +39,11 @@ export function mapsSearchUrl(text: string): string {
   return `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: text })}`
 }
 
+/** Google in every country, as a whole address: google.com, google.com.my, google.co.uk, google.de. */
+const GOOGLE = '(?:maps\\.app\\.goo\\.gl|goo\\.gl(?=/maps/)|(?:www\\.)?google\\.(?:com(?:\\.[a-z]{2})?|co\\.[a-z]{2}|[a-z]{2})(?=/maps[/?])|maps\\.google\\.(?:com(?:\\.[a-z]{2})?|co\\.[a-z]{2}|[a-z]{2}))'
+const MAPS = new RegExp(`https://${GOOGLE}(?=[/?])[^\\s"'<>]*`, 'i')
 export function findMapsLink(text: string): string {
-  const m = text.match(/https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.[a-z.]+|(?:www\.)?google\.[a-z.]+\/maps)[^\s"'<>]*/i)
-  return m ? m[0] : ''
+  return text.match(MAPS)?.[0] ?? ''
 }
 
 /** The place's name in a full Google Maps link. Links shared from iPhones often have a name and no coordinates. */

@@ -8,6 +8,7 @@ import { Hours, useSign } from '../hooks/useHours'
 import { bearing, compassWord, distance, walks, type Point } from '../lib/geo'
 import { load } from '../lib/device'
 import { sayTime, sayWeek } from '../lib/hours'
+import { findLink, SITE } from '../lib/links'
 import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
 import { astray, describe, hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
@@ -242,7 +243,7 @@ export function PlacePanel({
 
         <ul className="mt-5 divide-y divide-rule border-t border-rule">
           {place.link && !/tiktok\.com/.test(place.link) && (
-            <Line icon={<ExternalLink className="size-5" />} href={place.link}>{hostOf(place.link)}</Line>
+            <Line icon={<ExternalLink className="size-5" />} href={place.link}>{linkWords(place.link)}</Line>
           )}
           {(located || hours) && (
             <Line icon={<Clock className="size-5" />} onClick={() => setTiming(true)}>
@@ -273,6 +274,18 @@ export function PlacePanel({
       )}
     </article>
   )
+}
+
+/** What a kept link is called. */
+function linkWords(link: string): string {
+  const site = findLink(link)?.site
+  return site === 'youtube' ? `Watch it on ${SITE.youtube}` : site === 'instagram' ? `See it on ${SITE.instagram}` : hostOf(link)
+}
+
+/** Where something was read: the site by its own name when Dekat knows it, else its address. */
+export function siteOf(link: string): string {
+  const site = findLink(link)?.site
+  return site ? SITE[site] : hostOf(link)
 }
 
 export const hostOf = (url: string) => {

@@ -20,7 +20,8 @@ And:
 - A line such as "Bowling" or "Beach" has no address. The app offers the nearest real ones, or marks it as something to do anywhere.
 - **Plan a day out**: two to four places in the order with the least driving, with when you would get to each and a warning if it is closed by then.
 - Plan a day to go, and it stands on top of the list. After the day, or after you opened directions, the app asks "Did you go?" and fills in the date.
-- Paste a TikTok or Google Maps link and the form fills itself in: name, type, area, price, notes and the video's cover. Every field can be changed, then or later.
+- **Share a post straight to Dekat** and stay in the app you are in. The next time you open Dekat it reads the link. A place that is plainly named goes on the list by itself, with **Undo**. Anything else waits in a short list, where you tap the right name. A post with several places can be ticked and saved at once.
+- Or paste a TikTok, YouTube or Google Maps link and the form fills itself in: name, type, area, price, notes and the video's cover. Every field can be changed, then or later. An Instagram link is kept, and you type the name or paste the caption.
 - Type a name straight into your sheet instead, and the app picks it up.
 - Every place on the map can say its minutes. Zoom out or move, and the places that come into view get theirs.
 - Driving time and the route for each place, then Google Maps or Waze to get there.
@@ -77,8 +78,14 @@ phone** makes a new key and cuts them all off at once.
 3. Open Dekat from the Home Screen, tap **Connect my Google Sheet**, then **Paste the
    code**. The app on the Home Screen does not share what Safari saved.
 
-To send a place straight from TikTok's share menu, follow **Settings > Share from
-TikTok straight to Dekat**. On Android it is there as soon as the app is installed.
+### 3. Share straight from TikTok
+
+On an iPhone, follow **Settings > Share from other apps to Dekat** once, with the sheet connected. It
+gives you an address and the steps to make a Shortcut with it. After that: **Share**, then **Dekat**, in TikTok, YouTube,
+Instagram or Google Maps, and you stay where you are.
+
+The address has a key of its own, which can add a link and nothing else. It does not open your list. If someone else gets
+it, tap **Make a new address**. On Android, Dekat is in the share menu as soon as the app is installed, and opens with the place filled in.
 
 ### Or start from a list file
 
@@ -103,6 +110,7 @@ the sheet when you connect it. **Never put a list file in this repo.**
 - **Your spelling stays.** Renaming a place in the app does not change the name you typed.
 - **Taking a place off** deletes only rows the app wrote. Yours is hidden in the app and stays in the sheet.
 - Columns are found by their headings, so you can move them.
+- **Links you share** wait with the script and not in a tab, up to 40 of them, until the app has read them.
 
 ### Limits
 
@@ -192,6 +200,7 @@ There is no account and no tracking. To do its job the app asks these services:
 | OpenStreetMap | What you search for, only when you ask to look further. Also the name of a new place from your sheet, when the app's own directory and Google do not know it. With both goes where you are, to about 10 km |
 | Your own script at Google | Your list, links you paste, and names or areas to find on the map |
 | TikTok | A TikTok link you paste, share or play |
+| YouTube | A YouTube link you paste or share. Your script asks for its title and words, and the phone fetches its picture |
 | Google | The place you open and what you search for, only if you added a key |
 | Anthropic | The topic, area and date of a trending search, or the names of places whose hours you ask for, from your own script and only if you added a key |
 
@@ -206,6 +215,10 @@ with the app, so that search stays on the phone. See
   subtitles and the cover. It does not watch the video, so a shop that is only seen or
   never named has to be typed in. TikTok has no official way to ask for these, so this
   can stop working.
+- YouTube links: the title, the words below the video and its picture. Instagram shows posts only to people who are logged
+  in, so nothing can be read there.
+- A post can name a shop that shares its name with another one. The app only adds a place by itself when one plain name fits
+  one spot, but the shop it does not know about is the one it can miss. So look at what it added, and tap **Undo** if it is wrong.
 - An iPhone does not let a web app into the share menu by itself. That takes the one-time Shortcut.
 - Driving times are for the usual traffic at that hour, not for today's. They come from the
   clear-road time of the free road service and a rough curve for the Klang Valley in
@@ -229,7 +242,9 @@ npm run build
 | `src/components` | The screens. `PlaceForm.tsx` adds and edits, `InboxSheet.tsx` reviews new names, `Deck.tsx` is the pile of cards. `Insights.tsx` is that page, with `Radar.tsx` for the circle and `DayCurve.tsx` for the day |
 | `src/data/starter.ts` | The collection Discover opens with, and where each line was read |
 | `src/data/finds.ts` | Places that are not on the list: trending ones and search results |
-| `src/data/autofill.ts` | Turns a TikTok into a filled form |
+| `src/data/posts.ts` | Reads any link: TikTok, YouTube, Google Maps |
+| `src/data/autofill.ts` | Turns what a post says into a filled form, and decides whether it is clear enough to be added without asking. `src/lib/areas.ts` knows the parts of town, `src/lib/words.ts` which words are no names |
+| `src/data/drops.ts` | Links shared from another app: what becomes of each, and Undo |
 | `src/data/inbox.ts` | Pairs names typed in the sheet with places in the app |
 | `src/data/directory.ts` | Search by name, on the phone |
 | `src/data/pictures.ts` | Finds pictures and keeps them on the phone |

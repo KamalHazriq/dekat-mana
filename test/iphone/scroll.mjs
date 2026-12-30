@@ -14,7 +14,7 @@
  * map is held back for the same reason. It opens a list somebody sent, and keeps it.
  */
 import { execFile } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { cpus, loadavg } from 'node:os'
 import { extname, join } from 'node:path'
@@ -24,7 +24,7 @@ const builds = process.argv.slice(2)
 
 // ---------------------------------------------------------------- a short try
 
-const SCREENS = ['A list from a friend', 'Area', 'Nearby', 'Food', 'Discover', 'Insights', 'Been', 'Place page', 'Settings', 'Settings by its title', 'Behind a pulled form', 'Add', 'Pick for me', 'Send places', 'Day out', 'Nearby after sheets']
+const SCREENS = ['A list from a friend', 'Area', 'Nearby', 'Food', 'Discover', 'Insights', 'Been', 'Place page', 'Settings', 'Settings by its title', 'Behind a pulled form', 'Add', 'Pick for me', 'Send places', 'Day out', 'Nearby after sheets', 'From your links', 'Share steps']
 /** These follow from what was open before them, so they cannot be opened again by themselves. */
 const ONCE = ['A list from a friend', 'Settings by its title', 'Behind a pulled form']
 /** The screens asked for, or null for all of them, which is the check. */
@@ -33,7 +33,9 @@ const times = process.env.TIMES?.trim() ? Number(process.env.TIMES) : 0
 /** The times of a short try in which the page stood still, or did not come back to say so. */
 let stills = 0
 {
-  const refuse = (why) => { console.log(`NOTHING WAS TRIED: ${why}`); process.exit(1) }
+  // On a Mac console.log only hands a line over, and one said while leaving is lost. This writes it at once.
+  const sayNow = (line) => { for (let i = 0; i < 1000; i++) try { return writeSync(1, `${line}\n`) } catch (e) { if (e.code !== 'EAGAIN') return } }
+  const refuse = (why) => { sayNow(`NOTHING WAS TRIED: ${why}`); process.exit(1) }
   if (times && !only) refuse('TIMES needs ONLY, with the screens to open again and again')
   if (process.env.TIMES?.trim() && !(Number.isInteger(times) && times >= 1 && times <= 100)) refuse('TIMES has to be a whole number from 1 to 100')
   if (only) {
@@ -44,7 +46,7 @@ let stills = 0
     if (process.env.GITHUB_EVENT_NAME === 'pull_request') refuse('a pull request needs the whole check, so ONLY is not for it')
     builds.splice(1)
     // However it ends, this is the last thing it says.
-    process.on('exit', (code) => console.log(`SHORT TRY, NOT THE WHOLE CHECK: only ${only.join(', ')}${times ? `, ${times} times each` : ''}. ${code ? 'Something went wrong in it' : 'Nothing was stuck in it'}${times ? `, and the page stood still in ${stills} of its times` : ''}. The other screens were not tried.`))
+    process.on('exit', (code) => sayNow(`SHORT TRY, NOT THE WHOLE CHECK: only ${only.join(', ')}${times ? `, ${times} times each` : ''}. ${code ? 'Something went wrong in it' : 'Nothing was stuck in it'}${times ? `, and the page stood still in ${stills} of its times` : ''}. The other screens were not tried.`))
   }
 }
 const wants = (name) => !only || only.includes(name)
@@ -55,6 +57,18 @@ const needed = (name) => name === 'Area' || name === 'Nearby' || (name === 'Sett
 /** Sixteen made-up places around Bandar Sunway, the way one person sends them to another. */
 const SENT = '#list=zlZNNa4NAEIb_iux5C7Nr9iu32t7SlhIDPYiHKZFkSdUSlRJ_fYlummyVwMIed57h_ZiMUfJoKyQ0Ix947Kpd9FRXbb0nFGgMQgqgDJjQEoCSBKstHqO0q37wRHKakVWxRRutsSwqb1ByPQxKDmIySMnfY7AEeOB8CTDw3rCx0Wr87fEMG3mMxSG8d9v36JGUWIwk4GxWUtIdd4W_XTM12mC4CdmetgWWnzW2Pk2D80Ytgmhds7d-PFo6VzSf1fJsyyjtSt_KhXEGmGmmd9a_4KH5ZyXjzhajg4RgiyefpFzPDMj5ntXfV-nsbGJ8KZiYxnhn97pufZCBS7NEULYbLPHaeX42FpQzVqpZEa9db2_CGGYUOOEq6E422NiDR1Jx7E5VB11IUn_Zm6sfUMbVivNprnn-Cw'
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms))
+/**
+ * Ten links shared from other apps that still need a person, the way the app keeps them once they are read: posts about several places with a tick for each,
+ * posts about one place it was not sure of, and one that could not be read. They are made up, and are marked as living on this phone alone, so no sheet is asked.
+ */
+const LINKS = Array.from({ length: 10 }, (_, i) => {
+  const spot = (n) => ({ name: `Warung Contoh ${n}`, address: `Jalan Contoh ${n}, Bandar Sunway`, lat: 3.07 + n / 1000, lng: 101.6 + n / 1000, placeId: '', area: 'Bandar Sunway', city: 'Petaling Jaya', exact: true, category: 'food' })
+  const some = (from, n) => Array.from({ length: n }, (_, k) => ({ name: `Warung Contoh ${from + k}`, spot: k % 4 === 3 ? null : spot(from + k) }))
+  const link = i % 5 === 4 ? `https://www.instagram.com/reel/contoh${i}/` : i % 5 === 3 ? `https://youtu.be/contoh${i}` : `https://www.tiktok.com/@contoh/video/70000000000000000${10 + i}`
+  const several = i % 3 === 0 ? some(i * 10 + 1, 8) : []
+  const filled = { name: several.length ? '' : `Warung Contoh ${i * 10}`, others: several.length ? [] : some(i * 10 + 1, 3), spot: several.length ? null : spot(i * 10), hint: 'Bandar Sunway', category: 'food', cuisine: '', price: '', notes: 'Made up for this check', hours: '', sure: false, clear: false, several }
+  return { drop: { id: `contoh-${i}`, link, at: '2026-12-29' }, site: i % 5 === 4 ? 'instagram' : i % 5 === 3 ? 'youtube' : 'tiktok', filled: i === 8 ? null : filled, about: `A made-up post, number ${i + 1}`, alone: true, at: Date.now() }
+})
 
 // ---------------------------------------------------------------- the page, and a way to ask it things
 
@@ -114,6 +128,16 @@ const server = createServer((req, res) => {
   if (path === '/worker.js') {
     res.setHeader('content-type', 'text/javascript')
     return res.end('postMessage(1)')
+  }
+  // Stands in for the script in the owner's sheet: a list with one place, and nothing to do for anything it is sent. The place is far enough to have a distance: one close by is called Nearby, like the button.
+  if (path === '/sheet') {
+    let text = ''
+    return void req.on('data', (d) => (text += d)).on('end', () => {
+      const asked = JSON.parse(text || '{}')
+      const rows = [['id', 'name', 'category', 'lat', 'lng', 'geo_confidence'], ['fo-c0000001', 'Warung Contoh', 'food', 3.15, 101.71, 'high']]
+      res.setHeader('content-type', 'application/json')
+      res.end(JSON.stringify({ ok: true, data: asked.action === 'sync' ? { rows, fresh: [], tabs: {}, drops: [] } : asked.action === 'list' ? rows : asked.action === 'many' ? { said: asked.ops.map(() => '') } : asked.action === 'dropkey' ? { key: 'y'.repeat(32) } : {} }))
+    })
   }
   if (path === '/warm') {
     res.setHeader('content-type', 'text/html')
@@ -337,6 +361,9 @@ async function aim(name) {
 }
 
 let rows = []
+/** What the page said of itself before it was opened anew. */
+let still = []
+let refused = []
 async function drag(screen, on, find, up = true, again = false) {
   if (up) await js(function () { const p = [...document.querySelectorAll('.sheet-scroll')].findLast((e) => !e.inert); if (p && !document.querySelector('dialog[open]')) p.scrollTop = Math.min(p.scrollTop, 230); return true })
   let from = find ? await place(find, up) : null
@@ -431,8 +458,9 @@ async function again(name, open, tries) {
     const began = Date.now()
     let step = 'opening it'
     let opening = 'never opened', dragging = 'not dragged', picture = 'no picture', still = 'not known'
+    let before = 0
     try {
-      const before = await answers(function () { return window.__still.length })
+      before = await answers(function () { return window.__still.length })
       const start = Date.now()
       // These were left for another page of the app, and what opens them expects the list.
       if (list && i > 1) await button('Nearby')
@@ -456,13 +484,16 @@ async function again(name, open, tries) {
       const taken = Date.now()
       const there = await shot(`${name.replace(/\W+/g, '-')}-${i}`, 300_000)
       picture = `picture ${there ? 'took' : 'failed after'} ${secs(taken)}`
+    } catch (e) {
+      rows.push({ screen: name, on: step, ok: false, note: String(e).slice(0, 200) })
+    }
+    // Asked whatever happened: a form that does not open is not a page that stood still.
+    try {
       await answers(function () { return true })
       await wait(600)
       const gaps = await answers(function () { return window.__still })
       still = gaps.slice(before).filter((g) => g.to).map((g) => `${Math.round((g.to - g.from) / 1000)} s`).join(' and ') || 'never'
-    } catch (e) {
-      rows.push({ screen: name, on: step, ok: false, note: String(e).slice(0, 200) })
-    }
+    } catch { /* it never came back, and that counts as standing still */ }
     if (still !== 'never') stills++
     const bad = rows.slice(from).filter((r) => r.ok === false).length
     console.log(`TIME ${i} of ${times}, ${name}, at ${Math.round((began - opened) / 1000)} s: ${opening}, ${dragging}, ${picture}, page stood still ${still}${bad ? `, ${bad} STUCK` : ''}`)
@@ -486,6 +517,8 @@ async function again(name, open, tries) {
 async function run(build) {
   root = build
   rows = []
+  still = []
+  refused = []
   folder = join(SHOTS, build.replace(/\W+/g, '-'))
   mkdirSync(folder, { recursive: true })
   // A new iPhone shows Safari's start page first, and later a tip that lies over the page. Both are over before the app opens.
@@ -567,9 +600,11 @@ async function run(build) {
   await screen('Day out', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Plan a day out') }, [['a place to tick', 'dialog[open] li label']])
   await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body li button']])
 
+  if (wants('From your links') || wants('Share steps')) await links().catch((e) => rows.push({ screen: 'From your links', on: 'opening the page', ok: false, note: String(e).slice(0, 200) }))
   if (only) return report(build)
   // Whether the page's own rules stood in the way of the page.
-  const rules = await js(function () { return { set: !!document.querySelector('meta[http-equiv="Content-Security-Policy" i]'), refused: [...new Set(window.__refused)] } })
+  const rules = await js(function () { return { set: !!document.querySelector('meta[http-equiv="Content-Security-Policy" i]'), refused: window.__refused } })
+  rules.refused = [...new Set([...refused, ...rules.refused])]
   rows.push({ screen: 'The page’s own rules', on: rules.set ? 'nothing is refused' : 'it has none', ok: rules.refused.length ? false : null, note: rules.refused.slice(0, 4).join('; ') })
 
   // What those rules have to let through: the font of the figures, pictures kept on the phone, and the kinds of worker a map uses.
@@ -591,11 +626,54 @@ async function run(build) {
 
   return report(build)
 }
+/** Links only wait for somebody with a sheet, so the page is opened once more as such a phone. What it had kept is put back afterwards. */
+async function links() {
+  /** Another page in the same tab. It is left a moment later, or the answer to this very question would be lost. */
+  const go = async (path) => {
+    still.push(...(await js(function () { return window.__still })))
+    refused.push(...(await js(function () { return window.__refused })))
+    await js(function (path) { window.__stop = true; setTimeout(() => location.assign(path), 300); return true }, path)
+    await wait(3000)
+    for (let i = 0; i < 60 && !(await js(function (path) { return location.pathname + location.search === path }, path)); i++) await wait(1000)
+  }
+  const app = async () => {
+    await go(`/?${Date.now()}`)
+    for (let i = 0; i < 60 && !(await js(function () { return !!document.querySelector('.sheet-scroll') })); i++) await wait(1000)
+    await wait(2000)
+  }
+  // Its things are changed from a page that is not the app, which would write its own over them.
+  await go('/warm')
+  const kept = await js(function () { return { ...localStorage } })
+  try {
+    await js(function (all) {
+      localStorage.removeItem('dekat.list')
+      localStorage.setItem('dekat.connection', JSON.stringify({ url: `${location.origin}/sheet`, key: 'x'.repeat(64) }))
+      localStorage.setItem('dekat.links', JSON.stringify({ of: `${location.origin}/sheet`, all }))
+      return true
+    }, LINKS)
+    await app()
+    /** The old version, which is only there to compare with, knows nothing of links. In the one that has to pass, a form that does not open is a fault. */
+    const opens = async (title) => {
+      await wait(900)
+      if (root === builds[0] && !(await js(function (title) { return document.querySelector('dialog[open] h2')?.textContent === title }, title))) throw new Error(`“${title}” did not open`)
+    }
+    await screen('From your links', async () => { await reset(); await wait(500); await button('Nearby'); await wait(500); await button('Choose'); await opens('From your links') }, [
+      ['a place to tick', 'dialog[open] li label'], ['a place to pick', 'dialog[open] li li button'], ['a link', 'dialog[open] li a'], ['back down', 'dialog[open] li', false],
+    ])
+    await screen('Share steps', async () => { await reset(); await wait(500); await button('Settings'); await wait(700); await button('Share from other apps'); await opens('Share straight to Dekat') }, [
+      ['a step', 'dialog[open] li'], ['the copy button', 'dialog[open] li button'], ['back down', 'dialog[open] li', false],
+    ])
+  } finally {
+    await go('/warm')
+    await js(function (kept) { localStorage.clear(); for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v); return true }, kept)
+    await app()
+  }
+}
 async function report(build) {
   // A page that did not answer was either busy or not running, and this tells which, and whether the Mac was.
   const since = (l) => l.map((x) => `at ${Math.round((x.from - opened) / 1000)} s ${x.hidden ?? `for ${Math.round((x.to - x.from) / 1000)} s`}`).join(', ') || 'never'
   console.log(`${build}: the Mac at the end, ${(await busy()).line}`)
-  console.log(`${build}: the page stood still ${since(await js(function () { return window.__still }).catch(() => []))}\n  this test stood still ${since(stood)}\n  pictures ${pictures.join(', ') || 'none'}\n  screens began ${rows.filter((r, i) => r.screen !== rows[i - 1]?.screen).map((r) => `${r.screen} ${r.at ?? '?'} s`).join(', ')}`)
+  console.log(`${build}: the page stood still ${since([...still, ...(await js(function () { return window.__still }).catch(() => []))])}\n  this test stood still ${since(stood)}\n  pictures ${pictures.join(', ') || 'none'}\n  screens began ${rows.filter((r, i) => r.screen !== rows[i - 1]?.screen).map((r) => `${r.screen} ${r.at ?? '?'} s`).join(', ')}`)
   for (const r of rows) console.log(`${r.ok === null ? '  -  ' : r.ok ? ' ok  ' : 'STUCK'} ${r.screen.padEnd(20)} ${String(r.on).padEnd(22)} moved ${String(r.moved ?? '').padStart(5)} of ${String(r.could ?? '').padStart(5)}  meant ${r.meant ?? ''}  felt ${r.felt ?? ''}  ${r.note ?? ''}`)
   writeFileSync(`${folder}/results.json`, JSON.stringify(rows, null, 1))
   const stuck = rows.filter((r) => r.ok === false).length
@@ -614,4 +692,9 @@ try {
   await looking
   await Promise.race([send('DELETE', at).catch(() => {}), wait(15_000)])
 }
-process.exit(good ? 0 : 1)
+// Leaving with process.exit() threw away what a slow Mac had not written yet, the line with the totals among it. So it says how it went, and what still holds it open is closed.
+process.exitCode = good ? 0 : 1
+server.close()
+server.closeAllConnections()
+// Should anything else keep it, such as a finger that never came back, it leaves once all that was said is out.
+setTimeout(() => process.stdout.write('', () => process.exit()), 10_000).unref()

@@ -99,6 +99,7 @@ function resetKey() {
   var props = PropertiesService.getScriptProperties();
   props.setProperty('KEY', newKey_());
   props.deleteProperty('PEOPLE');
+  props.deleteProperty('DROP');
   connectPhone();
 }
 
@@ -108,7 +109,10 @@ function newKey_() {
 
 // ---------------------------------------------------------------- requests
 
-function doGet() {
+function doGet(e) {
+  if (e && e.parameter && typeof e.parameter.drop === 'string') {
+    return ContentService.createTextOutput(drop_(e.parameter.drop, String(e.queryString || ''))).setMimeType(ContentService.MimeType.TEXT);
+  }
   return reply_({ ok: true, data: 'Dekat is running. Open the app to use it.' });
 }
 
@@ -147,10 +151,11 @@ function whose_(key) {
 
 var CHANGES = {
   // New names in your own tabs are for you to decide about, not for somebody you share the list with.
-  add: function (req, who) { if (req.from) onlyMe_(who); return add_(req.row || {}, req.from, who); },
-  update: function (req, who) { return update_([].concat(req.ids || []), req.patch || {}, who, req.stamps); },
+  add: function (req, who) { if (req.from || req.drop) onlyMe_(who); return add_(req.row || {}, req.from, who, req.drop); },
+  update: function (req, who) { return update_([].concat(req.ids || []), req.patch || {}, who, req.stamps, who ? '' : req.took); },
   remove: function (req, who) { return remove_(String(req.id || ''), who, req.stamps); },
   link: function (req, who) { onlyMe_(who); return link_(String(req.tab || ''), [].concat(req.keys || []), String(req.id || '-')); },
+  dropped: function (req, who) { onlyMe_(who); return dropped_([].concat(req.ids || [])); },
 };
 
 var ACTIONS = {
@@ -160,9 +165,12 @@ var ACTIONS = {
   update: function (req, who) { return locked_(function () { return CHANGES.update(req, who); }); },
   remove: function (req, who) { return locked_(function () { return CHANGES.remove(req, who); }); },
   link: function (req, who) { return locked_(function () { return CHANGES.link(req, who); }); },
+  dropped: function (req, who) { return locked_(function () { return CHANGES.dropped(req, who); }); },
+  dropkey: function (req, who) { onlyMe_(who); return alone_(function () { return dropKey_(req.fresh === true); }); },
   many: function (req, who) { return locked_(function () { return many_([].concat(req.ops || []), who); }); },
   lookup: function (req) { return lookup_(String(req.query || ''), req.near); },
   tiktok: function (req) { return tiktok_(String(req.url || '')); },
+  youtube: function (req) { return youtube_(String(req.url || '')); },
   mapslink: function (req) { return expandMaps_(String(req.url || '')); },
   // These are paid for with your own Claude key, so only your phones can start them.
   trending: function (req, who) { return trending_(req, who); },
@@ -295,15 +303,114 @@ function many_(ops, who) {
 
 /** One change at a time. What a phone read before its turn may be old by then: see `unchanged_`. */
 function locked_(work) {
-  var lock = LockService.getScriptLock();
-  if (!lock.tryLock(20000)) fail_('busy', 'The sheet is busy. Try again in a moment.');
-  try {
+  return alone_(function () {
     var out = work();
     SpreadsheetApp.flush();
     return out;
+  });
+}
+
+/** The same for work that does not touch the spreadsheet. */
+function alone_(work) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) fail_('busy', 'The sheet is busy. Try again in a moment.');
+  try {
+    return work();
   } finally {
     lock.releaseLock();
   }
+}
+
+// ---------------------------------------------------------------- links from the share menu
+
+/**
+ * A phone's share menu sends a link here, and it waits until the app reads it. The key for this is in the address, where it
+ * is easier to see than the others, so it can add a link and nothing else.
+ */
+function dropKey_(fresh) {
+  var props = PropertiesService.getScriptProperties();
+  if (fresh || !props.getProperty('DROP')) props.setProperty('DROP', newKey_());
+  return { key: props.getProperty('DROP') };
+}
+
+var MOST_DROPS = 40;
+/** Google keeps 9 KB in one property. */
+var DROPS_ROOM = 9000;
+var MAX_LINK = 300;
+
+/** Answers with one sentence for the phone to show. It never says anything about the list, or what went wrong inside. */
+function drop_(key, query) {
+  try {
+    var mine = PropertiesService.getScriptProperties().getProperty('DROP');
+    if (!mine || !same_(key, mine)) return 'This address does not work any more. In Dekat, open Settings, then Share from other apps.';
+    // The link comes last and may hold an & of its own, so it is not read from the parts Google makes.
+    var at = query.search(/(^|&)link=/);
+    var link = at < 0 ? '' : shared_(query.slice(query.indexOf('link=', at) + 5));
+    if (!link) return 'Dekat does not know this kind of link.';
+    if (link.length > MAX_LINK) return 'That link is too long. Paste it into Dekat instead.';
+    return alone_(function () {
+      var all = drops_();
+      if (all.some(function (d) { return d.link === link; })) return 'That link is already waiting.';
+      var more = JSON.stringify(all.concat({ id: newKey_().slice(0, 8), link: link, at: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd') }));
+      // A link is plain ASCII by now, so letters are bytes.
+      if (all.length >= MOST_DROPS || more.length > DROPS_ROOM) return all.length + ' links are waiting. Open Dekat first.';
+      PropertiesService.getScriptProperties().setProperty('DROPS', more);
+      return 'Saved. Dekat reads it when you open it.';
+    });
+  } catch (err) {
+    return err && err.code === 'busy' ? 'Dekat is busy. Share it again in a moment.' : 'Dekat could not save that. Share it again in a moment.';
+  }
+}
+
+/** The links that wait, oldest first. */
+function drops_() {
+  try {
+    return JSON.parse(PropertiesService.getScriptProperties().getProperty('DROPS') || '[]').filter(function (d) { return d && d.id && d.link; });
+  } catch (err) {
+    return [];
+  }
+}
+
+/** These are dealt with. Saying so twice does no harm. */
+function dropped_(ids) {
+  var all = drops_();
+  var left = all.filter(function (d) { return ids.indexOf(d.id) < 0; });
+  if (left.length < all.length) PropertiesService.getScriptProperties().setProperty('DROPS', JSON.stringify(left));
+  return { dropped: all.length - left.length };
+}
+
+/** Finds the link in what a phone sent, which may be encoded or not, and may be a whole sentence. */
+function shared_(text) {
+  // A new line ends a link, also when only the spaces and lines were encoded.
+  var link = cleanLink_(text.replace(/%0[ad]/gi, ' '));
+  if (link) return link;
+  try {
+    return cleanLink_(decodeURIComponent(text.replace(/%(?![0-9a-f]{2})/gi, '%25')));
+  } catch (err) {
+    return '';
+  }
+}
+
+/** The same sites as src/lib/links.ts in the app. Only what is needed to open the link is kept, and nothing that says who shared it. */
+function cleanLink_(text) {
+  var m = text.match(/https?:\/\/((?:[\w-]+\.)?tiktok\.com\/[\w@][\w.@\/-]*)/i) ||
+    text.match(/https?:\/\/((?:www\.)?instagram\.com\/(?:[\w.]+\/)?(?:p|reels?|tv|share)\/\w[\w\/-]*)/i) ||
+    text.match(/https?:\/\/((?:(?:www|m|music)\.)?youtube\.com\/(?:shorts|live)\/[\w-]+|youtu\.be\/[\w-]+)/i) ||
+    text.match(/https?:\/\/(maps\.app\.goo\.gl\/[\w-]+|goo\.gl\/maps\/[\w-]+)/i);
+  if (m) return https_(m[1].replace(/\.+$/, ''));
+  m = text.match(/https?:\/\/((?:(?:www|m|music)\.)?youtube\.com\/watch)\?(?:[^\s"'<>#]*?&)?(v=[\w-]+)/i);
+  if (m) return https_(m[1] + '?' + m[2]);
+  // A long Google Maps link holds the name and the spot, so all of it is kept but the parts that only count visits.
+  m = text.match(/https?:\/\/((?:maps\.google\.(?:com(?:\.[a-z]{2})?|co\.[a-z]{2}|[a-z]{2})(?=[\/?])|(?:www\.)?google\.(?:com(?:\.[a-z]{2})?|co\.[a-z]{2}|[a-z]{2})\/maps(?=[\/?]))[^\s"'<>#]*)/i);
+  if (!m) return '';
+  var parts = m[1].split('?');
+  var asks = parts.slice(1).join('?').split('&').filter(function (p) { return p && !/^(utm_\w+|g_st|g_ep|entry|authuser|hl|shorturl|skid|coh|tts)=/i.test(p); });
+  return https_(parts[0] + (asks.length ? '?' + asks.join('&') : '')).replace(/[^\x21-\x7e]+/g, encodeURIComponent);
+}
+
+function https_(rest) {
+  var end = rest.search(/[\/?]/);
+  return 'https://' + rest.slice(0, end).toLowerCase() + rest.slice(end);
 }
 
 // ---------------------------------------------------------------- the sheet
@@ -411,7 +518,7 @@ function addColumns_(s, row) {
   });
 }
 
-function add_(row, from, who) {
+function add_(row, from, who, drop) {
   var id = String(row.id || '');
   if (!/^[a-z]{2}-[0-9a-f]{8}$/.test(id) || !String(row.name || '').trim()) {
     fail_('bad_request', 'A new place needs an id and a name.');
@@ -425,6 +532,9 @@ function add_(row, from, who) {
   var cols = columns_(s);
   // The phone resends when a reply is lost. The same id again means it already worked.
   var there = rowsById_(s, cols.id)[id];
+  // Another phone read the same link and has dealt with it. The link itself stays here until `dropped`: one post can bring several places.
+  // Nobody asked for this place, so it does not bring back one that was taken off meanwhile either.
+  if (drop && !drops_().some(function (d) { return d.id === drop; })) return { id: id, already: true };
   if (there) {
     // Or that a place which was only hidden is wanted back.
     if (cols.hidden && String(s.getRange(there, cols.hidden).getValue()).toLowerCase() === 'true') s.getRange(there, cols.hidden).setValue('');
@@ -455,7 +565,7 @@ function add_(row, from, who) {
   return { id: id };
 }
 
-function update_(ids, patch, who, stamps) {
+function update_(ids, patch, who, stamps, took) {
   Object.keys(patch).forEach(function (name) {
     if (EDITABLE.indexOf(name) < 0) fail_('bad_request', 'The app may not change "' + name + '".');
   });
@@ -476,7 +586,7 @@ function update_(ids, patch, who, stamps) {
     if (!cols[name]) return;
     found.forEach(function (r) { s.getRange(r, cols[name]).setValue(safe_(patch[name])); });
   });
-  quietly_(function () { own.forEach(function (o) { changeOwn_(o, patch); }); });
+  quietly_(function () { own.forEach(function (o) { changeOwn_(o, patch, took); }); });
   return { updated: found.length };
 }
 
@@ -676,8 +786,8 @@ function sync_(who) {
     });
   });
   if (at('visited') >= 0) Object.keys(done).forEach(function (id) { byId[id][at('visited')] = done[id]; });
-  // New names in your own tabs are for you to look at.
-  return who ? { rows: rows, stamps: stamps, fresh: [], tabs: {}, who: who, owner: owner_() } : { rows: rows, stamps: stamps, fresh: fresh.slice(0, 400), tabs: tabs, who: '', owner: owner_() };
+  // New names in your own tabs are for you to look at, and so are the links you shared.
+  return who ? { rows: rows, stamps: stamps, fresh: [], tabs: {}, who: who, owner: owner_() } : { rows: rows, stamps: stamps, fresh: fresh.slice(0, 400), tabs: tabs, who: '', owner: owner_(), drops: drops_() };
 }
 
 function stamps_(rows) {
@@ -716,7 +826,7 @@ function stars_(n) {
 }
 
 /** Copies a change to your own row. Words you typed yourself are only replaced when the app showed those same words. */
-function changeOwn_(o, patch) {
+function changeOwn_(o, patch, took) {
   var at = o.opened.at;
   var set = function (k, v) {
     if (at[k] !== undefined) o.opened.sheet.getRange(o.item.row, at[k] + 1).setValue(safe_(v));
@@ -731,6 +841,8 @@ function changeOwn_(o, patch) {
   else if ('visited' in patch && !been && o.item.done && isDay_(o.item.date)) set('date', '');
   if ('rating' in patch) set('stars', stars_(patch.rating));
   if ('source_link' in patch && patch.source_link && !o.item.link) set('link', patch.source_link);
+  // Undo of a link that the app wrote here a moment ago. A link you typed is never emptied.
+  else if (patch.source_link === '' && took && at.link !== undefined && String(o.opened.sheet.getRange(o.item.row, at.link + 1).getValue()).trim() === String(took)) set('link', '');
   if ('price_raw' in patch && patch.price_raw && patch.price_raw !== o.item.price) set('price', patch.price_raw);
   if ('area' in patch && patch.area && !o.item.area) set('area', patch.area);
   // Your spelling stays. The app remembers that it is this place.
@@ -885,6 +997,17 @@ var TIKTOK = /^https:\/\/([a-z0-9-]+\.)?tiktok\.com\//i;
 var GOOGLE_MAPS = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl|maps\.google\.com|www\.google\.com|google\.com|consent\.google\.com)\//i;
 
 /**
+ * Letters that cannot be seen, and those that turn a line around. A name made of them would be a place with nothing to tap on. The one that
+ * joins two emoji is kept.
+ */
+var UNSEEN = /(?![\n\t])[\p{Cc}\p{Cs}\u00ad\u115f\u1160\u200b\u200c\u200e\u200f\u202a-\u202e\u2060-\u2069\u2800\u3164\ufeff\uffa0]/gu;
+
+/** Words from somebody else's page. Cut last, and never in the middle of an emoji. */
+function said_(v, max) {
+  return typeof v === 'string' ? v.replace(UNSEEN, '').trim().slice(0, max).replace(/[\ud800-\udbff]$/, '').trim() : '';
+}
+
+/**
  * Reads what a TikTok's public page says: the caption, the place it is tagged with,
  * the words on screen and the spoken words. TikTok has no official way to ask for
  * these, so this can stop working if they change the page. Then every field comes
@@ -908,7 +1031,7 @@ function tiktok_(url) {
     return out;
   }
   if (!item) return out;
-  var text = function (v, max) { return typeof v === 'string' ? v.trim().slice(0, max) : ''; };
+  var text = said_;
   out.caption = text(item.desc, 2200);
   out.author = text(item.author && item.author.uniqueId, 60);
   if (item.poi && item.poi.name) {
@@ -936,6 +1059,35 @@ function subtitles_(infos) {
   var res = UrlFetchApp.fetch(best.Url, { followRedirects: false, muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) return '';
   return res.getContentText().replace(/^WEBVTT.*$/m, '').replace(/^.*-->.*$/gm, '').replace(/\s+/g, ' ').trim().slice(0, 3000);
+}
+
+/**
+ * What a YouTube video says about itself, in the same form as a TikTok. The title and who made it come from the address YouTube
+ * offers for this. The words below the video are only on its page. When that cannot be read, the title is still there.
+ */
+function youtube_(url) {
+  var m = url.match(/^https:\/\/(?:(?:(?:www|m|music)\.)?youtube\.com\/(?:(?:shorts|live)\/|watch\?(?:[^#]*?&)?v=)|youtu\.be\/)([\w-]{1,20})(?![\w-])/i);
+  if (!m) fail_('bad_link', 'That is not a link to a YouTube video.');
+  var out = { kind: 'video', id: m[1], caption: '', author: '', place: null, onScreen: [], spoken: '', handles: [], cover: '' };
+  // Only these two addresses are asked, and they are not followed anywhere else.
+  var page = 'https://www.youtube.com/watch?v=' + m[1];
+  var got = UrlFetchApp.fetchAll(['https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent(page), page].map(function (u) {
+    return { url: u, followRedirects: false, muteHttpExceptions: true };
+  }));
+  var about = null;
+  try {
+    about = got[0].getResponseCode() === 200 && JSON.parse(got[0].getContentText());
+  } catch (err) { /* not an answer */ }
+  if (!about || typeof about.title !== 'string') return out;
+  out.author = said_(about.author_name, 60);
+  out.cover = 'https://i.ytimg.com/vi/' + m[1] + '/hqdefault.jpg';
+  var below = '';
+  try {
+    var said = got[1].getResponseCode() === 200 && got[1].getContentText().match(/"shortDescription":("[^"\\]*(?:\\.[^"\\]*)*")/);
+    if (said) below = JSON.parse(said[1]);
+  } catch (err) { /* the title is enough */ }
+  out.caption = said_(said_(about.title, 2200) + '\n' + said_(below, 2200), 2200);
+  return out;
 }
 
 /** Turns a short Google Maps share link into the full one, which holds the coordinates. */
