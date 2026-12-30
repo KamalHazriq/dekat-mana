@@ -54,9 +54,12 @@ async function readMaps(link: string, backend: Backend, near: Point | null): Pro
   // A place that was looked up by its name has to have that name, and be the only one with it.
   const sure = Boolean(name && spot?.exact && sameName(spot.name.split(',')[0], name))
   const d = sure && !pinned ? await loadDirectory().catch(() => null) : null
-  const clear = sure && (pinned || Boolean(d && placeOf(d, name, null, near).how === 'only'))
+  // Without its own pin the link may only say where the map stood. The directory has to agree, and then its spot is the better one.
+  const known = d && placeOf(d, name, null, near)
+  const agreed = known?.how === 'only' && known.spot && spot && distance(known.spot, spot) < 300 ? known.spot : null
+  const clear = sure && (pinned || Boolean(agreed))
   return {
     name, others: [], hint: '', category, cuisine: category === 'activity' ? '' : cuisineIn(name), price: '', notes: '', hours: '', several: [], sure, clear,
-    spot: spot && { ...spot, address: spot.address || around?.address || '', city: spot.city || around?.city || '' },
+    spot: spot && { ...spot, ...(agreed ? { lat: agreed.lat, lng: agreed.lng } : {}), address: spot.address || around?.address || '', city: spot.city || around?.city || '' },
   }
 }

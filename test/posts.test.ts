@@ -170,6 +170,13 @@ describe('reading a link', () => {
     expect((await go('https://www.google.com/maps/place/Warung+Zz/@3.13,101.62,17z', {}))?.filled).toMatchObject({ name: 'Warung Zz', clear: false })
     // A name to search for, or the middle of the map, is not where the place is.
     for (const l of ['https://www.google.com/maps/place/Warung+Zz/@3.13,101.62,17z?q=Warung+Zz', 'https://www.google.com/maps/place/Warung+Zz/?ll=3.13,101.62']) expect((await go(l, {}))?.filled, l).toMatchObject({ name: 'Warung Zz', clear: false })
+    // A shop the directory knows goes where the directory has it, and is asked about when the map stood somewhere else.
+    const middle = (at: string) => go(`https://www.google.com/maps/place/Village+Park+Restaurant/@${at},17z`, {})
+    expect((await middle('3.0500,101.7000'))?.filled?.clear).toBe(false)
+    const near = (await middle('3.1385,101.6230'))?.filled
+    expect(near?.clear).toBe(true)
+    expect(near?.spot?.lat).not.toBe(3.1385)
+    expect(near?.spot?.lat).toBeCloseTo(3.1377, 2)
   })
   it('knows the links of all four, also from the share menu', () => {
     expect([TT, YT, IG, MAP].map((l) => findLink(`(${l}).`))).toEqual([['tiktok', TT], ['youtube', YT], ['instagram', IG], ['maps', MAP]].map(([site, link]) => ({ site, link })))
