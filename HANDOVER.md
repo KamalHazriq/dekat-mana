@@ -160,9 +160,9 @@ files. This is what it does not say.
   in a script property, never in a tab, and gives them to the owner's app with `sync`. The app reads each link once a reading of the sheet has come in, and
   sends `dropped` after the places. A place that was added without asking carries the link's id, and the script leaves it out when another phone has dealt with that link. What a person picked is always written.
   With an older script there are no such links, and nothing of this shows. Posting from a Shortcut does not work, because Google answers with a redirect, so it is a plain request.
-- **What makes a place clear enough** is `isClear` in `src/data/autofill.ts`. In 4,400 made-up posts 1,451 were clear, and one of them was wrong (measured before `servesPeople`, `isGathering` and `pointsElsewhere` came in, which only make it ask more). With 3 of 10 shops taken out of the
+- **What makes a place clear enough** is `isClear` in `src/data/autofill.ts`. In 4,400 made-up posts 1,360 were clear, and one of them was wrong. None of those posts had an ordinary shop tagged, so what `servesPeople` costs is not known. With 3 of 10 shops taken out of the
   directory about 3 in 100 were, nearly always another shop of the same name in the same area. A building that a post was filmed in, and a shop that is only named on the way
-  ("5 minutes from", "but it was full"), are never clear: `isBuilding`, `passedBy`, `isDoubtful` and the three above in `src/lib/words.ts` are lists of words, so a new way of saying it can get through. Loosen it only with a measurement.
+  ("5 minutes from", "but it was full"), are never clear: `isBuilding`, `passedBy`, `isDoubtful`, `servesPeople`, `isGathering` and `pointsElsewhere` in `src/lib/words.ts` are lists of words, so a new way of saying it can get through. Loosen it only with a measurement.
 - **Travels in links after `#`:** connect codes, sent places, choosing together. It never reaches a server.
 - **Updates:** the service worker waits (`registerType: 'prompt'`). People see the new version only after they tap the notice.
 - **Drive times:** OSRM at `routing.openstreetmap.de` gives the time on an empty road, and that is what is stored.
