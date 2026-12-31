@@ -1,4 +1,4 @@
-import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, Minus, Plus, Route as RouteIcon, Search, Settings2, Star, Users, X } from 'lucide-react'
+import { ChevronDown, Dices, Layers, LocateFixed, LocateOff, MapPin, Minus, Plus, Route as RouteIcon, Search, Settings2, Star, Users, X } from 'lucide-react'
 import { Component, lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { AreaSheet, type PickedArea } from './components/AreaSheet'
 import { addFresh, InboxSheet } from './components/InboxSheet'
@@ -25,6 +25,7 @@ import type { MapProps } from './map/MapView'
 import { sameTags, tagOf, type Tags } from './map/tags'
 import { AddSheet, hasDraft } from './components/PlaceForm'
 import { PeopleSheet } from './components/PeopleSheet'
+import { PinGuide, PinMark } from './components/PinGuide'
 import { PlacePanel } from './components/PlacePanel'
 import { ParcelSheet, say, SendSheet } from './components/SendSheet'
 import { DropsSheet, type Asking } from './components/DropsSheet'
@@ -51,6 +52,7 @@ import { ago, keepStorage, load, save } from './lib/device'
 import { BANDS, bandOf, bearing, distance, formatDistance, walkMinutes, walks, type Point } from './lib/geo'
 import { foodOf, foodsIn, type Food } from './lib/foods'
 import { placeless } from './lib/ideas'
+import type { Sort } from './lib/kinds'
 import { useBack } from './lib/layers'
 import { rowFrom, type Arrival } from './lib/pack'
 import { areasOf, findDuplicate, hasLocation, matches, nearestFirst, type Cell, type Place } from './lib/places'
@@ -113,12 +115,12 @@ interface Toast {
 }
 
 type Filter = 'all' | 'food' | 'cafe' | 'activity' | 'date'
-const FILTERS: { value: Filter; label: string }[] = [
+const FILTERS: { value: Filter; label: ReactNode }[] = [
   { value: 'all', label: 'All' },
   { value: 'food', label: 'Food' },
   { value: 'cafe', label: 'Cafes' },
   { value: 'activity', label: 'Activities' },
-  { value: 'date', label: 'Dates' },
+  { value: 'date', label: <>Date<span className="max-[359px]:hidden"> idea</span>s</> },
 ]
 const PASS: Record<Filter, (p: Place) => boolean> = {
   all: (p) => !p.visited,
@@ -417,6 +419,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (f !== filter || kind) setFood(kind)
     setFilter(f)
   }
+  /** What the pins mean is told once. Settings has it for later. */
+  const [guide, setGuide] = useState(() => !load('guide', false))
+  const learned = () => { save('guide', true); setGuide(false) }
   const seeKind = useCallback((sort: Exclude<Filter, 'all'>, kind: Food | '') => {
     setFood(kind)
     setFilter(sort)
@@ -918,6 +923,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           onPhone={onPhone}
           onDisconnect={() => { save('searches', null); onDisconnect() }}
           search={trend.search}
+          onKind={(s) => { closeForm(); closePlace(); setQuery(''); setAsking(false); seeKind(s, '') }}
           onClose={closeForm}
         />
       )}
@@ -1041,27 +1047,28 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }
 
   function chips() {
-    const row = <T extends string>(label: string, options: { value: T; label: ReactNode }[], value: T, set: (v: T) => void) => (
+    const row = <T extends string>(label: string, options: { value: T; label: ReactNode }[], value: T, set: (v: T) => void, pins = false) => (
       <div role="group" aria-label={label} className="flex flex-wrap px-2 pt-1 pb-2">
         {options.map((o) => {
           const on = value === o.value && !searching
           return (
             <button
               key={o.value} type="button" aria-pressed={on} onClick={() => { set(o.value); setQuery('') }}
-              className={`min-h-11 min-w-11 grow rounded-[14px] px-2.5 text-[1.0625rem] font-bold beside:grow-0 ${on ? 'bg-white text-board-ink' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
+              className={`min-h-11 min-w-11 grow rounded-[14px] font-bold beside:grow-0 ${pins ? 'grid justify-items-center gap-0.5 px-1.5 py-1 text-[1rem] leading-tight' : 'px-2.5 text-[1.0625rem]'} ${on ? 'bg-white text-board-ink' : 'text-white hover:bg-white/12 active:bg-white/20'}`}
             >
-              {o.label}
+              {pins && (o.value === 'all' ? <span className="grid size-6 place-items-center" aria-hidden="true"><MapPin className="size-5.5" strokeWidth={2.4} /></span> : <PinMark sort={o.value as Sort} className="size-6" />)}
+              <span>{o.label}</span>
             </button>
           )
         })}
       </div>
     )
     if (searching) return <div className="h-2" />
-    if (tab === 'new') return row('What to show', FILTERS.filter((f): f is { value: Topic; label: string } => f.value !== 'all'), topic, setTopic)
+    if (tab === 'new') return row('What to show', FILTERS.filter((f): f is { value: Topic; label: ReactNode } => f.value !== 'all'), topic, setTopic, true)
     if (tab === 'been' && !shown.length) return <div className="h-2" />
     if (tab === 'been') return row('Order', [{ value: 'latest', label: 'Latest' }, { value: 'best', label: 'Best rated' }], order, setOrder)
     if (tab === 'insights') return origin ? row('How far', LIMITS.map((n) => ({ value: String(n), label: n === 60 ? '1 h' : <>{n}<span className="max-[359px]:sr-only"> min</span></> })), String(limit), (v) => setLimit(Number(v))) : <div className="h-2" />
-    return row('What to show', FILTERS.filter((f) => f.value === 'all' || f.value === filter || snap.places.some(PASS[f.value])), filter, choose)
+    return row('What to show', FILTERS.filter((f) => f.value === 'all' || f.value === filter || snap.places.some(PASS[f.value])), filter, choose, true)
   }
 
   function nearby() {
@@ -1069,6 +1076,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       <>
         {/* The box is there before its words, or a screen reader does not say them. */}
         <div role="status">{notice()}</div>
+        {guide && snap.places.length > 0 && (
+          <div data-first className="card mx-2 mt-2 px-4 pt-3 pb-1"><PinGuide onSee={(s) => { choose(s); learned() }} onDone={learned} /></div>
+        )}
         {plans()}
         {kinds()}
         {near.length > 0 && origin && groups()}

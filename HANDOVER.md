@@ -47,13 +47,13 @@ Start by telling me, in a few lines, what state the app is in and what you sugge
 
 ## Where things stand
 
-Everything up to #27 is merged, and every merge to `main` goes live by itself.
+Everything up to #29 is merged, and every merge to `main` goes live by itself.
 
 | Thing | State |
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
-| Unit tests | 683 pass |
-| iPhone check (Safari on a simulator) | Passed on #21 to #25 and #27, each as it was merged. On #27: 40 scroll, 0 stuck. It cannot draw the map, so the map was looked at in WebKitGTK |
+| Unit tests | 691 pass, and 6 for the shop bot (`python -m unittest scripts/shops_test.py`, needs pillow) |
+| iPhone check (Safari on a simulator) | Passed on #21 to #25 and #27, each as it was merged. On #27: 40 scroll, 0 stuck. On #29 it was red: 35 scroll and 2 stuck beside stops of the whole page for up to 59 seconds, then the same screens passed 42 of 42 in a short try. The owner chose to go live. It cannot draw the map, so the map was looked at in WebKitGTK |
 | Script in the owner's sheet | Up to date. The owner published version 8 on 30 December 2026 at 20:20 UTC, and says it is `apps-script/Code.gs` as on `main` at `639f0d4` (#27). The session that wrote this line could not look at it in Google |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |
 | Claude key and Google Maps key | Not added by the owner, as far as is known. Both are optional and cost money |
@@ -94,6 +94,8 @@ All of it between 26 and 28 December 2026. The pull requests hold the details.
 | #17 | The glass look in five colours, and a much faster app |
 | #18 | Times with usual traffic, km on every place, bigger pins, cards that rise under a mouse, a solid header while scrolling |
 | #21 | Insights, a calmer look, minutes on far places too, the fixes of the audit, forms that can be pulled down, and rules for which code may run |
+| #27, #29 | Sharing a link from TikTok, YouTube or Google Maps straight to Dekat, then shorter steps for the Shortcut |
+| After #29 | What the pins mean, a drawing on every tag, a picture for every place, **TikToks**, **Menu** and **Photos** on each page, and the shop bot |
 | After #21 | A button for a photo in the message after a visit, and more room with very large letters |
 
 ## The audit of December 2026
@@ -169,8 +171,14 @@ files. This is what it does not say.
 - **Drive times:** OSRM at `routing.openstreetmap.de` gives the time on an empty road, and that is what is stored.
   `src/lib/traffic.ts` adds what is usual for the hour when it is read. The service is free and shared, so be gentle with it.
 - **Pictures**, in order: the owner's own photo, a TikTok's cover (needs the sheet), a Wikipedia photo for sights, the business's
-  Facebook page picture. Each place is asked about once. Raise `LOOK` in `src/data/pictures.ts` when looking gets better, and
+  Facebook page picture. When there is no photo, the one from the shop's own website goes before a logo, and an example of the dish or the
+  outing comes last and says so (`exampleOf`). Each place is asked about once. Raise `LOOK` in `src/data/pictures.ts` when looking gets better, and
   places that came up empty are asked about once more.
+- **The shop bot** (`scripts/shops.py`, `.github/workflows/shops.yml`) runs on the 3rd of each month, or by hand under **Actions > Shop bot > Run
+  workflow**. It reads the websites of the shops in the public directory, never the owner's list, and keeps the address of a picture and of a menu. It
+  asks robots.txt first and leaves out Facebook, Instagram, TikTok, Google, Grab and foodpanda, whose rules forbid it. What it finds goes to the
+  branch `shop-data`, and `deploy.yml` puts that file in the app. In December 2026 the directory had 12,377 shops with a website, on 8,195 pages. GitHub turns
+  a schedule off after 60 days without a change to the repo: turn it on again on that page. **It has never run for real yet.**
 - **Search by name** reads `public/places/klang-valley.txt`, 78,000 places from Overture Maps. `hours.txt` beside it is made by
   `scripts/hours.mjs` from OpenStreetMap.
 
@@ -194,6 +202,7 @@ files. This is what it does not say.
 
 - Loosening the match between a place and a business page brings the wrong shop's picture. In a trial most of the extra matches were
   wrong, such as the mall or the shop next door. `pageOf` in `src/data/directory.ts` is strict on purpose.
+- Example photos come from Wikimedia Commons, which allows about 50 downloads in 10 minutes and then asks for a wait. Keep to it.
 - Free pictures are nearly used up: about 4 in 10 of the owner's places have one. Most small shops have no free picture online, and many Facebook
   pages have a blank one. More will come from the owner's own photos and TikTok covers, not from more searching.
 - A pin with low confidence may be on the wrong place. `astray()` in `src/lib/places.ts` finds these, and the app says "The pin may be wrong".
@@ -261,6 +270,7 @@ test/browser/run.sh node audit.cjs far                       # one part of the a
 test/browser/run.sh node letters2.cjs plans                 # letters at twice the size: inbox ideas plans
 test/browser/run.sh node stress.cjs tap-phone 7               # broken tap-phone tap-laptop clock abroad roads offline access policy large, and the seed for the tapping
 test/browser/run.sh node insights.cjs phone day              # the Insights page: phone finger laptop day links nowhere sizes
+test/browser/run.sh node look.cjs                            # the pin guide, a picture for every place, TikToks, Menu and Photos
 test/browser/run.sh node spots.cjs open full                 # several places on one spot of the map: open full look large beside
 test/browser/run.sh bash shapes.sh                           # five shapes of screen, and the smallest with text at 200%
 test/browser/run.sh node shapes.cjs small 320 568 light red  # one shape: name, width, height, scheme, colour, glass, size of text

@@ -586,19 +586,19 @@ async function run(build) {
     ['a place', '.sheet-body li button'], ['back down', '[aria-label="Around you"] canvas', false],
   ])
   await screen('Been', async () => { await reset(); await button('Been') }, list)
-  await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body li button') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
+  await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body [data-place]') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
   await screen('Settings', async () => { await button('Back to the list'); await wait(500); await button('Settings') }, [['the words', 'dialog[open] p'], ['a button', 'dialog[open] .no-bar button'], ['back down', 'dialog[open] p', false]])
   // The same form, by its title. What is dragged inside it was tried just above, and it has to be open still.
   await screen('Settings by its title', async () => { await js(function () { const b = document.querySelector('dialog[open] .sheet-words'); if (b) b.scrollTop = 0; return true }) }, [['inside it, at the top', 'dialog[open] .sheet-words p', false], ['inside it, up', 'dialog[open] .sheet-words p']])
   if (pulls) for (const [far, closes] of [[60, false], [260, true]]) await pull('Settings by its title', far, closes).catch((e) => rows.push({ screen: 'Settings by its title', on: 'pulled', ok: false, note: String(e).slice(0, 200) }))
   // Nothing is reset here: a finger on the list has to work at once.
   if (pulls) await wait(600)
-  if (wants('Behind a pulled form')) await drag('Behind a pulled form', 'a place', '.sheet-body li button').catch((e) => rows.push({ screen: 'Behind a pulled form', on: 'a place', ok: false, note: String(e).slice(0, 200) }))
+  if (wants('Behind a pulled form')) await drag('Behind a pulled form', 'a place', '.sheet-body [data-place]').catch((e) => rows.push({ screen: 'Behind a pulled form', on: 'a place', ok: false, note: String(e).slice(0, 200) }))
   await screen('Add', async () => { await reset(); await wait(500); await button('Add') }, [['the form', 'dialog[open] label'], ['a field', 'dialog[open] input']])
   await screen('Pick for me', async () => { await reset(); await wait(500); await button('Pick for me') }, [['a card', 'dialog[open] .deck-card']])
   await screen('Send places', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Send places') }, [['a place to tick', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
   await screen('Day out', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Plan a day out') }, [['a place to tick', 'dialog[open] li label']])
-  await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body li button']])
+  await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body [data-place]']])
 
   if (wants('From your links') || wants('Share steps')) await links().catch((e) => rows.push({ screen: 'From your links', on: 'opening the page', ok: false, note: String(e).slice(0, 200) }))
   if (only) return report(build)

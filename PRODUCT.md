@@ -36,7 +36,7 @@ The list is the person's own Google Sheet. The app reads it, sorts it by distanc
 - Reads a TikTok's caption, tagged place, on-screen text, subtitles and cover, and a YouTube video's title and words. Every filled field can be changed.
 - A shared link takes no step that can be spared: a plain place is added without a question and can be undone, and only an unclear one asks.
 - Straight-line distance always works. Drive times come from a free service and may be missing.
-- Fewer than half the places have a picture. Google's own photos need the person's paid key.
+- Every place has a picture, but fewer than half have one of their own. The others show an example that says so. Google's own photos need the person's paid key.
 - Must open and work with no signal, and with location switched off.
 - Google's averages are copied in once and may not be refreshed and kept. The person's own stars are separate.
 - Looking up what is trending costs about 5 US cents a time on the person's own Claude key, so it only runs when asked.

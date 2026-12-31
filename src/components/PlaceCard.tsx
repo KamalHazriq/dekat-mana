@@ -1,11 +1,11 @@
 import { Fragment, memo } from 'react'
-import { Check, Footprints, Navigation2, Star } from 'lucide-react'
+import { Check, Footprints, Star } from 'lucide-react'
 import { formatDrive, guessMinutes, type Drive } from '../data/routes'
 import { useSign } from '../hooks/useHours'
 import { formatDistance, walkMinutes, walks } from '../lib/geo'
 import { astray, describe, type Place } from '../lib/places'
 import { Mark } from './Mark'
-import { Thumb, useSeen } from './Picture'
+import { Thumb, useLook } from './Picture'
 
 export interface Away {
   metres: number
@@ -95,17 +95,6 @@ export const Beside = ({ price }: { price: Price }) => (
   </span>
 )
 
-/** Which way the nearest one is, on a small dial with north at the top. It stands where a photo would, and only when the way is known. */
-function Bearing({ to }: { to: number }) {
-  return (
-    <span className="answer-dial relative grid size-20 shrink-0 place-items-center rounded-full border border-rule text-key" aria-hidden="true">
-      <span className="absolute inset-3 rounded-full border border-rule" />
-      <b className="absolute -top-[0.5em] bg-(--c-bg) px-1 text-[0.8125rem] leading-none text-muted">N</b>
-      <Navigation2 className="relative size-8 fill-current" style={{ transform: `rotate(${to}deg)` }} />
-    </span>
-  )
-}
-
 export function Rating({ place, count = false }: { place: Place; count?: boolean }) {
   if (place.googleRating === null || astray(place)) return null
   return (
@@ -135,7 +124,7 @@ interface Row {
 }
 /** One line of the menu. The nearest one is set larger: it is the answer the app is opened for. Drawn again only when what it says has changed. */
 export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOpen }: Row) {
-  const pic = useSeen(place)
+  const pic = useLook(place)
   const price = away && priceOf(away)
   const door = useSign(place, away ? minutesAway(away) : 0)
   const shut = door?.state === 'closed'
@@ -168,7 +157,7 @@ export const PlaceRow = memo(function PlaceRow({ place, away, lead = false, onOp
           {/* Closed places stay where they are. They only say so. */}
           {door && door.state !== 'open' && <span className={`mt-0.5 block text-[0.9375rem] leading-snug font-bold ${shut ? 'text-warn' : ''}`}>{door.text}</span>}
         </span>
-        {pic ? <Thumb pic={pic} className={lead ? 'size-24' : 'size-15'} /> : lead && away?.bearing !== undefined && !away.rough && away.metres >= 30 && <Bearing to={away.bearing} />}
+        <Thumb pic={pic} className={lead ? 'size-28' : 'size-17'} />
       </button>
     </li>
   )

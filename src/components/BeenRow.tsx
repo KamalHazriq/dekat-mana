@@ -3,7 +3,7 @@ import { Star } from 'lucide-react'
 import { describe, type Place } from '../lib/places'
 import { parseDay, shortMonth } from '../lib/visits'
 import { Mark } from './Mark'
-import { Thumb, useSeen } from './Picture'
+import { Thumb, useLook } from './Picture'
 
 export function OwnStars({ n, className = 'size-4.5' }: { n: number; className?: string }) {
   return (
@@ -15,7 +15,7 @@ export function OwnStars({ n, className = 'size-4.5' }: { n: number; className?:
 
 /** One visit in the diary. The day stands where the minutes do in the list. */
 export const BeenRow = memo(function BeenRow({ place, onOpen, onRate }: { place: Place; onOpen: (p: Place) => void; onRate: (p: Place) => void }) {
-  const pic = useSeen(place)
+  const pic = useLook(place)
   const day = parseDay(place.visitedAt)
   const times = place.earlier.length > 0 && <span className="text-[0.9375rem] text-muted">{place.earlier.length + 1} visits</span>
   return (
@@ -44,7 +44,7 @@ export const BeenRow = memo(function BeenRow({ place, onOpen, onRate }: { place:
           )}
           {!place.stars && times}
         </span>
-        {pic && <Thumb pic={pic} className="size-15" />}
+        <Thumb pic={pic} className="size-15" />
       </div>
     </li>
   )

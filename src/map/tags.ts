@@ -24,7 +24,7 @@ export function sameTags(a: Tags, b: Tags): boolean {
 }
 
 /** The least room a tag takes, in pixels, and how far its middle is from its place. */
-const [WIDE, TALL, OFF] = [46, 24, 28]
+const [WIDE, TALL, OFF] = [62, 24, 28]
 const FIRST = 4
 /** From this zoom on every tag is tried, and the map alone decides which of them fit. */
 export const ALL_FROM = 14

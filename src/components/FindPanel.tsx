@@ -1,15 +1,15 @@
-import { Bookmark, Check, ExternalLink, Navigation, Play, Send, X } from 'lucide-react'
+import { Bookmark, Check, ExternalLink, Navigation, Send, X } from 'lucide-react'
 import type { Find } from '../data/finds'
 import type { Drive } from '../data/routes'
 import { distance, type Point } from '../lib/geo'
 import { directionsUrl, mapsSearchUrl } from '../lib/maps'
 import { describe, hasLocation } from '../lib/places'
 import { Mark } from './Mark'
-import { GoogleCard, Line, siteOf } from './PlacePanel'
+import { GoogleCard, Line, SeeIt, siteOf } from './PlacePanel'
 import { sayUntil } from '../lib/visits'
 import { tell } from '../lib/tell'
 import { Beside, priceOf, Words } from './PlaceCard'
-import { useSeen } from './Picture'
+import { Credit, Thumb, useLook } from './Picture'
 import { Button, LinkButton, RoundButton } from './ui'
 
 /** The page of a place that is not on the list: what it is, why it is talked about, and Save. */
@@ -26,7 +26,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
   onSay: (text: string) => void
   onClose: () => void
 }) {
-  const pic = useSeen(find)
+  const pic = useLook(find)
   const located = hasLocation(find)
   const metres = located && origin ? distance(origin, find) : null
   const price = metres === null ? null : priceOf({ metres, rough, drive })
@@ -37,7 +37,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
       <div data-first className="@container px-5 pt-5">
         {/* As on the page of a place on the list: with large letters the name goes under the button. */}
         <div className="flex items-start gap-3.5 @max-[15rem]:flex-wrap @max-[15rem]:justify-end">
-          {pic && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
+          <Thumb pic={pic} className="size-16" />
           <div className="min-w-0 flex-1 @max-[15rem]:order-last @max-[15rem]:basis-full">
             <h2 tabIndex={-1} className={`outline-none font-extrabold text-balance @max-[15rem]:text-[1.4375rem] ${find.name.length > 36 ? 'text-[1.4375rem] leading-[1.12]' : 'text-[1.875rem] leading-[1.05]'}`}>{find.name}</h2>
             <p className="mt-1.5 text-muted">
@@ -68,6 +68,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
           <Button onClick={onVisit} className="flex-1"><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I’ve been</Button>
           {onPass && <Button onClick={onPass} className="flex-1">Not for me</Button>}
         </div>
+        <SeeIt place={find} />
       </div>
       <div className="px-5">
         {find.why && <p className="mt-5 text-[1.125rem] leading-normal">{find.why}</p>}
@@ -82,8 +83,8 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
           )}
           <Line icon={<ExternalLink className="size-5" />} href={mapsSearchUrl(where)}>Photos, ratings and reviews on Google Maps</Line>
           <Line icon={<Send className="size-5" />} onClick={() => void tell(find.name, find.source || mapsSearchUrl(where)).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}>Send to a friend</Line>
-          <Line icon={<Play className="size-5" />} href={`https://www.tiktok.com/search?${new URLSearchParams({ q: `${find.name} ${find.area || find.city}`.trim() })}`}>Videos on TikTok</Line>
         </ul>
+        <Credit pic={pic} />
       </div>
     </article>
   )

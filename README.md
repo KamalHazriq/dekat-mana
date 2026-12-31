@@ -170,7 +170,7 @@ Google Maps. The five stars in Been are yours alone.
 
 ## Google photos and live search
 
-The app shows pictures without any key. With your own Google Maps key, each place
+The app shows pictures without any key. A place without one of its own shows an example of its food or outing, and says so. With your own Google Maps key, each place
 also shows Google's photos, opening hours and reviews, and a search also shows Google's
 live results with their ratings.
 
@@ -199,9 +199,10 @@ There is no account and no tracking. To do its job the app asks these services:
 | Wikipedia | The name of an activity, to find a photo |
 | OpenStreetMap | What you search for, only when you ask to look further. Also the name of a new place from your sheet, when the app's own directory and Google do not know it. With both goes where you are, to about 10 km |
 | Your own script at Google | Your list, links you paste, and names or areas to find on the map |
-| TikTok | A TikTok link you paste, share or play |
+| Shops' own websites | Nothing about you. Your phone fetches the picture a shop shows on its own website |
+| TikTok | A TikTok link you paste, share or play. **TikToks** on a place's page opens a search for its name and area there |
 | YouTube | A YouTube link you paste or share. Your script asks for its title and words, and the phone fetches its picture |
-| Google | The place you open and what you search for, only if you added a key |
+| Google | The place you open and what you search for, only if you added a key. **Menu** and **Photos** on a place's page open a picture search for its name and area |
 | Anthropic | The topic, area and date of a trending search, or the names of places whose hours you ask for, from your own script and only if you added a key |
 
 Searching by name uses a directory of 78,000 places around Kuala Lumpur that comes
@@ -224,7 +225,9 @@ with the app, so that search stays on the phone. See
   clear-road time of the free road service and a rough curve for the Klang Valley in
   `src/lib/traffic.ts`. Google Maps and Waze know about the jam in front of you, so expect a few
   minutes' difference.
-- Not every place has a public picture. Add your own from the place's page.
+- Not every place has a public picture. Then the photo is an example of that food or outing, and says so. Add your own from the place's page.
+- It cannot show Google's, GrabFood's or Instagram's photos and menus inside the app: their rules do not let a program copy them. The buttons
+  on a place's page open them instead.
 
 ## Working on it
 
@@ -255,7 +258,8 @@ npm run build
 | `apps-script/Code.gs` | Runs in the Google Sheet. `test/` runs it against a stand-in for Google |
 | `test/iphone` | Drags a finger over every screen in Safari on an iPhone simulator, on every pull request that changes the app |
 | `test/browser` | Checks in a real browser with made-up places. `HANDOVER.md` says how to run them |
-| `scripts` | `directory.py` makes the directory, `hours.mjs` the opening hours, `icons.cjs` the icons |
+| `src/lib/examples.ts` | Which example photo fits a place without a picture. The photos are in `public/examples`, their makers in `examplePhotos.ts` |
+| `scripts` | `shops.py` is the shop bot, `directory.py` makes the directory, `hours.mjs` the opening hours, `icons.cjs` the icons |
 | `connect/connect.mjs` | Puts the script into the sheet and publishes it |
 
 The built page carries a Content-Security-Policy, made in `vite.config.ts`: only the app's own files, and Google Maps for

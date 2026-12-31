@@ -157,7 +157,7 @@ const parts = {
   async page(p, ok) {
     const see = async (n) => { await p.locator('.sheet-body li button', { hasText: n }).first().evaluate((e) => e.click()); await p.waitForTimeout(700); const t = await p.locator('article').innerText(); await p.getByRole('button', { name: 'Back to the list' }).click(); await p.waitForTimeout(600); return t }
     const two = await see('Kedai Dua Contoh')
-    ok('a YouTube link says YouTube', /on YouTube/.test(two) && !/TikTok/.test(two))
+    ok('a YouTube link says YouTube', /on YouTube/.test(two) && !/on TikTok/.test(two))
     ok('a TikTok link says TikTok', /Play the TikTok/.test(await see('Kedai Tiga Contoh')))
     ok('any other link says where it goes', /blog\.example/.test(await see('Kedai Empat Contoh')))
   },

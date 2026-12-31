@@ -3,7 +3,7 @@ import type { Patch } from '../data/backend'
 import { describe, type Place } from '../lib/places'
 import { dayKey, sayDay } from '../lib/visits'
 import { Mark } from './Mark'
-import { useSeen } from './Picture'
+import { Thumb, useLook } from './Picture'
 import { Words } from './PlaceCard'
 import { Button, Sheet } from './ui'
 import { BigStars, DayButton } from './VisitSheet'
@@ -74,11 +74,11 @@ export function RateRun({ places, onRate, onClose }: { places: Place[]; onRate: 
 }
 
 function Head({ place, day, onDay }: { place: Place; day: string; onDay: (day: string) => void }) {
-  const pic = useSeen(place)
+  const pic = useLook(place)
   return (
-    <div className="flex min-h-24 items-center gap-4">
-      {pic && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-24 shrink-0 rounded-thumb border border-rule bg-panel object-cover" />}
-      <div className="min-w-0 [overflow-wrap:anywhere]">
+    <div className="@container"><div className="flex min-h-24 items-center gap-4 @max-[13rem]:flex-wrap">
+      <Thumb pic={pic} className="size-24" />
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere] @max-[13rem]:basis-full">
         <h3 className="line-clamp-2 text-[1.625rem] leading-[1.1] font-extrabold">{place.name}</h3>
         <p className="mt-1 text-muted">
           <Mark place={place} className="mr-1.5" />
@@ -88,6 +88,6 @@ function Head({ place, day, onDay }: { place: Place; day: string; onDay: (day: s
           <span className={day ? '' : 'underline decoration-current/35 decoration-2 underline-offset-4'}>{day ? `You went ${sayDay(day)}` : 'Add the day you went'}</span>
         </DayButton>
       </div>
-    </div>
+    </div></div>
   )
 }

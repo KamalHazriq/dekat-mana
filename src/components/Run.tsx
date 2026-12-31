@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { describe, type Place } from '../lib/places'
 import { Mark } from './Mark'
-import { useSeen } from './Picture'
+import { Thumb, useLook } from './Picture'
 import { Words } from './PlaceCard'
 import { Button, Sheet } from './ui'
 
@@ -55,11 +55,11 @@ export function Run({ title, places, done, middle, ask, onClose }: {
 }
 
 export function RunHead({ place, detail = true }: { place: Place; detail?: boolean }) {
-  const pic = useSeen(place)
+  const pic = useLook(place)
   return (
-    <div className="flex items-center gap-4">
-      {pic && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-20 shrink-0 rounded-thumb border border-rule bg-panel object-cover" />}
-      <div className="min-w-0 [overflow-wrap:anywhere]">
+    <div className="@container"><div className="flex items-center gap-4 @max-[13rem]:flex-wrap">
+      <Thumb pic={pic} className="size-20" />
+      <div className="min-w-0 flex-1 [overflow-wrap:anywhere] @max-[13rem]:basis-full">
         <h3 className="line-clamp-2 text-[1.625rem] leading-[1.1] font-extrabold">{place.name}</h3>
         {detail && (
           <p className="mt-1 text-muted">
@@ -69,6 +69,6 @@ export function RunHead({ place, detail = true }: { place: Place; detail?: boole
         )}
         {place.notes && detail && <p className="mt-1 line-clamp-2 text-[0.9375rem] leading-snug">{place.notes}</p>}
       </div>
-    </div>
+    </div></div>
   )
 }

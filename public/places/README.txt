@@ -16,3 +16,10 @@ taken 27 December 2026 with scripts/hours.mjs. Copyright OpenStreetMap
 contributors, under the Open Database Licence (https://opendatacommons.org/licenses/odbl/).
 Every line, separated by tabs: name, latitude and longitude as above, the hours
 in OpenStreetMap's own form, and m for a mall.
+
+shops.txt: for shops with a website of their own, the address of the picture and
+of the menu they show there, made by the shop bot (scripts/shops.py). Which shops
+and which websites come from the directory above. Only addresses are kept. Every
+line, separated by tabs: name, latitude, longitude and kind as above, picture,
+menu. A dash means none. In the repo the file is empty: the bot's own is on the
+branch shop-data, and goes in when the app is put online.
