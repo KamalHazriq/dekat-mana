@@ -16,6 +16,8 @@ export function useSeen(place: Place): Pic | null {
     img.referrerPolicy = 'no-referrer'
     img.onerror = () => pictureGone(pic.src)
     img.src = pic.src
+    // A late answer does not hide a picture that has come back since.
+    return () => void (img.onerror = null)
   }, [pic?.src])
   return pic
 }
