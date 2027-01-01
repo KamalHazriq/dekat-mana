@@ -9,17 +9,18 @@ const SHOPS = (pic) => ['name lat lng kind picture menu', shop('Warung Angin', 3
 let b, bad = 0
 const say = (what, yes, more = '') => { if (!yes) bad++; console.log(yes ? '  ok ' : 'FAIL ', what, yes ? '' : more) }
 
-async function open({ w = 390, h = 844, dark = false, shops = '', gone = false } = {}) {
+async function open({ w = 390, h = 844, dark = false, shops = '', gone = false, rows = ROWS } = {}) {
   const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 700, hasTouch: w < 700, timezoneId: 'Asia/Kuala_Lumpur', permissions: ['geolocation'], geolocation: { latitude: 3.0733, longitude: 101.6067, accuracy: 18 }, serviceWorkers: 'block', colorScheme: dark ? 'dark' : 'light' })
   c.setDefaultTimeout(8000)
   await require('./roads.cjs')(c)
+  await c.route(/ytimg/, (r) => r.fulfill({ path: `${__dirname}/../../public/examples/ramen.webp`, contentType: 'image/webp' }))
   await c.route(/facebook|wikipedia|wikimedia|openfreemap/, (r) => r.abort())
   await c.route('https://angin.example/**', (r) => gone ? r.fulfill({ status: 404 }) : r.fulfill({ path: `${__dirname}/../../public/examples/dimsum.webp`, contentType: 'image/webp' }))
   if (shops) await c.route('**/places/shops.txt', (r) => r.fulfill({ body: shops }))
   const p = await c.newPage()
   p.errs = []
   p.on('pageerror', (e) => p.errs.push(String(e).slice(0, 200)))
-  await p.addInitScript((list) => { if (!localStorage.getItem('dekat.fromFile')) { localStorage.setItem('dekat.fromFile', '1'); localStorage.setItem('dekat.list', list) } }, JSON.stringify({ values: ROWS, readAt: null, queue: [] }))
+  await p.addInitScript((list) => { if (!localStorage.getItem('dekat.fromFile')) { localStorage.setItem('dekat.fromFile', '1'); localStorage.setItem('dekat.list', list) } }, JSON.stringify({ values: rows, readAt: null, queue: [] }))
   await p.goto('http://localhost:4173/')
   await p.locator('[data-place]').first().waitFor()
   return p
@@ -93,6 +94,15 @@ async function shops() {
   await first.click()
   say('and its own menu', (await p.getByRole('link', { name: 'Menu' }).getAttribute('href')) === 'https://angin.example/menu.pdf')
   say('and says whose picture it is', await p.getByText('angin.example').isVisible())
+  await p.context().close()
+  // The first place, now saved from a video, which has a cover of its own.
+  const rows = ROWS.map((r, i) => [...r, ['source_link', 'https://www.youtube.com/watch?v=abcdefghijk'][i] ?? ''])
+  p = await open({ shops: SHOPS('https://angin.example/dish.png'), rows })
+  await p.locator('[data-place$="1"] img[src*="ytimg.com"]').waitFor()
+  await p.locator('[data-place$="1"]').click()
+  await p.locator('a[href="https://angin.example/menu.pdf"]').waitFor()
+  say('a place with a video has the shop\'s menu too', true)
+  say('and keeps the cover of its video', (await p.locator('img[src="https://angin.example/dish.png"]').count()) === 0)
   await p.context().close()
   p = await open({ shops: SHOPS('https://angin.example/dish.png'), gone: true })
   await p.waitForTimeout(1500)

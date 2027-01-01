@@ -248,7 +248,7 @@ function lookForCover(p: Place) {
 
 /** What a shop's own website shows. The addresses are looked up again each time the app opens, because websites change. */
 const websites = new Map<string, { picture: Picture | null; menu: string }>()
-function lookForShop(p: Place) {
+export function lookForShop(p: Place) {
   const id = p.ids[0]
   if (websites.has(id) || !hasLocation(p) || p.confidence === 'low') return
   const none = { picture: null, menu: '' }
@@ -263,8 +263,10 @@ function lookForShop(p: Place) {
 /** The menu on the shop's own website, or ''. */
 export const useMenu = (p: Place): string => useSyncExternalStore(subscribe, () => websites.get(p.ids[0])?.menu ?? '')
 
+const gone = new Set<string>()
 /** A picture on another website can be gone. Then the next best one is shown. */
 export function pictureGone(src: string) {
+  gone.add(src)
   for (const w of websites.values()) if (w.picture?.src === src) w.picture = null
   changed()
 }
@@ -292,9 +294,14 @@ export function lookForPicture(p: Place) {
 function find(p: Place): Picture | null {
   const kept = p.ids.map((id) => book.get(id)).find(Boolean)
   if (kept?.fit === 'photo') return kept
+  const came = withList(p)
+  if (came && !gone.has(came.src)) return came
   // The shop's own photo says more than its logo.
-  const shop = websites.get(p.ids[0])?.picture ?? kept
-  if (shop) return shop
+  return websites.get(p.ids[0])?.picture ?? kept ?? null
+}
+
+/** The picture or the video that came with the list. */
+function withList(p: Place): Picture | null {
   const video = p.picture ? '' : youtubeId(p.link)
   if (!p.picture && !video) return null
   const same = given.get(p)

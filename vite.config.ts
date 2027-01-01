@@ -85,15 +85,9 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,webp,webmanifest}'],
         navigateFallback: 'index.html',
         runtimeCaching: [
-          {
-            // The example photos, once seen.
-            urlPattern: ({ url }) => /\/examples\/[a-z]+\.webp$/.test(url.pathname),
-            handler: 'CacheFirst',
-            options: { cacheName: 'examples', cacheableResponse: { statuses: [200] } },
-          },
           {
             // Map tiles you have already seen, so the map still draws with no signal.
             urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',

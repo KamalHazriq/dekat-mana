@@ -52,7 +52,7 @@ Everything up to #29 is merged, and every merge to `main` goes live by itself.
 | Thing | State |
 | --- | --- |
 | App on `main` | On GitHub Pages. #18 was checked on the live site. #21 was not, because that session's network could not reach it: do that first |
-| Unit tests | 691 pass, and 6 for the shop bot (`python -m unittest scripts/shops_test.py`, needs pillow) |
+| Unit tests | 692 pass, and 6 for the shop bot (`python -m unittest scripts/shops_test.py`, needs pillow) |
 | iPhone check (Safari on a simulator) | Passed on #21 to #25 and #27, each as it was merged. On #27: 40 scroll, 0 stuck. On #29 it was red: 35 scroll and 2 stuck beside stops of the whole page for up to 59 seconds, then the same screens passed 42 of 42 in a short try. The owner chose to go live. It cannot draw the map, so the map was looked at in WebKitGTK |
 | Script in the owner's sheet | Up to date. The owner published version 8 on 30 December 2026 at 20:20 UTC, and says it is `apps-script/Code.gs` as on `main` at `639f0d4` (#27). The session that wrote this line could not look at it in Google |
 | Owner's phone connected to the sheet | **Not confirmed.** They have been told the steps, and have not said it is done |

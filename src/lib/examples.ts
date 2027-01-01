@@ -14,7 +14,7 @@ const NAMED: [Example, RegExp][] = [
   ['nasilemak', /nasi lemak/], ['asampedas', /asam pedas/], ['laksa', /laksa/], ['satay', /\bsatay|\bsate\b/], ['bakso', /bakso/], ['penyet', /penyet|gepuk/], ['padang', /padang/],
   ['meegoreng', /m(?:ee|i|ie) goreng/], ['nasigoreng', /nasi goreng|fried rice/], ['ikanbakar', /ikan bakar/],
   ['charkwayteow', /k(?:ue|way|oay|uey) ?t(?:eow|iau|iaw)/], ['chickenrice', /chicken rice|nasi ayam|hainan/], ['dimsum', /dim ?sum|dumpling/], ['mala', /\bmala\b|malatang/], ['hotpot', /hot ?pot|steamboat|shabu/],
-  ['bakkutteh', /bak kut/], ['wantan', /wan ?tan|won ?ton|pan ?mee|noodle/],
+  ['bakkutteh', /bak kut/], ['wantan', /wan ?tan|won ?ton/],
   ['sushi', /sushi|omakase|sashimi/], ['ramen', /ramen/], ['udon', /\budon/], ['yakiniku', /yakiniku/], ['takoyaki', /takoyaki/], ['donburi', /\w*don(?:buri)?\b(?=.*japan)|donburi|gyudon/],
   ['koreanbbq', /korean? (?:bbq|barb|grill)|samgyeop/], ['tteokbokki', /tteok|topokki/], ['bibimbap', /bibim/], ['friedchicken', /fried chicken|korean fried|ayam goreng|chicken tender|\bwings?\b/],
   ['mookata', /mookata|moo ?ka ?ta|mu ?kratha/], ['tomyum', /tom ?ya?u?m/],
@@ -24,14 +24,15 @@ const NAMED: [Example, RegExp][] = [
   ['matcha', /matcha/], ['boba', /boba|bubble tea|tealive|milk tea/], ['tehtarik', /\bteh\b|kopitiam/], ['cendol', /cendol/], ['bingsu', /bingsu|shaved ice|\bais kacang/], ['waffle', /waffle/], ['icecream', /gelato|ice ?cream|aiskrim|froyo/],
   ['donut', /do(?:ugh)?nuts?/], ['cake', /\bcakes?\b|\bkek\b|patisserie/], ['bread', /sourdough|\bbread|loaf/], ['croissant', /croissant|pastr/],
 ]
+/** Taman and Bukit are often only the name of a neighbourhood. */
 const OUTINGS: [Example, RegExp][] = [
-  ['waterfall', /waterfall|air terjun|\blata\b|jeram/], ['hike', /\bhik(?:e|ing)|\btrail|\bbukit\b|gunung|mountain|\bpeak\b|\bhill\b/], ['beach', /beach|pantai|island|pulau|snorkel/],
+  ['waterfall', /waterfall|air terjun|\blata\b|jeram/], ['hike', /\bhik(?:e|ing)|\btrail|^bukit\b|gunung|mountain/], ['beach', /beach|pantai|island|pulau|snorkel/],
   ['aquarium', /aquari/], ['zoo', /\bzoo\b|safari|wildlife|bird park|deer|alpaca/], ['farm', /\bfarm|ladang|orchard|strawberry/], ['camping', /camp(?:ing|site)?\b|glamping/],
   ['waterpark', /water ?park|splash/], ['themepark', /theme park|amusement park|funfair/], ['cinema', /cinema|movie|\bgsc\b|\btgv\b|wayang/], ['bowling', /bowl(?:ing)?\b/], ['badminton', /badminton/],
-  ['karaoke', /karaoke/], ['arcade', /arcade|\bgames?\b/], ['boardgame', /board ?game|escape room/], ['climbing', /climb|boulder/], ['skating', /skat(?:e|ing)|\brink\b/], ['gokart', /kart/],
+  ['karaoke', /karaoke/], ['arcade', /arcade|(?<!board ?)\bgames?\b/], ['boardgame', /board ?game|escape room/], ['climbing', /climb|boulder/], ['skating', /skat(?:e|ing)|\brink\b/], ['gokart', /kart/],
   ['archery', /archery|memanah/], ['pottery', /pottery|ceramic|\bclay|workshop|\bart jam|paint/], ['spa', /\bspa\b|massage|onsen|sauna/], ['swimming', /swim|\bpool\b|hot spring/], ['golf', /golf/], ['cycling', /cycl|\bbik(?:e|ing)/],
   ['museum', /museum|muzium|galler|galeri|exhibit/], ['market', /market|pasar|bazaa?r/], ['bookshop', /\bbook|librar|perpustakaan/], ['mosque', /mosque|masjid|surau/], ['temple', /temple|kuil|tokong/], ['mall', /\bmall\b|shopping/],
-  ['picnic', /picnic|piknik/], ['park', /\bpark\b|taman|garden|botani|\blake\b|tasik/],
+  ['picnic', /picnic|piknik/], ['park', /\bpark\b|taman (?:awam|bunga|negara|rekreasi|rimba)|garden|botani|\blake\b|tasik/],
 ]
 const BY_FOOD: Record<Food, Example[]> = {
   malay: ['nasicampur', 'nasilemak', 'satay'], indian: ['bananaleaf', 'roticanai', 'biryani'], chinese: ['dimsum', 'charkwayteow', 'wantan'], japanese: ['sushi', 'ramen', 'udon'], korean: ['bibimbap', 'koreanbbq'],

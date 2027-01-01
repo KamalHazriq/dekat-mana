@@ -25,6 +25,14 @@ describe('an example photo', () => {
       expect(exampleOf(place({ ...p }))).toBe(pic)
     }
   })
+  it('does not take a neighbourhood for a park or a hill, or any noodles for wonton', () => {
+    const says = (o: Partial<Place>) => exampleOf(place(o)).example
+    for (const name of ['Dewan Taman Angin', 'Taman Angin', 'Studio Bukit Angin', 'Angin Board Games']) expect(says({ category: 'activity', name }), name).toBe('a day out')
+    expect(exampleKey(place({ category: 'activity', name: 'Karaoke Bukit Angin' })).key).toBe('karaoke')
+    expect(exampleKey(place({ category: 'activity', name: 'Taman Tasik Angin' })).key).toBe('park')
+    expect(exampleKey(place({ category: 'activity', name: 'Angin Video Games' })).key).toBe('arcade')
+    expect(exampleKey(place({ cuisine: 'Thai', name: 'Angin Boat Noodle' })).key).toBe('tomyum')
+  })
   it('names no kind of outing when nothing says which it is', () => {
     for (let i = 0; i < 20; i++) expect(exampleOf(place({ category: 'activity', ids: [`a-${i}`], name: `Zq ${i}` })).example).toBe('a day out')
     expect(exampleOf(place({ name: 'Zq' })).example).toBe('a meal out')

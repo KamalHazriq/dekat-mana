@@ -2,7 +2,7 @@ import { BookOpen, CalendarDays, Camera, Check, Clock, ExternalLink, Images, Map
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Backend, Candidate, Patch } from '../data/backend'
 import { googleKey, loadGoogle, refused } from '../data/google'
-import { dropPicture, ownPhoto, useMenu } from '../data/pictures'
+import { dropPicture, lookForShop, ownPhoto, useMenu } from '../data/pictures'
 import { formatDrive, type Drive } from '../data/routes'
 import { Hours, useSign } from '../hooks/useHours'
 import { bearing, compassWord, distance, walks, type Point } from '../lib/geo'
@@ -287,6 +287,8 @@ export function SeeIt({ place }: { place: Place }) {
   const what = [place.name, place.area || place.city].filter(Boolean).join(' ')
   const eats = isFoodPlace(place)
   const menu = useMenu(place)
+  // A place with a picture of its own still needs its menu.
+  useEffect(() => lookForShop(place), [place])
   const look = 'flex-1 basis-24 gap-1.5 !px-2'
   return (
     <div role="group" aria-label="See it first" className="mt-2.5 flex flex-wrap gap-2.5">
