@@ -267,8 +267,17 @@ const gone = new Set<string>()
 /** A picture on another website can be gone. Then the next best one is shown. */
 export function pictureGone(src: string) {
   gone.add(src)
-  for (const w of websites.values()) if (w.picture?.src === src) w.picture = null
   changed()
+}
+/** It may only have been the signal, so they are tried again once it is back, or when the app is opened again. */
+function tryAgain() {
+  if (!gone.size || !navigator.onLine) return
+  gone.clear()
+  changed()
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', tryAgain)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tryAgain() })
 }
 
 export function lookForPicture(p: Place) {
@@ -297,7 +306,8 @@ function find(p: Place): Picture | null {
   const came = withList(p)
   if (came && !gone.has(came.src)) return came
   // The shop's own photo says more than its logo.
-  return websites.get(p.ids[0])?.picture ?? kept ?? null
+  const shop = websites.get(p.ids[0])?.picture
+  return (shop && !gone.has(shop.src) ? shop : kept) ?? null
 }
 
 /** The picture or the video that came with the list. */

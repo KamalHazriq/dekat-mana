@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { lookForPicture, pictureGone, usePicture, type Picture as Pic } from '../data/pictures'
 import { exampleOf } from '../lib/examples'
 import type { Place } from '../lib/places'
@@ -6,7 +6,6 @@ import type { Place } from '../lib/places'
 /** The place's picture if there is one, looking for it the first time it is on screen. */
 export function useSeen(place: Place): Pic | null {
   const pic = usePicture(place)
-  const [broken, setBroken] = useState('')
   useEffect(() => {
     if (!pic || pic.fit === 'logo') lookForPicture(place)
   }, [pic, place.ids[0]])
@@ -15,13 +14,10 @@ export function useSeen(place: Place): Pic | null {
     if (!pic || pic.src.startsWith('blob:')) return
     const img = new Image()
     img.referrerPolicy = 'no-referrer'
-    img.onerror = () => {
-      setBroken(pic.src)
-      pictureGone(pic.src)
-    }
+    img.onerror = () => pictureGone(pic.src)
     img.src = pic.src
   }, [pic?.src])
-  return pic && pic.src !== broken ? pic : null
+  return pic
 }
 
 /** The place's own picture, or else an example of what it is, which says so wherever it is shown. */

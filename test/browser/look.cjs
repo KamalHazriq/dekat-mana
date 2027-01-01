@@ -107,6 +107,10 @@ async function shops() {
   p = await open({ shops: SHOPS('https://angin.example/dish.png'), gone: true })
   await p.waitForTimeout(1500)
   say('when that picture is gone, the example is back', (await p.locator('[data-place$="1"]').getByText('Example photo').count()) === 1 && (await loaded(p, '[data-place$="1"] .thumb img')))
+  await p.context().unroute('https://angin.example/**')
+  await p.context().route('https://angin.example/**', (r) => r.fulfill({ path: `${__dirname}/../../public/examples/dimsum.webp`, contentType: 'image/webp' }))
+  await p.evaluate(() => window.dispatchEvent(new Event('online')))
+  say('and it is tried again once the signal is back', await p.locator('[data-place$="1"] img[src="https://angin.example/dish.png"]').waitFor().then(() => true, () => false))
   say('nothing broke', !p.errs.length, p.errs.join())
   await p.context().close()
 }
