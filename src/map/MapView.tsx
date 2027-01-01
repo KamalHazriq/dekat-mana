@@ -11,7 +11,7 @@ import type { Price } from '../components/PlaceCard'
 import { Sheet } from '../components/ui'
 import { headingNow, onHeading } from '../hooks/useCompass'
 import { distance, type Point } from '../lib/geo'
-import { sortOf, type Sort } from '../lib/kinds'
+import { GLYPH, sortOf, type Sort } from '../lib/kinds'
 import { useBack } from '../lib/layers'
 import type { Colour } from '../lib/theme'
 import { hasLocation, type Place } from '../lib/places'
@@ -77,6 +77,19 @@ async function drawTag(fill: string, ring: string, under = false): Promise<Image
   const g = c.getContext('2d')!
   g.drawImage(img, 0, 0, c.width, c.height)
   return g.getImageData(0, 0, c.width, c.height)
+}
+/** The drawing of a kind, small, for in front of the words on a tag. */
+async function drawGlyph(sort: Sort, ink: string): Promise<ImageData> {
+  const g = GLYPH[sort]
+  const size = 14 * RATIO
+  const img = new Image()
+  img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${g.full ? ink : 'none'}" stroke="${ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${g.d}"/></svg>`)}`
+  await img.decode()
+  const c = document.createElement('canvas')
+  c.width = c.height = size
+  const x = c.getContext('2d')!
+  x.drawImage(img, 0, 0, size, size)
+  return x.getImageData(0, 0, size, size)
 }
 const px = (...n: number[]) => n.map((x) => x * RATIO)
 const FIT = { pixelRatio: RATIO, stretchX: [px(10, 14), px(26, 30)] as [number, number][], stretchY: [px(12, 18)] as [number, number][], content: px(8, 5, 32, 25) as [number, number, number, number] }
@@ -181,7 +194,9 @@ export default memo(function MapView(props: MapProps) {
     const dress = async () => {
       const c = paint()
       const drawn = await Promise.all([...SORTS.map((x) => drawTag(c[x], c.ring)), drawTag(c.go, c.case), ...SORTS.map((x) => drawTag(c[x], c.ring, true))])
+      const glyphs = await Promise.all(SORTS.map((x) => drawGlyph(x, c.glyph)))
       if (map.current !== m || m.getSource('places')) return
+      SORTS.forEach((x, i) => m.addImage(`kind-${x}`, glyphs[i], { pixelRatio: RATIO }))
       distant()
       ;[...SORTS, 'go'].forEach((x, i) => m.addImage(`tag-${x}`, drawn[i], FIT))
       SORTS.forEach((x, i) => m.addImage(`tag-${x}-under`, drawn[SORTS.length + 1 + i], FIT_UNDER))
@@ -214,8 +229,11 @@ export default memo(function MapView(props: MapProps) {
         paint: { 'text-color': ink.text, 'text-halo-color': ink.halo, 'text-halo-width': 1.8 },
       })
       const says: ExpressionSpecification = ['case', ['!=', ['get', 'far'], ''], ['format', ['get', 'tag'], {}, '\n', {}, ['get', 'far'], { 'font-scale': 0.8 }], ['format', ['get', 'tag'], {}]]
+      // What it is, by its drawing: the colours of food and a cafe look the same to many people.
+      const kind: ExpressionSpecification = ['image', ['concat', 'kind-', ['get', 'sort']]]
+      const marked: ExpressionSpecification = ['case', ['!=', ['get', 'far'], ''], ['format', kind, {}, ' ', {}, ['get', 'tag'], {}, '\n', {}, ['get', 'far'], { 'font-scale': 0.8 }], ['format', kind, {}, ' ', {}, ['get', 'tag'], {}]]
       // From afar the minutes alone are said, a little smaller, so that more of them fit.
-      const saysFromAfar: ExpressionSpecification = ['step', ['zoom'], ['format', ['get', 'tag'], { 'font-scale': 0.88 }], CLOSE, says]
+      const saysFromAfar: ExpressionSpecification = ['step', ['zoom'], ['format', kind, {}, ' ', {}, ['get', 'tag'], { 'font-scale': 0.88 }], CLOSE, marked]
       const under = <T,>(yes: T, no: T) => ['case', ['get', 'under'], yes, no]
       // Where tags would run into each other the first one given keeps its own, and the other place is still a dot.
       const tagLayout = {

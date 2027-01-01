@@ -85,7 +85,7 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,webp,webmanifest}'],
         navigateFallback: 'index.html',
         runtimeCaching: [
           {
@@ -95,8 +95,8 @@ export default defineConfig(({ mode }) => ({
             options: { cacheName: 'map', expiration: { maxEntries: 900, maxAgeSeconds: 60 * 86_400 }, cacheableResponse: { statuses: [200] } },
           },
           {
-            // The directory for searching by name, and the opening hours.
-            urlPattern: ({ url }) => /\/places\/(?:klang-valley|hours)\.txt$/.test(url.pathname),
+            // The directory for searching by name, and the opening hours, and what the shop bot found.
+            urlPattern: ({ url }) => /\/places\/(?:klang-valley|hours|shops)\.txt$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'directory', cacheableResponse: { statuses: [200] } },
           },

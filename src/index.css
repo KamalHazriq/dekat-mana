@@ -499,13 +499,10 @@
     font-size: 1.375rem;
   }
   /* No larger than in the lines under it, or the name beside it is cut to its first letters. */
-  .answer > img {
+  .answer > .thumb {
     width: 3.75rem;
     height: 3.75rem;
     align-self: flex-start;
-  }
-  .answer-dial {
-    display: none;
   }
 }
 /* With very large letters there is no room for a name beside the minutes. It stands under them. */
@@ -1363,7 +1360,7 @@ dialog.settling {
 }
 [data-low] .answer .answer-price > [aria-hidden] { flex-wrap: nowrap; }
 [data-low] .answer .answer-figure + span { flex: 1 1 0; }
-[data-low] .over-tabs li > button > img { width: 2.5rem; height: 2.5rem; }
+[data-low] .over-tabs li > button > .thumb { width: 2.5rem; height: 2.5rem; }
 /* Left out for the eye, and still read out. */
 [data-low] section:has(.answer) > h2 { position: absolute; clip-path: inset(50%); }
 /* Why the minutes may be wrong is never cut short. */
@@ -1376,7 +1373,7 @@ dialog.settling {
   [data-low] .over-tabs .card { margin: 4px 0.25rem 0; }
   [data-low] .over-tabs li > :has(> .w-18, > .w-15), [data-low] .answer { padding: 0.3125rem 0.5rem; row-gap: 0.125rem; }
   /* There is no room for the photo beside the minutes, so it comes last. */
-  [data-low] .over-tabs li > button > img { order: 10000; margin-right: auto; }
+  [data-low] .over-tabs li > button > .thumb { order: 10000; margin-right: auto; }
   /* Nor for the button that saves a find. It has a line of its own. */
   [data-low] .over-tabs li:has(> button + button) { flex-wrap: wrap; }
   [data-low] .over-tabs li > button:first-child:not(:last-child) { flex-basis: 100%; }

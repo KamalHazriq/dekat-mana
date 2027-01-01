@@ -13,3 +13,4 @@ connect/package-lock.json
 *.tsbuildinfo
 test/browser/out/
 test/browser/sheet.cjs
+__pycache__/

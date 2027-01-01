@@ -6,7 +6,9 @@ import { hasOwnPhotos } from '../data/pictures'
 import { COLOURS, type useTheme } from '../lib/theme'
 import type { Cell } from '../lib/places'
 import type { Search } from '../hooks/useTrending'
+import type { Sort } from '../lib/kinds'
 import { TurnOn } from './Discover'
+import { PinGuide } from './PinGuide'
 import { Button, Choice, field, heading, Sheet, Switch } from './ui'
 
 const THEMES = [
@@ -16,7 +18,7 @@ const THEMES = [
 ]
 
 export function SettingsSheet({
-  mode, guest, onHome, look, status, waiting, loading, onRead, onImport, onConnect, onPhone, onShare, onDisconnect, search, onClose,
+  mode, guest, onHome, look, status, waiting, loading, onRead, onImport, onConnect, onPhone, onShare, onDisconnect, search, onKind, onClose,
 }: {
   mode: 'sheet' | 'file' | 'sample' | 'preview'
   /** This is a friend's list. */
@@ -34,6 +36,8 @@ export function SettingsSheet({
   onDisconnect: () => void
   /** What the sheet says about its trending search. */
   search: Search
+  /** Shows only the places of one colour. */
+  onKind: (s: Sort) => void
   onClose: () => void
 }) {
   const [sure, setSure] = useState(false)
@@ -60,6 +64,11 @@ export function SettingsSheet({
             {look.solid ? 'Your phone asks for less transparency, so this is off.' : 'The map shows through. Turn it off if the app feels slow.'}
           </Switch>
         </div>
+      </section>
+
+      <section className="mt-7 border-t border-rule pt-5">
+        <h3 className={heading}>What the pins mean</h3>
+        <PinGuide onSee={onKind} />
       </section>
 
       {mode !== 'preview' && (

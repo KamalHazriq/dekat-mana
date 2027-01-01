@@ -397,7 +397,10 @@ async function drag(screen, on, find, up = true, again = false) {
 /** A row that slides sideways inside the panel, which itself only goes up and down. */
 async function slide(screen, on, find) {
   const row = () => js(function (find) { const e = document.querySelector(find); const r = e.getBoundingClientRect(); return { left: e.scrollLeft, could: e.scrollWidth - e.clientWidth, y: Math.round(r.top + r.height / 2) } }, find)
+  // Safari's address bar lies at the foot of the glass, and a finger that slides sideways there goes to another tab.
+  if ((await row()).y > (await look()).high - 200 && (await reach(find))) await wait(500)
   const before = await row()
+  if (before.y < 40 || before.y > (await look()).high - 150) throw new Error(`the row cannot be touched, at ${before.y}`)
   const felt = await finger(320, before.y, 90, before.y)
   const moved = (await row()).left - before.left
   rows.push({ screen, on, ok: before.could < 8 ? null : moved > Math.min(30, before.could / 2), moved: Math.round(moved), could: Math.round(before.could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `320,${before.y}`, note: 'sideways' })
@@ -574,6 +577,8 @@ async function run(build) {
   if (wants('Nearby') && !times) {
     // This row sits in .sheet-grip, which itself only lets a finger go up and down. It is too wide for the phone only with large text.
     const filters = '.board-head [role="group"]'
+    // The swipe before this one may have gone further down the list, with the filters off the screen.
+    await lift()
     await js(function (find) { document.documentElement.style.fontSize = '170%'; document.querySelector(find).scrollLeft = 0; return true }, filters)
     await wait(800)
     await slide('Nearby', 'the filters, sideways', filters).catch((e) => rows.push({ screen: 'Nearby', on: 'the filters, sideways', ok: false, note: String(e).slice(0, 200) }))
@@ -586,19 +591,19 @@ async function run(build) {
     ['a place', '.sheet-body li button'], ['back down', '[aria-label="Around you"] canvas', false],
   ])
   await screen('Been', async () => { await reset(); await button('Been') }, list)
-  await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body li button') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
+  await screen('Place page', async () => { await button('Nearby'); await wait(500); await press('.sheet-body [data-place]') }, [['the picture or title', `${top} [data-first]`], ['a button', `${top} article button`], ['back down', `${top} article`, false]])
   await screen('Settings', async () => { await button('Back to the list'); await wait(500); await button('Settings') }, [['the words', 'dialog[open] p'], ['a button', 'dialog[open] .no-bar button'], ['back down', 'dialog[open] p', false]])
   // The same form, by its title. What is dragged inside it was tried just above, and it has to be open still.
   await screen('Settings by its title', async () => { await js(function () { const b = document.querySelector('dialog[open] .sheet-words'); if (b) b.scrollTop = 0; return true }) }, [['inside it, at the top', 'dialog[open] .sheet-words p', false], ['inside it, up', 'dialog[open] .sheet-words p']])
   if (pulls) for (const [far, closes] of [[60, false], [260, true]]) await pull('Settings by its title', far, closes).catch((e) => rows.push({ screen: 'Settings by its title', on: 'pulled', ok: false, note: String(e).slice(0, 200) }))
   // Nothing is reset here: a finger on the list has to work at once.
   if (pulls) await wait(600)
-  if (wants('Behind a pulled form')) await drag('Behind a pulled form', 'a place', '.sheet-body li button').catch((e) => rows.push({ screen: 'Behind a pulled form', on: 'a place', ok: false, note: String(e).slice(0, 200) }))
+  if (wants('Behind a pulled form')) await drag('Behind a pulled form', 'a place', '.sheet-body [data-place]').catch((e) => rows.push({ screen: 'Behind a pulled form', on: 'a place', ok: false, note: String(e).slice(0, 200) }))
   await screen('Add', async () => { await reset(); await wait(500); await button('Add') }, [['the form', 'dialog[open] label'], ['a field', 'dialog[open] input']])
   await screen('Pick for me', async () => { await reset(); await wait(500); await button('Pick for me') }, [['a card', 'dialog[open] .deck-card']])
   await screen('Send places', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Send places') }, [['a place to tick', 'dialog[open] li label'], ['back down', 'dialog[open] li label', false]])
   await screen('Day out', async () => { await reset(); await wait(500); await button('Plan and share'); await wait(600); await button('Plan a day out') }, [['a place to tick', 'dialog[open] li label']])
-  await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body li button']])
+  await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body [data-place]']])
 
   if (wants('From your links') || wants('Share steps')) await links().catch((e) => rows.push({ screen: 'From your links', on: 'opening the page', ok: false, note: String(e).slice(0, 200) }))
   if (only) return report(build)

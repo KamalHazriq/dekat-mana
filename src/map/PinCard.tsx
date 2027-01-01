@@ -1,15 +1,15 @@
 import { Mark } from '../components/Mark'
-import { useSeen } from '../components/Picture'
+import { Eg, useLook } from '../components/Picture'
 import { Rating, type Price } from '../components/PlaceCard'
 import { describe, type Place } from '../lib/places'
 
 /** What rises from a pin under the mouse: the place at a glance. A click opens it. */
 export function PinCard({ place, price }: { place: Place; price: Price | null }) {
-  const pic = useSeen(place)
-  const photo = pic?.fit === 'photo'
+  const pic = useLook(place)
+  const photo = pic.fit === 'photo'
   return (
     <div className="pin-card w-60 overflow-hidden rounded-card bg-bg text-ink">
-      {photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="h-28 w-full object-cover" />}
+      {photo && <span className="relative block h-28"><img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />{pic.example && <Eg />}</span>}
       <div className="flex items-start gap-3 p-3.5">
         <div className="min-w-0 flex-1">
           <p className="line-clamp-2 text-[1.1875rem] leading-[1.15] font-bold [overflow-wrap:anywhere]">{place.name}</p>
@@ -22,7 +22,7 @@ export function PinCard({ place, price }: { place: Place; price: Price | null })
             </p>
           )}
         </div>
-        {pic && !photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-14 shrink-0 rounded-thumb bg-white object-cover" />}
+        {!photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-14 shrink-0 rounded-thumb bg-white object-cover" />}
       </div>
     </div>
   )

@@ -1,0 +1,42 @@
+name: Shop bot
+
+# Once a month: pictures and menus from shops' own websites, for the whole public directory. It knows nobody's list.
+# The file goes to a branch of its own, and the app is put online again as it is on main, with the new file in it.
+on:
+  schedule:
+    - cron: '23 19 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: shops
+
+jobs:
+  shops:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: pip install pyarrow==27.0.0 pillow==13.0.0
+      - run: python scripts/shops.py --out "$RUNNER_TEMP/shops.txt"
+      - name: Keep it on its own branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout --orphan shop-data
+          git rm -rfq --cached .
+          mv "$RUNNER_TEMP/shops.txt" shops.txt
+          git add -f shops.txt
+          git commit -qm "Pictures and menus from shops' own websites"
+          git push -f origin shop-data
+      - name: Put it online
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

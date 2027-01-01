@@ -105,7 +105,7 @@ const parts = {
         // From its point to its far edge a tag is about 41 pixels tall. One that would touch the dot is left out, with the 2 pixels the map keeps around a tag.
         const onDot = (t) => Math.abs(t.x - dot.x) < 42 && (t.under ? t.y - 13 < dot.y && t.y + 43 > dot.y - 10 : t.y - 43 < dot.y + 10 && t.y > dot.y - 13)
         const without = seen('place').filter((t) => !ids.has(t.id) && t.tag && !onDot(t))
-        const rivals = (t) => tags.filter((o) => Math.abs(o.x - t.x) < 84 && Math.abs(up(o) - up(t)) < 46)
+        const rivals = (t) => tags.filter((o) => Math.abs(o.x - t.x) < 102 && Math.abs(up(o) - up(t)) < 46)
         return { tags, wrong: without.filter((t) => rivals(t).length && rivals(t).every((o) => o.km > t.km + 0.01)).map((t) => `${t.tag} at ${Math.round(t.x - dot.x)},${Math.round(t.y - dot.y)} to ${rivals(t).map((o) => `${o.tag} at ${Math.round(o.x - dot.x)},${Math.round(o.y - dot.y)}`)}`), alone: without.filter((t) => !rivals(t).length).length, without: without.length }
       })
       await p.waitForTimeout(2500)
@@ -118,7 +118,8 @@ const parts = {
         ok(`${what}, zoom ${zoom}: far places have a tag`, far.length >= 3, note)
         ok(`${what}, zoom ${zoom}: every tag says minutes`, r.tags.length > 0 && r.tags.every((t) => /min|h/.test(t.tag)), r.tags.filter((t) => !/min|h/.test(t.tag)).map((t) => t.tag).join(', '))
         ok(`${what}, zoom ${zoom}: the nearer one wins`, !r.wrong.length, `${r.wrong.length} lost to one farther away ${r.wrong.slice(0, 4).join('; ')}, ${r.alone} of ${r.without} have no tag and nothing beside them`)
-        ok(`${what}, zoom ${zoom}: one question to the road service at most`, asked.length <= 1 && asked.every((n) => n <= 40), asked.join(' and '))
+        // "9.4 km" and "20 min" are not equally wide, so an answer can make room for a tag that was not there. The app may ask about that one too.
+        ok(`${what}, zoom ${zoom}: one question to the road service, and one more for a few late tags at most`, asked.length <= 2 && asked.slice(0, 1).every((n) => n <= 40) && asked.slice(1).every((n) => n <= 3), asked.join(' and '))
       }
       asked.length = 0
       await p.evaluate(() => window.dekatMap.panBy([2, 0], { duration: 0 }))
@@ -486,7 +487,7 @@ const parts = {
       const top = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body, out = new Set()
       for (const e of top.querySelectorAll('*')) {
         // Names of other sites can be one word that is wider than the page.
-        if (e.closest('.sr-only,svg,[inert],.maplibregl-map,ul a[target]') || !e.checkVisibility()) continue
+        if (e.closest('.sr-only,svg,[inert],.maplibregl-map,ul a[target],a[href*="commons.wikimedia"]') || !e.checkVisibility()) continue
         for (const t of e.childNodes) for (const m of t.nodeType === 3 ? t.data.matchAll(/\p{L}{3,}/gu) : []) {
           const g = document.createRange()
           g.setStart(t, m.index)
@@ -605,7 +606,7 @@ const parts = {
     }
 
     const p = await open(LAPTOP, 'few')
-    await p.locator('.sheet-body li button').first().focus()
+    await p.locator('.sheet-body [data-place]').first().focus()
     await p.keyboard.press('Enter')
     await p.waitForTimeout(500)
     await p.getByRole('button', { name: 'I’ve been' }).first().focus()

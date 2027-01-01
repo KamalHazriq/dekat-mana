@@ -4,7 +4,7 @@ import { keepStorage, load, save } from '../lib/device'
 import { hasLocation, kindOf, type Place } from '../lib/places'
 import type { TikTokInfo } from './backend'
 import { youtubeId } from '../lib/links'
-import { loadDirectory, pageOf } from './directory'
+import { loadDirectory, loadShops, pageOf, shopOf } from './directory'
 
 export interface Picture {
   src: string
@@ -13,6 +13,8 @@ export interface Picture {
   credit: string
   page: string
   own?: boolean
+  /** What it shows, when it is only an example of this kind of place. */
+  example?: string
 }
 
 /** Pictures live on the phone, in a small database of their own, so they show with no signal. */
@@ -244,8 +246,43 @@ function lookForCover(p: Place) {
   })
 }
 
+/** What a shop's own website shows. The addresses are looked up again each time the app opens, because websites change. */
+const websites = new Map<string, { picture: Picture | null; menu: string }>()
+export function lookForShop(p: Place) {
+  const id = p.ids[0]
+  if (websites.has(id) || !hasLocation(p) || p.confidence === 'low') return
+  const none = { picture: null, menu: '' }
+  websites.set(id, none)
+  void loadShops().then((d) => {
+    const { picture, menu } = shopOf(d, p)
+    if (!picture && !menu) return
+    websites.set(id, { menu, picture: picture ? { src: picture, fit: 'photo', credit: new URL(picture).hostname.replace(/^www\./, ''), page: '' } : null })
+    changed()
+  }).catch(() => websites.delete(id))
+}
+/** The menu on the shop's own website, or ''. */
+export const useMenu = (p: Place): string => useSyncExternalStore(subscribe, () => websites.get(p.ids[0])?.menu ?? '')
+
+const gone = new Set<string>()
+/** A picture on another website can be gone. Then the next best one is shown. */
+export function pictureGone(src: string) {
+  gone.add(src)
+  changed()
+}
+/** It may only have been the signal, so they are tried again once it is back, or when the app is opened again. */
+function tryAgain() {
+  if (!gone.size || !navigator.onLine) return
+  gone.clear()
+  changed()
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', tryAgain)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tryAgain() })
+}
+
 export function lookForPicture(p: Place) {
   const id = p.ids[0]
+  lookForShop(p)
   if (!find(p) || find(p)?.fit === 'logo') lookForCover(p)
   if (find(p)) return
   // Sample places come with theirs.
@@ -264,10 +301,17 @@ export function lookForPicture(p: Place) {
 }
 
 function find(p: Place): Picture | null {
-  for (const id of p.ids) {
-    const got = book.get(id)
-    if (got) return got
-  }
+  const kept = p.ids.map((id) => book.get(id)).find(Boolean)
+  if (kept?.fit === 'photo') return kept
+  const came = withList(p)
+  if (came && !gone.has(came.src)) return came
+  // The shop's own photo says more than its logo.
+  const shop = websites.get(p.ids[0])?.picture
+  return (shop && !gone.has(shop.src) ? shop : kept) ?? null
+}
+
+/** The picture or the video that came with the list. */
+function withList(p: Place): Picture | null {
   const video = p.picture ? '' : youtubeId(p.link)
   if (!p.picture && !video) return null
   const same = given.get(p)

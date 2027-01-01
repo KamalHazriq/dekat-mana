@@ -1,15 +1,16 @@
-import { CalendarDays, Camera, Check, Clock, ExternalLink, MapPin, Navigation, Pencil, Play, Send, Trash2, X } from 'lucide-react'
+import { BookOpen, CalendarDays, Camera, Check, Clock, ExternalLink, Images, MapPin, Navigation, Pencil, Play, Send, Trash2, X } from 'lucide-react'
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Backend, Candidate, Patch } from '../data/backend'
 import { googleKey, loadGoogle, refused } from '../data/google'
-import { dropPicture, ownPhoto } from '../data/pictures'
+import { dropPicture, lookForShop, ownPhoto, useMenu } from '../data/pictures'
 import { formatDrive, type Drive } from '../data/routes'
 import { Hours, useSign } from '../hooks/useHours'
 import { bearing, compassWord, distance, walks, type Point } from '../lib/geo'
 import { load } from '../lib/device'
 import { sayTime, sayWeek } from '../lib/hours'
 import { findLink, SITE } from '../lib/links'
-import { directionsUrl, mapsSearchUrl, mapsUrl, wazeUrl } from '../lib/maps'
+import { directionsUrl, imagesUrl, mapsSearchUrl, mapsUrl, tiktokUrl, wazeUrl } from '../lib/maps'
+import { isFoodPlace } from '../lib/foods'
 import { astray, describe, hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
 import { startTrip } from '../lib/trips'
@@ -17,7 +18,7 @@ import { dayKey, sayDay, sayEarlier, there } from '../lib/visits'
 import { HoursSheet } from './HoursSheet'
 import { LocationFinder } from './LocationFinder'
 import { Mark } from './Mark'
-import { useSeen } from './Picture'
+import { Credit, useLook } from './Picture'
 import { Beside, minutesAway, priceOf, Rating, Words } from './PlaceCard'
 import { OwnStars } from './BeenRow'
 import { EditSheet } from './PlaceForm'
@@ -43,7 +44,7 @@ export function PlacePanel({
   onClose: () => void
   onSay: (text: string) => void
 }) {
-  const pic = useSeen(place)
+  const pic = useLook(place)
   const [fixing, setFixing] = useState(false)
   const [editing, setEditing] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -99,14 +100,14 @@ export function PlacePanel({
         {photo ? (
           <div className="relative p-1.5 pb-0">
             <img src={pic.src} alt="" referrerPolicy="no-referrer" className="h-[min(13rem,27dvh)] w-full rounded-card bg-panel object-cover" />
-            <div className="absolute top-4 right-4">{closeButton}</div>
-            <div className="absolute inset-x-4 bottom-2.5 flex items-end justify-between gap-2">
+            <div className="absolute top-4 right-4 z-[1]">{closeButton}</div>
+            <div className="pointer-events-none absolute inset-x-4 bottom-2.5 flex items-end justify-between gap-2 *:pointer-events-auto">
               {pic.own ? (
                 <RoundButton label="Remove your photo" onClick={() => void dropPicture(id)} className="floats"><Trash2 className="size-5" /></RoundButton>
               ) : (
                 <RoundButton label="Use your own photo" onClick={() => file.current?.click()} className="floats"><Camera className="size-5" /></RoundButton>
               )}
-              {pic.credit && !pic.own && (pic.page ? (
+              {pic.credit && !pic.own && !pic.example && (pic.page ? (
                 <a href={pic.page} target="_blank" rel="noopener noreferrer" className="-m-2 p-2 text-[0.8125rem] leading-none"><span className="block rounded-[8px] bg-bg/90 px-2 py-1.5">{pic.credit}</span></a>
               ) : (
                 <span className="rounded-[8px] bg-bg/90 px-2 py-1.5 text-[0.8125rem] leading-none">{pic.credit}</span>
@@ -115,7 +116,8 @@ export function PlacePanel({
           </div>
         ) : null}
 
-        <div className="@container px-5 pt-5">
+        <div className={`@container px-5 ${pic.example ? 'pt-1.5' : 'pt-5'}`}>
+          {pic.example && <p className="mb-2.5 text-[0.9375rem] leading-snug text-muted"><b className="text-ink">Example: {pic.example}.</b> Not from this place.</p>}
           {/* With large letters the name goes under the buttons, or it breaks after every second letter. */}
           <div className="flex items-start gap-3.5 @max-[15rem]:flex-wrap @max-[15rem]:justify-end">
             {pic && !photo && <img src={pic.src} alt="" referrerPolicy="no-referrer" className="size-16 shrink-0 rounded-thumb border border-rule bg-white object-cover" />}
@@ -175,6 +177,9 @@ export function PlacePanel({
           </div>
         )}
 
+        <SeeIt place={place} />
+        {!/tiktok\.com/.test(place.link) && <p className="mt-2.5 text-[0.9375rem] text-muted">Found a good TikTok? Share it to Dekat, and it plays here.</p>}
+
         {located && doubtful && !fixing && (
           <div className="mt-4 flex items-center justify-between gap-3 rounded-ui bg-panel py-2 pr-1 pl-4">
             <p className="leading-snug">
@@ -209,7 +214,7 @@ export function PlacePanel({
           </button>
           <div className="mt-2.5 flex flex-wrap gap-2.5 empty:hidden [&>button]:flex-1 [&>button]:basis-36 [&>button]:px-2">
             {/* Right after a visit is when there is a photo to add. */}
-            {!photo && <Button onClick={() => file.current?.click()}><Camera className="size-5" aria-hidden="true" /> Add my photo</Button>}
+            {(!photo || pic.example) && <Button onClick={() => file.current?.click()}><Camera className="size-5" aria-hidden="true" /> Add my photo</Button>}
             {place.visitedAt !== dayKey() && <Button onClick={onAgain}><Check className="size-5" strokeWidth={3} aria-hidden="true" /> I went again</Button>}
           </div>
           </>
@@ -262,6 +267,7 @@ export function PlacePanel({
           {!photo && !place.visited && <Line icon={<Camera className="size-5" />} onClick={() => file.current?.click()}>Add a photo of your own</Line>}
           <Line icon={<Pencil className="size-5" />} onClick={() => setEditing(true)}>Edit or remove</Line>
         </ul>
+        <Credit pic={pic} />
       </div>
       {timing && <HoursSheet place={place} backend={backend} onSave={(change, undo) => onPatch(change, 'Hours saved', undo)} onClose={() => setTiming(false)} />}
       {editing && (
@@ -273,6 +279,23 @@ export function PlacePanel({
         />
       )}
     </article>
+  )
+}
+
+/** What it looks like before going: what people filmed there, its menu and its food. Each opens a search for this one place. */
+export function SeeIt({ place }: { place: Place }) {
+  const what = [place.name, place.area || place.city].filter(Boolean).join(' ')
+  const eats = isFoodPlace(place)
+  const menu = useMenu(place)
+  // A place with a picture of its own still needs its menu.
+  useEffect(() => lookForShop(place), [place])
+  const look = 'flex-1 basis-24 gap-1.5 !px-2'
+  return (
+    <div role="group" aria-label="See it first" className="mt-2.5 flex flex-wrap gap-2.5">
+      <LinkButton href={tiktokUrl(what)} className={look}><Play className="size-4.5 shrink-0 fill-current" aria-hidden="true" /> TikToks</LinkButton>
+      {eats && <LinkButton href={menu || imagesUrl(`${what} menu`)} className={look}><BookOpen className="size-5 shrink-0" aria-hidden="true" /> Menu</LinkButton>}
+      <LinkButton href={imagesUrl(eats ? `${what} food` : what)} className={look}><Images className="size-5 shrink-0" aria-hidden="true" /> Photos</LinkButton>
+    </div>
   )
 }
 

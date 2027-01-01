@@ -217,12 +217,12 @@ export const COMMON = new Set(
 
 const tellingWords = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').filter((w) => w.length > 1 && !COMMON.has(w))
 
-/** The page found under one name: the same distinctive word in it, within a short walk. */
-function pageUnder(d: Directory, p: Point, name: string): string {
+/** The line found under one name: the same distinctive word in it, within a short walk. */
+function lineUnder(d: Directory, p: Point, name: string): string[] | null {
   const mine = tellingWords(name)
-  if (!mine.length) return ''
+  if (!mine.length) return null
   const whole = squash(name)
-  let best = { score: 0, page: '' }
+  let best: { score: number; row: string[] | null } = { score: 0, row: null }
   const [lat, lng] = [(p.lat - 2.6) * 1e5, (p.lng - 101.2) * 1e5]
   const around: number[] = []
   for (const dy of [-SIDE, 0, SIDE]) for (const dx of [-SIDE, 0, SIDE]) around.push(...(d.squares.get(square(lat + dy, lng + dx)) ?? []))
@@ -240,15 +240,33 @@ function pageUnder(d: Directory, p: Point, name: string): string {
     const theirs = tellingWords(r[0])
     const shared = mine.filter((w) => theirs.includes(w)).length
     const score = (same ? 2 : shared / Math.max(mine.length, theirs.length) + shared / Math.min(mine.length, theirs.length || 1)) - m / 500
-    if ((same || shared) && score > 1.05 && score > best.score) best = { score, page: big36(r[4]) }
+    if ((same || shared) && score > 1.05 && score > best.score) best = { score, row: r }
   }
-  return best.page
+  return best.row
 }
 
-/** The Facebook page number of the same business, by the person's own name for it, or by the one it was matched to when that match is sure. */
+/** The line of the same business, by the person's own name for it, or by the one it was matched to when that match is sure. */
+function lineOf(d: Directory, p: Place): string[] | null {
+  if (!hasLocation(p)) return null
+  return lineUnder(d, p, p.name) ?? (p.confidence === 'high' && p.matchedName ? lineUnder(d, p, p.matchedName) : null)
+}
+/** The Facebook page number of the same business. */
 export function pageOf(d: Directory, p: Place): string {
-  if (!hasLocation(p)) return ''
-  return pageUnder(d, p, p.name) || (p.confidence === 'high' && p.matchedName ? pageUnder(d, p, p.matchedName) : '')
+  const row = lineOf(d, p)
+  return row ? big36(row[4]) : ''
+}
+
+/** What the shop bot found on shops' own websites (scripts/shops.py), read the same way. */
+let shops: Promise<Directory> | null = null
+export const loadShops = () => (shops ??= fetch('./places/shops.txt').then((r) => (r.ok ? r.text() : '')).then(readGently).catch((e) => {
+  shops = null
+  throw e
+}))
+const web = (s: string | undefined) => (s && /^https:\/\/[^\s"'<>]+$/.test(s) ? s : '')
+/** The picture and the menu a shop shows on its own website. Either can be ''. */
+export function shopOf(d: Directory, p: Place): { picture: string; menu: string } {
+  const row = lineOf(d, p)
+  return { picture: web(row?.[4]), menu: web(row?.[5]) }
 }
 
 /** For names written without spaces, such as #monographdining or @cowboysbarbecuengrill. Built the first time it is needed. */

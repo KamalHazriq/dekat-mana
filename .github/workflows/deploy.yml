@@ -31,6 +31,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: What the shop bot found
+        run: git fetch --depth 1 origin shop-data && git show FETCH_HEAD:shops.txt > "$RUNNER_TEMP/shops.txt" && mv "$RUNNER_TEMP/shops.txt" public/places/shops.txt || echo "The bot has not run yet."
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4

@@ -39,6 +39,11 @@ export function mapsSearchUrl(text: string): string {
   return `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: text })}`
 }
 
+/** Pictures of a menu, a dish or a place, which other people took. Dekat cannot show them itself without paying Google. */
+export const imagesUrl = (text: string) => `https://www.google.com/search?${new URLSearchParams({ q: text, udm: '2' })}`
+/** What people filmed there. TikTok opens in its own app when the phone has it. */
+export const tiktokUrl = (text: string) => `https://www.tiktok.com/search?${new URLSearchParams({ q: text })}`
+
 /** Google in every country, as a whole address: google.com, google.com.my, google.co.uk, google.de. */
 const GOOGLE = '(?:maps\\.app\\.goo\\.gl|goo\\.gl(?=/maps/)|(?:www\\.)?google\\.(?:com(?:\\.[a-z]{2})?|co\\.[a-z]{2}|[a-z]{2})(?=/maps[/?])|maps\\.google\\.(?:com(?:\\.[a-z]{2})?|co\\.[a-z]{2}|[a-z]{2}))'
 const MAPS = new RegExp(`https://${GOOGLE}(?=[/?])[^\\s"'<>]*`, 'i')
