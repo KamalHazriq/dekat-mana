@@ -400,7 +400,7 @@ async function slide(screen, on, find) {
   // Safari's address bar lies at the foot of the glass, and a finger that slides sideways there goes to another tab.
   if ((await row()).y > (await look()).high - 200 && (await reach(find))) await wait(500)
   const before = await row()
-  if (before.y > (await look()).high - 150) throw new Error(`the row is too low to touch, at ${before.y}`)
+  if (before.y < 40 || before.y > (await look()).high - 150) throw new Error(`the row cannot be touched, at ${before.y}`)
   const felt = await finger(320, before.y, 90, before.y)
   const moved = (await row()).left - before.left
   rows.push({ screen, on, ok: before.could < 8 ? null : moved > Math.min(30, before.could / 2), moved: Math.round(moved), could: Math.round(before.could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `320,${before.y}`, note: 'sideways' })
@@ -577,6 +577,8 @@ async function run(build) {
   if (wants('Nearby') && !times) {
     // This row sits in .sheet-grip, which itself only lets a finger go up and down. It is too wide for the phone only with large text.
     const filters = '.board-head [role="group"]'
+    // The swipe before this one may have gone further down the list, with the filters off the screen.
+    await lift()
     await js(function (find) { document.documentElement.style.fontSize = '170%'; document.querySelector(find).scrollLeft = 0; return true }, filters)
     await wait(800)
     await slide('Nearby', 'the filters, sideways', filters).catch((e) => rows.push({ screen: 'Nearby', on: 'the filters, sideways', ok: false, note: String(e).slice(0, 200) }))
