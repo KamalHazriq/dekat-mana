@@ -397,7 +397,10 @@ async function drag(screen, on, find, up = true, again = false) {
 /** A row that slides sideways inside the panel, which itself only goes up and down. */
 async function slide(screen, on, find) {
   const row = () => js(function (find) { const e = document.querySelector(find); const r = e.getBoundingClientRect(); return { left: e.scrollLeft, could: e.scrollWidth - e.clientWidth, y: Math.round(r.top + r.height / 2) } }, find)
+  // Safari's address bar lies at the foot of the glass, and a finger that slides sideways there goes to another tab.
+  if ((await row()).y > (await look()).high - 200 && (await reach(find))) await wait(500)
   const before = await row()
+  if (before.y > (await look()).high - 150) throw new Error(`the row is too low to touch, at ${before.y}`)
   const felt = await finger(320, before.y, 90, before.y)
   const moved = (await row()).left - before.left
   rows.push({ screen, on, ok: before.could < 8 ? null : moved > Math.min(30, before.could / 2), moved: Math.round(moved), could: Math.round(before.could), felt: felt && `${felt.x},${felt.y} ${felt.on}`, meant: `320,${before.y}`, note: 'sideways' })
