@@ -37,6 +37,8 @@ export interface MapProps {
   costOf: (p: Place) => Price | null
   /** Shows all the places at once, not only the nearest few. */
   wide: boolean
+  /** What the view is made for, when that is not simply whatever is nearest. */
+  first?: Place[]
   /** They look at another part of the country: what is there is shown, and not where they are. */
   trip: boolean
   /** Where distances are measured from. */
@@ -448,7 +450,7 @@ export default memo(function MapView(props: MapProps) {
     if (framed.current === jump) return
     const first = framed.current === '' || framed.current === 'all'
     framed.current = jump
-    const near = places.filter(hasLocation).sort((a, b) => distance(me, a) - distance(me, b)).slice(0, props.wide ? undefined : m.getContainer().clientWidth > ROOMY ? 8 : 3)
+    const near = (props.first ?? places).filter(hasLocation).sort((a, b) => distance(me, a) - distance(me, b)).slice(0, props.wide ? undefined : m.getContainer().clientWidth > ROOMY ? 8 : 3)
     const b = new LngLatBounds([me.lng, me.lat], [me.lng, me.lat])
     for (const p of near) if (distance(me, p) < (props.wide ? 60_000 : 15_000)) b.extend([p.lng, p.lat])
     m.fitBounds(b, { padding: pad(m, latest.current.covered(), 40, 74), maxZoom: 15.2, duration: first ? 0 : 700 })

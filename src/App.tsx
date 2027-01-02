@@ -359,7 +359,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const visible: { place: Place & Point }[] = [...extra.flatMap((f) => (hasLocation(f) ? [{ place: f as Find & Point }] : [])), ...near.slice(0, tab === 'insights' && !searching ? ASKED : count)]
   const askFor = visible.map((n) => n.place.ids[0]).join()
   useEffect(() => {
-    const reach = (n: { place: Place & Point }) => !origin || distance(origin, n.place) < TOO_FAR
+    const reach = (n: { place: Place & Point }) => !origin || !isFind(n.place) || distance(origin, n.place) < TOO_FAR
     if (!origin || mode === 'preview' || !visible.some((n) => reach(n) && wantsDrive(origin, n.place))) return
     // Once it has to be asked, the question is filled up with those that come next. A drive that is longer than its guess moves
     // down and lets another up, and that one would need a question of its own.
@@ -511,7 +511,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     )
   }
 
-  const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, ...(origin && { drive: metres < TOO_FAR ? knownDrive(origin, p) : undefined, bearing: bearing(origin, p) }) })
+  const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, ...(origin && { drive: isFind(p) && metres >= TOO_FAR ? undefined : knownDrive(origin, p), bearing: bearing(origin, p) }) })
   const awayOf = (p: Place): Away | null => (origin && hasLocation(p) ? away(p, distance(origin, p)) : null)
   const options = (): Option[] => (origin ? nearestFirst(snap.places.filter(PASS.all), origin) : []).flatMap(({ place, metres }) => {
     const a = away(place, metres)
@@ -542,9 +542,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     const next: Tags = diaryMap
       ? new Map(shown.filter((p) => p.stars).sort((a, b) => b.stars - a.stars).map((p) => [p.ids[0], { says: `★ ${p.stars}` }]))
       // By distance and not by minutes, or an answer that is longer than its guess would hand the tag to a neighbour without one.
-      : new Map((origin ? nearestFirst(onMap, origin) : []).map(({ place, metres }) => [place.ids[0], tagOf(priceOf(away(place, metres)))]))
+      : new Map((origin ? nearestFirst(onMap, origin).sort((a, b) => Number(newFinds.includes(b.place as Place as Find)) - Number(newFinds.includes(a.place as Place as Find))) : []).map(({ place, metres }) => [place.ids[0], tagOf(priceOf(away(place, metres)))]))
     return sameTags(drawnTags.current, next) ? drawnTags.current : (drawnTags.current = next)
-  }, [diaryMap, shown, onMap, origin, rough, times, busy])
+  }, [diaryMap, shown, onMap, origin, rough, times, busy, newFinds])
   const pickedPrice = picked && hasLocation(picked) && origin ? priceOf(away(picked, distance(origin, picked))) : null
   const pickedTag = useMemo(() => (pickedPrice?.figure ? tagOf(pickedPrice) : null), [pickedPrice?.figure, pickedPrice?.unit, pickedPrice?.far])
 
@@ -618,6 +618,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               onSeen={onSeen}
               costOf={costOf}
               wide={diaryMap}
+              first={tab === 'new' && !searching && newFinds.length ? newFinds : undefined}
               trip={tab === 'new' && !searching && trend.there !== undefined}
               me={origin}
               rough={rough}
