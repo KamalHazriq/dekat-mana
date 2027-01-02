@@ -222,7 +222,7 @@ const Reach = memo(function Reach({ spots, limit, rough, when, of, beside, label
       )}
       {beyond.length > 0 && (beside || !reach.length) && (
         <section>
-          <Band label="Just out of reach" count={beyond.length} />
+          <Band label="Out of reach" count={beyond.length} />
           <ul className="card mx-2 mt-2 overflow-clip">{beyond.map(line)}</ul>
         </section>
       )}
