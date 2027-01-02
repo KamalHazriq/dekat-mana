@@ -3,7 +3,7 @@ import { cuisineIn, guessCategory, guessedNames, hoursSaid, isAName, isTrip, lis
 import { distance, type Point } from '../lib/geo'
 import { sameName } from '../lib/match'
 import { fold, type Category } from '../lib/places'
-import { before, isBuilding, isDish, isDoubtful, isEveryday, isGathering, isShopWord, passedBy, pointsElsewhere, servesPeople, wordsOf, type Word } from '../lib/words'
+import { before, isBuilding, isDish, isDoubtful, isEveryday, isGathering, isLandscape, isShopWord, passedBy, pointsElsewhere, servesPeople, wordsOf, type Word } from '../lib/words'
 import type { Backend, Candidate, TikTokInfo } from './backend'
 import { fromTag, indexGently, isElsewhere, loadDirectory, nameAt, namedIn, placeOf, pointsSaid, rowName, textOf, type Resolved } from './directory'
 
@@ -287,6 +287,20 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
   }
 }
 
+/** A town that reaches further than this holds too many shops to tell two of one name apart. Langkawi is one. */
+const ONE_TOWN = 13
+/**
+ * Whether a post agrees with the directory about where a spot is: it names the very town or street that the spot is listed under,
+ * or a part of town so small that there is hardly another one. A town in the shop's own name does not count, because "Huggin
+ * Hippo Langkawi" says which shop, and not where it is. When it says nothing of where, the name has to be one that hardly two shops have.
+ */
+function agrees(spot: Candidate, name: string, text: string, where: Where): boolean {
+  const areas = areasIn(text.split(name).join(' \n '))
+  if (!areas.length) return wordsOf(name).filter((w) => w.w.length > 2 && !isEveryday(w.w) && !isShopWord(w.w)).length > 1
+  const listed = areasIn(`${spot.address}, ${spot.city}`)
+  return where.real(areas).some((a) => a.reach <= ONE_TOWN && inArea(spot, a) && (a.reach <= 3 || listed.some((l) => [l, ...(l.also ?? [])].some((x) => x.name === a.name))))
+}
+
 /** A wrong place that puts itself on the list is worse than one more question. So everything has to be right. */
 function isClear(best: Option, options: Option[], found: Spot, looked: boolean, said: Area[], where: Where, spot: Candidate, text: string, spoken: string, tag: TikTokInfo['place'], alone: (metres: number) => boolean): boolean {
   if (!best.plain || best.passing || best.score < 85 || !telling(best.name) || isBuilding(best.name, tag?.type) || isGathering(best.name) || isDoubtful(`${text}\n${spoken}`)) return false
@@ -304,5 +318,7 @@ function isClear(best: Option, options: Option[], found: Spot, looked: boolean, 
   // Two of one name in neighbouring towns are easily mixed up, and out here the directory knows less about which is which.
   // Where the post does not say it right behind the name, there may be no other one in the whole book.
   if (!alone(own.length ? 30_000 : Infinity)) return false
+  // And a shop that the directory does not have is easily taken for another one of its name, so the post has to say where it is.
+  if (!tag && !isHome(spot) && (isLandscape(best.name) || !agrees(spot, best.name, `${text}\n${spoken}`, where))) return false
   return where.plain && where.real(said).every((a) => distance(spot, a) < a.reach * 1150 + (isWide(a) ? 10_000 : 25_000))
 }

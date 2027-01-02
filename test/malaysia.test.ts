@@ -73,6 +73,16 @@ describe('a post about a shop in another state', () => {
     for (const [t, near] of [['miss Penang so much. went to Boost Juice Bars today', PENANG], ['lunch at Village Park Restaurant today', PENANG], ['Village Park Restaurant, Damansara Utama. Lagi sedap dari Ipoh', KL], ['📍 Village Park Restaurant, Bangkok', KL]] as const) expect((await read(t, near)).clear, t).toBe(false)
     expect((await read('lunch at Village Park Restaurant, Damansara Utama', PENANG)).clear).toBe(true)
   })
+  it('is asked about when the directory has its name somewhere else in town, or only a common name to go by', async () => {
+    const d = await loadDirectory(null, IPOH)
+    const shop = (town: string, ok: (n: string) => boolean) => d.names.findIndex((n, i) => d.towns[d.town[i]] === town && ok(n) && d.names.filter((m) => m === n).length === 1)
+    const two = d.names[shop('Ipoh', (n) => n === 'Laksa Padang Polo')]
+    expect((await read(`makan dekat ${two}, Ipoh`, IPOH)).clear).toBe(true)
+    // It stands in the directory under Ipoh, and the post says another town beside it.
+    expect((await read(`makan dekat ${two}, Batu Gajah`, IPOH)).clear).toBe(false)
+    // A beach or a housing estate is listed wherever somebody stood.
+    for (const t of ['Semalam pergi Taman Rekreasi Gunung Lang, Ipoh', 'lunch at Pantai Damai, Kuching']) expect((await read(t, t.includes('Ipoh') ? IPOH : KUCHING)).clear, t).toBe(false)
+  })
   it('reads a map link there, with what kind of place it is', async () => {
     const got = await readLink('https://www.google.com/maps/place/Azlan+Shah+Stadium/@4.6,101.1,17z/data=!3m1!4b1!4m6!3m5!8m2!3d4.6076!4d101.0945', {} as Backend, [], KL)
     expect(got!.filled).toMatchObject({ name: 'Azlan Shah Stadium', clear: true })

@@ -140,6 +140,9 @@ export const isBuilding = (name: string, type = '') =>
 /** Many stalls under one name, or something that is only there for some days. The stall is what is meant. */
 const GATHERING = /\b(?:medan selera|food ?courts?|baza+rs?|pasar|markets?|fest(?:ival)?|carnival|karnival|expo|pop ?-?up|food trucks?|tapak|astaka|uptown|downtown|dewan|car boot|hall|booth|kiosk)\b/i
 export const isGathering = (name: string) => GATHERING.test(name)
+/** A beach, a village or a housing estate is listed wherever somebody stood, and often several times. */
+const LANDSCAPE = /^(?:kg|kampung|tmn|taman|pantai|pulau|bukit|gunung|sungai|sg|tasik|teluk|tanjung|persisiran|ujung|arked|persatuan)\b|\b(?:beach|swimming pool|waterfront|air terjun|waterfall|park)\b/i
+export const isLandscape = (name: string) => LANDSCAPE.test(name)
 /** Whether a tag is a place that serves people. One of a kind that is not known is not: a person looks at it. */
 export const servesPeople = (name: string, type: string) => (type.trim() ? SERVES.test(type) && !isGathering(type) : wordsOf(name).some((w) => isShopWord(w.w)))
 /** A sentence that names one place and means another one. There are too many ways to say that for a list of them, but they share these words. */
