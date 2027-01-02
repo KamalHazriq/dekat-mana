@@ -87,6 +87,8 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,woff2,png,svg,webp,webmanifest}'],
         navigateFallback: 'index.html',
+        // The very first visit is kept as well, and does not wait for a second one. It changes nothing for a phone that has the app: an update still waits for the tap.
+        clientsClaim: true,
         runtimeCaching: [
           {
             // Map tiles you have already seen, so the map still draws with no signal.
@@ -96,9 +98,15 @@ export default defineConfig(({ mode }) => ({
           },
           {
             // The directory for searching by name, and the opening hours, and what the shop bot found.
-            urlPattern: ({ url }) => /\/places\/(?:klang-valley|hours|shops|my\/\d+-\d+)\.txt$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/places\/(?:klang-valley|hours|shops)\.txt$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'directory', cacheableResponse: { statuses: [200] } },
+          },
+          {
+            // The rest of Malaysia, one square at a time. What nobody looked in for 90 days goes, and all of it goes before the phone runs full.
+            urlPattern: ({ url }) => /\/places\/my\/\d+-\d+\.txt$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'squares', expiration: { maxAgeSeconds: 90 * 86_400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
           },
         ],
       },
