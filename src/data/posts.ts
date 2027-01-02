@@ -4,7 +4,7 @@ import { distance, type Point } from '../lib/geo'
 import { sameName } from '../lib/match'
 import { fillFromTikTok, type Filled } from './autofill'
 import type { Backend, TikTokInfo } from './backend'
-import { loadDirectory, placeOf, searchDirectory } from './directory'
+import { indexGently, loadDirectory, placeOf, searchDirectory } from './directory'
 import { readMapsLink } from './fromMaps'
 
 /** What came out of a link. Used by the form and by the links that were shared from another app. */
@@ -54,6 +54,7 @@ async function readMaps(link: string, backend: Backend, near: Point | null): Pro
   // A place that was looked up by its name has to have that name, and be the only one with it.
   const sure = Boolean(name && spot?.exact && sameName(spot.name.split(',')[0], name))
   const d = sure && !pinned ? await loadDirectory(near, spot).catch(() => null) : null
+  if (d) await indexGently(d)
   // Without its own pin the link may only say where the map stood. The directory has to agree, and then its spot is the better one.
   const known = d && placeOf(d, name, null, near)
   const agreed = known?.how === 'only' && known.spot && spot && distance(known.spot, spot) < 300 ? known.spot : null

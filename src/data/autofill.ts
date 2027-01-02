@@ -1,11 +1,11 @@
-import { areaAt, areasIn, inArea, isAreaName, isAway, type Area } from '../lib/areas'
+import { A_DAY, areaAt, areasIn, inArea, isAreaName, isAway, isHome, isWide, whichArea, type Area } from '../lib/areas'
 import { cuisineIn, guessCategory, guessedNames, hoursSaid, isAName, isTrip, listedIn, nameIdeas, nameInLine, priceIn, speaksOfSeveral, usefulLines } from '../lib/caption'
-import type { Point } from '../lib/geo'
+import { distance, type Point } from '../lib/geo'
 import { sameName } from '../lib/match'
 import { fold, type Category } from '../lib/places'
 import { before, isBuilding, isDish, isDoubtful, isEveryday, isGathering, isShopWord, passedBy, pointsElsewhere, servesPeople, wordsOf, type Word } from '../lib/words'
 import type { Backend, Candidate, TikTokInfo } from './backend'
-import { fromTag, indexGently, loadDirectory, nameAt, namedIn, placeOf, rowName, textOf, type Resolved } from './directory'
+import { fromTag, indexGently, isElsewhere, loadDirectory, nameAt, namedIn, placeOf, pointsSaid, rowName, textOf, type Resolved } from './directory'
 
 export interface Filled {
   name: string
@@ -56,7 +56,44 @@ function fitting(areas: Area[]): ((p: Point) => boolean) | null {
   if (!areas.length) return null
   const here = areas.filter((a) => !isAway(a))
   const small = here.filter((a) => a.reach < 8)
-  return (p) => (small.length ? small : here).some((a) => inArea(p, a))
+  const towns = here.filter((a) => !isWide(a))
+  return (p) => (small.length ? small : towns.length ? towns : here).some((a) => inArea(p, a))
+}
+
+/** "Mixue, Kuching" is one Mixue of several. */
+function withoutArea(name: string): string {
+  const words = wordsOf(name)
+  const at = words.findIndex((_, i) => i > 0 && areaAt(words.map((w) => w.w), i))
+  return at > 0 ? textOf(words.slice(0, at)) : name
+}
+
+/** What a post says about where, for the person who reads it. */
+interface Where {
+  near: Point | null
+  /** Which one is meant of areas that share a name, without those that say nothing. */
+  real: (areas: Area[]) => Area[]
+  /** Everything it says is understood. */
+  plain: boolean
+}
+function whereOf(text: string, near: Point | null): Where {
+  const all = areasIn(text)
+  const dishes = tastes(text)
+  // "Laksa Penang" is a dish, also in Kuala Lumpur. Somebody in Penang can take it as where.
+  const only = all.filter((a) => a.far && dishes.has(a.name) && isElsewhere(a, near))
+  return { near, real: (areas) => areas.flatMap((a) => (only.some((o) => o.name === a.name) ? [] : (whichArea(a, all, near) ?? []))), plain: !only.length && all.every((a) => whichArea(a, all, near)) }
+}
+/** Areas that stand right beside a dish each time they are named, as in "nasi kandar Penang" and "Ipoh kopi". */
+function tastes(text: string): Set<string> {
+  const words = wordsOf(text.replace(/#\S+/g, ' \n '))
+  const list = words.map((w) => w.w)
+  const beside = new Map<string, boolean>()
+  const next = (i: number, gap: number) => isDish(list[i] ?? '') && /^\s*$/.test(words[gap]?.gap ?? '') && !/\n/.test(words[gap]?.gap ?? '')
+  for (let i = 0; i < words.length; ) {
+    const hit = areaAt(list, i)
+    if (hit) beside.set(hit.area.name, (beside.get(hit.area.name) ?? true) && (next(i - 1, i) || next(i + hit.n, i + hit.n)))
+    i += hit?.n ?? 1
+  }
+  return new Set([...beside].flatMap(([name, dish]) => (dish ? [name] : [])))
 }
 
 /** One name begins with all the words of the other. */
@@ -118,7 +155,7 @@ function areasBehind(after: Word[]): Area[] {
 }
 
 /** The places of a post that lists them. Dishes, prices, tips and days are listed in the same way, so most lines have to look like shops. */
-function placesListed(d: Book | null, texts: string[], near: Point | null): Filled['several'] {
+function placesListed(d: Book | null, texts: string[], where: Where): Filled['several'] {
   for (const text of texts) {
     const { items, about } = listedIn(text)
     if (items.length < 2) continue
@@ -142,7 +179,7 @@ function placesListed(d: Book | null, texts: string[], near: Point | null): Fill
     const out: Filled['several'] = []
     for (const r of read) {
       if (!r.good || out.some((o) => sameName(o.name, r.name))) continue
-      const at = d ? placeOf(d, r.name, fitting(r.areas.length ? r.areas : around), near) : NOWHERE
+      const at = d ? placeOf(d, r.name, fitting(where.real(r.areas.length ? r.areas : around)), where.near) : NOWHERE
       out.push({ name: r.name, spot: at.how === 'only' || at.exact ? at.spot : null })
     }
     // One shop with its branches is one place.
@@ -160,10 +197,14 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
   const screen = (info.onScreen ?? []).join('\n')
   const text = [info.caption, screen].filter(Boolean).join('\n')
   const { ideas, hint } = nameIdeas(info, knownAreas)
-  const d = await loadDirectory(near).catch(() => null)
+  /** Where it was filmed is not what it is about. The building says where to look for a shop, and is what is left when none is named. */
+  const inside = info.place && isBuilding(info.place.name, info.place.type) ? info.place.name : ''
+  const says = [text, info.spoken, info.place && `${info.place.name}, ${info.place.address}`].filter(Boolean).join('\n')
+  const where = whereOf(says, near)
+  const d = await loadDirectory(near, ...pointsSaid(says, near)).catch(() => null)
   if (d) await indexGently(d)
   const trip = isTrip(text)
-  const several = trip ? [] : placesListed(d, [info.caption, screen], near)
+  const several = trip ? [] : placesListed(d, [info.caption, screen], where)
   const options: Option[] = []
   const add = (o: Option) => {
     const same = options.find((x) => oneOf(x.name, o.name) || key(x.name) === key(o.name))
@@ -176,8 +217,6 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     same.listed ||= o.listed
     same.passing ||= o.passing
   }
-  /** Where it was filmed is not what it is about. The building says where to look for a shop, and is what is left when none is named. */
-  const inside = info.place && isBuilding(info.place.name, info.place.type) ? info.place.name : ''
   for (const i of ideas) {
     if (i.from === 'tagged' && inside) {
       add({ name: i.text, score: 48, areas: [], plain: false, listed: false, passing: true })
@@ -213,7 +252,7 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     if (!d) return NOWHERE
     const inName = areasIn(o.name).map((a) => a.name)
     const areas = o.areas.length ? o.areas : said.filter((a) => !inName.includes(a.name))
-    return placeOf(d, o.name, fitting(areas), near)
+    return placeOf(d, o.name, fitting(where.real(areas)), near)
   }
   const best = !trip && !several.length && options[0]?.score >= 45 ? options[0] : null
   const found = best ? find(best) : NOWHERE
@@ -222,8 +261,8 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
   // The address on a tagged place is exact, and small shops are often missing from the directory.
   if (best && !spot && backend.lookup) {
     const tagged = info.place && info.place.name.startsWith(best.name)
-    const where = (tagged ? '' : inside) || best.areas[0]?.name || (hint || said[0]?.name)
-    const all = await backend.lookup(tagged ? `${info.place!.name}, ${info.place!.address}` : [best.name, where].filter(Boolean).join(', '), near).catch(() => [])
+    const at = (tagged ? '' : inside) || best.areas[0]?.name || (hint || said[0]?.name)
+    const all = await backend.lookup(tagged ? `${info.place!.name}, ${info.place!.address}` : [best.name, at].filter(Boolean).join(', '), near).catch(() => [])
     // Another shop is no answer. A street or a part of town at least says about where.
     spot = all.find((c) => c.name && oneOf(c.name, best.name)) ?? all.find((c) => !c.name || !c.exact) ?? null
     looked = Boolean(spot?.exact && spot.name && oneOf(spot.name, best.name))
@@ -241,18 +280,27 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     notes: usefulLines(info.caption),
     hours: hoursSaid(text),
     sure: Boolean(best && (best.score >= 85 || (best.listed && spot))),
-    clear: Boolean(best && spot && isClear(best, options, found, looked, said, spot, text, info.spoken ?? '', info.place?.name.startsWith(best.name) ? info.place : null)),
+    clear: Boolean(best && spot && isClear(best, options, found, looked, said, where, spot, text, info.spoken ?? '', info.place?.name.startsWith(best.name) ? info.place : null, (metres) => !d || [best.name, withoutArea(best.name)].every((n) => placeOf(d, n, (p) => distance(p, spot!) < metres, near).how !== 'branches'))),
     several,
   }
 }
 
 /** A wrong place that puts itself on the list is worse than one more question. So everything has to be right. */
-function isClear(best: Option, options: Option[], found: Spot, looked: boolean, said: Area[], spot: Candidate, text: string, spoken: string, tag: TikTokInfo['place']): boolean {
+function isClear(best: Option, options: Option[], found: Spot, looked: boolean, said: Area[], where: Where, spot: Candidate, text: string, spoken: string, tag: TikTokInfo['place'], alone: (metres: number) => boolean): boolean {
   if (!best.plain || best.passing || best.score < 85 || !telling(best.name) || isBuilding(best.name, tag?.type) || isGathering(best.name) || isDoubtful(`${text}\n${spoken}`)) return false
   if (tag ? !servesPeople(tag.name, tag.type) : pointsElsewhere(text)) return false
   // Another name that could be meant as well, a post about several, or one from far away.
   if (options.some((o) => o !== best && o.score >= 50) || speaksOfSeveral(`${text}\n${spoken}`) || said.some(isAway)) return false
   if (!(looked || (found.how === 'only' && found.exact))) return false
-  const fits = fitting(best.areas.length ? best.areas : said)
-  return !fits || fits(spot)
+  const own = where.real(best.areas)
+  const fits = fitting(where.real(best.areas.length ? best.areas : said))
+  if (fits && !fits(spot)) return false
+  // In the Klang Valley the book has every shop. Elsewhere, and across the country, more has to agree.
+  if (isHome(spot) && !said.some((a) => a.far) && (!where.near || isHome(where.near))) return true
+  // A post from a day's drive away has to say so right behind the name, or the shop is another one of the same name.
+  if (where.near ? distance(where.near, spot) > A_DAY : !isHome(spot)) if (!own.some((a) => inArea(spot, a))) return false
+  // Two of one name in neighbouring towns are easily mixed up, and out here the directory knows less about which is which.
+  // Where the post does not say it right behind the name, there may be no other one in the whole book.
+  if (!alone(own.length ? 30_000 : Infinity)) return false
+  return where.plain && where.real(said).every((a) => distance(spot, a) < a.reach * 1150 + (isWide(a) ? 10_000 : 25_000))
 }

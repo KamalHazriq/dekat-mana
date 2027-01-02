@@ -1,3 +1,4 @@
+import { A_DAY, areaAt, areasIn, inArea, isAway, isHome, isWide, looksIn, whichArea, type Area } from '../lib/areas'
 import { distance, type Point } from '../lib/geo'
 import { fold, hasLocation, type Place } from '../lib/places'
 import { breaks, isEveryday, squashWords, wordsOf as spoken, type Word } from '../lib/words'
@@ -19,6 +20,15 @@ interface Directory {
   towns: string[]
   /** The lines with a page of their own, by where they are, so that looking around a place does not go through all of them. */
   squares: Map<number, number[]>
+  /** Where each line is, and its town, read once: taking them out of the text for every line on every letter typed is slow. */
+  lat: number[]
+  lng: number[]
+  town: number[]
+  /** For each town its name as it is compared, how many lines it has, and the sum of where they are. */
+  called: string[]
+  tally: { n: number; lat: number; lng: number }[]
+  /** How many of the towns came with the first file. */
+  home: number
 }
 
 const FILE = './places/klang-valley.txt'
@@ -76,18 +86,40 @@ function addSquare(d: Directory, k: string): Promise<void> {
 
 const plainOf = (name: string) => ` ${fold(name).replace(/[^\p{L}\p{N}]+/gu, ' ')}`
 
-const empty = (): Directory => ({ towns: [], rows: [], names: [], plain: [], squares: new Map() })
+const empty = (): Directory => ({ towns: [], rows: [], names: [], plain: [], squares: new Map(), lat: [], lng: [], town: [], called: [], tally: [], home: 0 })
 
 /** Adds a file to a book. Two can be read at the same time, a little of each in turn. */
 function* reading(text: string, d: Directory): Generator<undefined, Directory> {
-  const lines = text.split('\n')
+  // A line at a time: cutting five megabytes up at once would hold up a phone by itself.
+  let from = 0
+  const line = () => {
+    const end = text.indexOf('\n', from)
+    const one = text.slice(from, end < 0 ? undefined : end)
+    from = end < 0 ? Infinity : end + 1
+    return one
+  }
   const before = d.towns.length
-  d.towns.push(...lines[0].split('\x1f'))
-  for (let i = 1; i < lines.length; i++) {
-    const row = lines[i].split('\t')
+  for (const t of line().split('\x1f')) {
+    d.towns.push(t)
+    d.called.push(`${plainOf(t).trimEnd()} `)
+    d.tally.push({ n: 0, lat: 0, lng: 0 })
+  }
+  if (!before) d.home = d.towns.length
+  for (let i = 1; from < Infinity; i++) {
+    const row = line().split('\t')
     // A file numbers its own towns from nought.
-    if (before) row[5] = (n36(row[5] || '0') + before).toString(36)
+    const town = n36(row[5] || '0') + before
+    const p = { lat: 2.6 + n36(row[1]) / 1e5, lng: 101.2 + n36(row[2]) / 1e5 }
     const n = d.rows.push(row) - 1
+    d.lat.push(p.lat)
+    d.lng.push(p.lng)
+    d.town.push(town)
+    const sum = d.tally[town]
+    if (sum && p.lat) {
+      sum.n++
+      sum.lat += p.lat
+      sum.lng += p.lng
+    }
     d.names.push(row[0])
     d.plain.push(plainOf(row[0]))
     if (row[4]) {
@@ -96,7 +128,7 @@ function* reading(text: string, d: Directory): Generator<undefined, Directory> {
       if (there) there.push(n)
       else d.squares.set(k, [n])
     }
-    if (i % 200 === 0) yield
+    if (i % 100 === 0) yield
   }
   return d
 }
@@ -122,13 +154,13 @@ async function readGently(text: string, into = empty()): Promise<Directory> {
 }
 
 const KIND = { f: 'food', c: 'cafe', a: 'activity' } as const
-const at = (r: string[]): Point => ({ lat: 2.6 + n36(r[1]) / 1e5, lng: 101.2 + n36(r[2]) / 1e5 })
+const at = (d: Directory, i: number): Point => ({ lat: d.lat[i], lng: d.lng[i] })
 
 function candidate(d: Directory, i: number): Candidate {
   const r = d.rows[i]
-  const town = d.towns[n36(r[5] || '0')] ?? ''
+  const town = d.towns[d.town[i]] ?? ''
   return {
-    ...at(r), name: r[0], address: [...(r[6] ?? '').split(','), town].map((x) => x.trim()).filter(Boolean).join(', '), placeId: '', area: '', city: town, exact: true,
+    ...at(d, i), name: r[0], address: [...(r[6] ?? '').split(','), town].map((x) => x.trim()).filter(Boolean).join(', '), placeId: '', area: '', city: town, exact: true,
     category: KIND[r[3] as keyof typeof KIND] ?? 'food',
   }
 }
@@ -157,15 +189,60 @@ export function findIn(d: Directory, query: string, near: Point | null, limit = 
     if (!words.some((w) => name.includes(w))) continue
     some.push(i)
     if (!words.every((w) => holds(name, w))) continue
-    const away = near ? distance(near, at(d.rows[i])) / 1000 : 0
+    const away = near ? distance(near, at(d, i)) / 1000 : 0
     // A name that is the words typed, and nothing more, beats one that only holds them. After that the nearest wins.
     hits.push({ i, score: (name === whole ? 0 : name.startsWith(whole) ? 6 : 14) + Math.min(away, 60) + (d.rows[i][4] ? 0 : 0.5) })
   }
-  if (area && hits.length < limit) hits.push(...findNearby(d, some, words, near).filter((h) => !hits.some((x) => x.i === h.i)))
+  const there = area ? areaSaid(words, near) : null
+  if (there) {
+    // "nasi kandar penang": the best names there, beside what is called just that.
+    const name = words.filter((_, i) => i < there.from || i >= there.from + there.n)
+    const found = name.join('').length < 3 ? [] : some.flatMap((i): Hit[] => (name.every((w) => holds(d.plain[i], w)) && inArea(at(d, i), there.area) ? [{ i, score: (d.plain[i].startsWith(` ${name.join(' ')}`) ? 0 : 8) + distance(there.area, at(d, i)) / 1000 }] : []))
+    const by = (a: Hit, b: Hit) => a.score - b.score
+    const called = hits.filter((h) => !found.some((f) => f.i === h.i)).sort(by)
+    const few = found.sort(by).slice(0, Math.max(Math.ceil(limit / 2), limit - called.length))
+    if (few.length) return [...called.slice(0, limit - few.length), ...few].map((h) => candidate(d, h.i))
+  }
+  if (area && hits.length < limit) {
+    const own = new Set(hits.map((h) => h.i))
+    hits.push(...findNearby(d, some, words, near).filter((h) => !own.has(h.i)))
+  }
   return hits.sort((a, b) => a.score - b.score).slice(0, limit).map((h) => candidate(d, h.i))
 }
 
-const cell = (p: Point) => [Math.floor(p.lat * 100), Math.floor(p.lng * 100)]
+/** The area that a search names, when it is a day's drive from the person, and which of its words say so. */
+function areaSaid(words: string[], near: Point | null): { area: Area; from: number; n: number } | null {
+  const all: { area: Area; from: number; n: number }[] = []
+  for (let i = 0; i < words.length; ) {
+    const hit = areaAt(words, i)
+    if (hit) all.push({ ...hit, from: i })
+    i += hit?.n ?? 1
+  }
+  const areas = all.map((a) => a.area)
+  for (const one of all.sort((a, b) => a.area.reach - b.area.reach)) {
+    // A person looks at what comes of a search, so the only Taman Molek there is will do.
+    const area = whichArea(one.area, areas, near) ?? (one.area.also ? null : one.area)
+    if (area && isElsewhere(area, near)) return { ...one, area }
+  }
+  return null
+}
+/** Whether an area is too far away for somebody to have its squares already. */
+export const isElsewhere = (a: Area, near: Point | null) => !isAway(a) && (near ? distance(near, a) > A_DAY + a.reach * 1000 : !isHome(a))
+
+/** Where else to have the directory for, going by the areas that a text names. At most three, because each can be a megabyte. */
+export function pointsSaid(text: string, near: Point | null): Point[] {
+  const all = areasIn(text)
+  const named = all.flatMap((a) => whichArea(a, all, near) ?? []).filter((a) => !isHome(a) && !isAway(a))
+  // A town says more than the state it is in.
+  const some = named.filter((a) => !isWide(a) || !named.some((b) => !isWide(b) && inArea(b, a)))
+  return some.sort((a, b) => a.reach - b.reach).flatMap(looksIn).filter((p, i, l) => l.findIndex((q) => distance(p, q) < 30_000) === i).slice(0, 3)
+}
+
+/** Fewer lines than this can be a street or a slip. */
+const SMALL_TOWN = 30
+const ROW = 100_000
+/** The square of about a kilometre that a point is in, as one number. */
+const cell = (lat: number, lng: number) => Math.floor(lat * 100) * ROW + Math.floor(lng * 100)
 
 /**
  * "zanmai sunway": a name, and where it is. Towns are known. Any other word is a
@@ -173,7 +250,10 @@ const cell = (p: Point) => [Math.floor(p.lat * 100), Math.floor(p.lng * 100)]
  * with "bangsar" are in one spot and 11% of those with "sushi": areas are all above 30%.
  */
 function findNearby(d: Directory, some: number[], words: string[], near: Point | null): Hit[] {
-  const towns = d.towns.map((t) => `${plainOf(t)} `)
+  const towns = d.called
+  const grown = d.towns.length > d.home
+  // With other states in the book, a name that many towns share would seem to sit nowhere. Only what is around the person counts then.
+  const round = grown && near ? some.filter((i) => Math.abs(d.lat[i] - near.lat) < 0.9 && Math.abs(d.lng[i] - near.lng) < 0.9) : some
   let best: { hits: Hit[]; weight: number } = { hits: [], weight: 0 }
   for (let n = 1; n <= Math.min(3, words.length - 1); n++) {
     for (const last of [true, false]) {
@@ -182,34 +262,39 @@ function findNearby(d: Directory, some: number[], words: string[], near: Point |
       if (name.join('').length < 3) continue
       const place = ` ${SHORT[said] ?? said} `
       // A few rows give a neighbourhood as their town. Only a real town is taken at its word.
-      const called = new Set(towns.flatMap((t, k) => (t === place ? [k] : [])))
-      const town = called.size > 0 && d.rows.reduce((sum, r) => sum + (called.has(n36(r[5] || '0')) ? 1 : 0), 0) > 400
+      // Outside the Klang Valley towns are small, and their lines say which they belong to.
+      const lines = (from: number, to: number) => towns.reduce((sum, t, k) => sum + (k >= from && k < to && t === place ? d.tally[k].n : 0), 0)
+      const big = lines(0, d.home) > 400
+      const town = big || (grown && lines(d.home, towns.length) >= SMALL_TOWN)
       const wanted = some.filter((i) => name.every((w) => holds(d.plain[i], w)))
       if (!wanted.length) continue
-      const seen = new Map<string, number>()
+      const seen = new Map<number, number>()
       let total = 0
-      for (const i of town ? [] : some) {
-        if (!`${d.plain[i]} `.includes(place)) continue
-        const key = cell(at(d.rows[i])).join()
+      const ends = place.trimEnd()
+      for (const i of town ? [] : round) {
+        const p = d.plain[i]
+        // A name has no space behind its last word.
+        if (!p.includes(place) && !p.endsWith(ends)) continue
+        const key = cell(d.lat[i], d.lng[i])
         seen.set(key, (seen.get(key) ?? 0) + 1)
         total++
       }
       // How many names hold the word within about 1.5 km of a spot.
-      const crowd = ([y, x]: number[]) => {
+      const crowd = (key: number) => {
         let sum = 0
-        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) sum += seen.get(`${y + a},${x + b}`) ?? 0
+        for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) sum += seen.get(key + a * ROW + b) ?? 0
         return sum
       }
-      const most = Math.max(0, ...[...seen.keys()].map((k) => crowd(k.split(',').map(Number))))
+      const most = Math.max(0, ...[...seen.keys()].map(crowd))
       if (!town && (most < 4 || most / total < 0.28)) continue
       // People mostly say the name first: "ramen shah alam" is ramen in Shah Alam.
       const weight = (town ? 1 : most / total) * (last ? 2 : 1)
       if (weight <= best.weight) continue
       const hits = wanted.flatMap((i): Hit[] => {
-        const r = d.rows[i]
-        const p = at(r)
-        const around = town ? 0 : crowd(cell(p))
-        const there = town ? towns[n36(r[5] || '0')]?.includes(place) : around >= Math.max(4, most * 0.2) || `${plainOf(r[6] ?? '')} `.includes(place)
+        const p = at(d, i)
+        const around = town ? 0 : crowd(cell(p.lat, p.lng))
+        const street = () => `${plainOf(d.rows[i][6] ?? '')} `.includes(place)
+        const there = town ? towns[d.town[i]]?.includes(place) || (!big && street()) : around >= Math.max(4, most * 0.2) || street()
         return there ? [{ i, score: 20 + (near ? Math.min(distance(near, p) / 1000, 60) : 10 - Math.min(around, 100) / 10) }] : []
       })
       if (hits.length) best = { hits, weight }
@@ -232,41 +317,46 @@ export async function keepDirectory(near?: Point | null) {
 export function placesAround(d: Directory, p: Point, metres: number): Candidate[] {
   const far = metres / 111_000
   const out: Candidate[] = []
-  d.rows.forEach((r, i) => {
-    const q = at(r)
-    if (Math.abs(q.lat - p.lat) < far && Math.abs(q.lng - p.lng) < far && distance(p, q) <= metres) out.push(candidate(d, i))
-  })
+  for (let i = 0; i < d.rows.length; i++) if (Math.abs(d.lat[i] - p.lat) < far && Math.abs(d.lng[i] - p.lng) < far && distance(p, at(d, i)) <= metres) out.push(candidate(d, i))
   return out
 }
 
 /** What the town around a point is called, or ''. From the places within about 5 km, so it needs no service to ask. */
 export async function townNear(p: Point): Promise<string> {
   const d = await loadDirectory(p)
+  const lines = new Map<number, number>()
+  for (let i = 0; i < d.rows.length; i++) if (Math.abs(d.lat[i] - p.lat) <= 0.045 && Math.abs(d.lng[i] - p.lng) <= 0.045) lines.set(d.town[i], (lines.get(d.town[i]) ?? 0) + 1)
   const votes = new Map<string, [name: string, n: number]>()
-  for (const r of d.rows) {
-    const q = at(r)
-    if (Math.abs(q.lat - p.lat) > 0.045 || Math.abs(q.lng - p.lng) > 0.045) continue
-    const name = (d.towns[n36(r[5] || '0')] ?? '').split(',')[0].trim()
+  for (const [town, n] of lines) {
+    const name = (d.towns[town] ?? '').split(',')[0].trim()
     if (!/^\p{Lu}\p{Ll}/u.test(name)) continue
     const k = plainOf(name)
-    votes.set(k, [votes.get(k)?.[0] ?? name, (votes.get(k)?.[1] ?? 0) + 1])
+    votes.set(k, [votes.get(k)?.[0] ?? name, (votes.get(k)?.[1] ?? 0) + n])
   }
   const best = [...votes.values()].sort((a, b) => b[1] - a[1])[0]
   return best && best[1] >= 5 ? best[0] : ''
 }
 
 export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadDirectory(near), query, near)
-export const searchWithArea = async (query: string, near: Point | null) => findIn(await loadDirectory(near), query, near, 6, true)
+export const searchWithArea = async (query: string, near: Point | null) => {
+  const there = areaSaid(wordsOf(query), near)
+  return findIn(await loadDirectory(near, ...(there ? looksIn(there.area).slice(0, 3) : [])), query, near, 6, true)
+}
 /** What a person typed: sure answers first, then those that fit the name and the area. */
 export const withArea = async (sure: Candidate[], query: string, near: Point | null) => {
   const more = await searchWithArea(query, near).catch(() => [])
-  return [...sure, ...more.filter((m) => !sure.some((s) => s.lat === m.lat && s.lng === m.lng))].slice(0, 6)
+  // Room is kept for what is in the town that was named.
+  return [...(saysElsewhere(query, near) ? sure.slice(0, 3) : sure), ...more.filter((m) => !sure.some((s) => s.lat === m.lat && s.lng === m.lng))].slice(0, 6)
 }
+
+/** Whether what somebody typed names an area far from them. Names near home are only half an answer then. */
+export const saysElsewhere = (query: string, near: Point | null) => areaSaid(wordsOf(query), near) !== null
 
 /** Free search used when there is no sheet: the directory, then OpenStreetMap for streets and places outside it. */
 export async function findPlaces(query: string, near: Point | null): Promise<Candidate[]> {
   const own = await searchDirectory(query, near).catch(() => [])
-  if (own.length >= 3) return own
+  // Three shops near home that are called "Nasi Kandar Penang" are no answer to somebody who looks for one there.
+  if (own.length >= 3 && !saysElsewhere(query, near)) return own
   const osm = await searchOpenStreetMap(query, near).catch(async (e) => {
     if (own.length || (await searchWithArea(query, near).catch(() => [])).length) return []
     throw e
@@ -295,7 +385,7 @@ function lineUnder(d: Directory, p: Point, name: string): string[] | null {
   // Of two that fit as well, the first in the file is taken.
   for (const i of around.sort((a, b) => a - b)) {
     const r = d.rows[i]
-    const from = at(r)
+    const from = at(d, i)
     // About 250 m either way. Cheaper than the true distance.
     if (Math.abs(from.lat - p.lat) > 0.0023 || Math.abs(from.lng - p.lng) > 0.0023) continue
     const m = distance(p, from)
@@ -373,7 +463,7 @@ function* indexing(d: Directory): Generator<undefined, Index> {
     const words = d.plain[i].trim().split(' ')
     for (const w of new Set(words)) x.count.set(w, (x.count.get(w) ?? 0) + 1)
     push(x.first, words[0], i)
-    if (i % 200 === 0) yield
+    if (i % 100 === 0) yield
   }
   return x
 }
