@@ -16,7 +16,10 @@ beforeEach(() => {
     return new Response(readFileSync(`public/${url.slice(2)}`, 'utf8'))
   })
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 const directory = () => import('../src/data/directory')
 const KL = { lat: 3.14, lng: 101.69 }
 const PENANG = { lat: 5.42, lng: 100.33 }
@@ -43,7 +46,7 @@ expect([...squaresBy(KL)].sort()).toEqual(['2-101', '3-101'])
   })
   it('puts every line where it is, with its own town, after the book has grown', async () => {
     const { loadDirectory, findIn, placesAround } = await directory()
-    const d = await loadDirectory(PENANG, KUCHING)
+    const d = await loadDirectory(null, PENANG, KUCHING)
     for (const [p, town] of [[PENANG, /george ?town|penang|pinang/i], [KUCHING, /kuching/i], [KL, /kuala lumpur/i]] as const) {
       const all = placesAround(d, p, 3_000)
       expect(all.length).toBeGreaterThan(200)
@@ -57,6 +60,8 @@ expect([...squaresBy(KL)].sort()).toEqual(['2-101', '3-101'])
     down.add('./places/my/5-100.txt')
     expect((await searchDirectory('village park', PENANG)).length).toBeGreaterThan(0)
     down.clear()
+    // It is left alone for a moment first.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000)
     const got = await searchDirectory('nasi kandar', PENANG)
     expect(got.every((c) => c.lat > 5)).toBe(true)
   })

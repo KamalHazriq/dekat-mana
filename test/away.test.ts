@@ -100,41 +100,55 @@ describe('what is offered around somebody', () => {
   })
 })
 
-/**
- * Faults in files that are not mine. Each of these is how it should be, and is not yet: when one is repaired it says so here, and
- * then ".fails" can go.
- */
-describe('not right yet', () => {
+describe('when something is missing or slow, and far from Kuala Lumpur', () => {
   const soon = <T>(p: Promise<T>, ms = 1500) => Promise.race([p, new Promise<'nothing'>((ok) => setTimeout(() => ok('nothing'), ms))])
-  it.fails('a square that is slow to come does not hold up what is there already', async () => {
+  it('a square that is slow to come does not hold up what is there already', async () => {
     const { loadDirectory, searchDirectory } = await directory()
     await loadDirectory()
     instead = (u) => (u.includes('/my/') ? new Promise<Response>(() => {}) : null)
     expect(await soon(searchDirectory('village park', KL))).not.toBe('nothing')
   })
-  it.fails('what there is around somebody does not wait for the file of the Klang Valley, or need it', async () => {
+  it('a post that names a town waits for its square, but not for ever', async () => {
+    const { loadDirectory } = await directory()
+    const { fillFromTikTok } = await import('../src/data/autofill')
+    await loadDirectory()
+    instead = (u) => (u.includes('/my/') ? new Promise<Response>(() => {}) : null)
+    vi.useFakeTimers()
+    let got: unknown = null
+    void fillFromTikTok({ kind: 'video', caption: '📍 Kedai Zzorbi, Ipoh' }, {} as never, [], null).then((f) => (got = f))
+    await vi.advanceTimersByTimeAsync(7_000)
+    expect(got).toBeNull()
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(got).toMatchObject({ name: 'Kedai Zzorbi', clear: false })
+    vi.useRealTimers()
+  })
+  it('what there is around somebody does not wait for the file of the Klang Valley, or need it', async () => {
     const { townNear } = await directory()
     instead = (u) => (u.includes('klang-valley') ? Promise.reject(new TypeError('no signal')) : null)
     expect(await townNear(PENANG).catch(() => 'no answer')).toBe('George Town')
   })
-  it.fails('a square that is not on the site is not asked for again with every letter', async () => {
+  it('a square that is not on the site is not asked for again with every letter', async () => {
     const { searchDirectory } = await directory()
     instead = (u) => (u.includes('/my/') ? new Response('', { status: 404 }) : null)
     for (const q of ['vil', 'vill', 'villa', 'villag', 'village']) await searchDirectory(q, KL)
     expect(asked.filter((a) => a.includes('/my/3-101')).length).toBeLessThan(3)
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 3600_000)
+    await searchDirectory('village', KL)
+    expect(asked.filter((a) => a.includes('/my/3-101'))).toHaveLength(1)
+    vi.restoreAllMocks()
   })
-  it.fails('a page that is no directory, as some wifi gives, does not get into the book', async () => {
+  it('a page that is no directory, as some wifi gives, does not get into the book', async () => {
     const { loadDirectory } = await directory()
     instead = (u) => (u.includes('5-100') ? new Response('<!doctype html>\n<html>\n<title>Log in</title>\n</html>') : null)
     expect((await loadDirectory(PENANG)).names).not.toContain('<html>')
   })
-  it.fails.each([['George Town', PENANG, 'Nasi Kandar Imigresen'], ['Johor Bahru', P(1.4655, 103.7578), 'Kopitiam Quan Jin'], ['Kuching', KUCHING, 'Min Huat Laksa & Kolo Mee']])('a post that names %s is understood by somebody who is there', async (town, p, shop) => {
+  it.each([['George Town', PENANG, 'Nasi Kandar Imigresen'], ['Johor Bahru', P(1.4655, 103.7578), 'Kopitiam Quan Jin'], ['Kuching', KUCHING, 'Min Huat Laksa & Kolo Mee']])('a post that names %s is understood by somebody who is there', async (town, p, shop) => {
     const { fillFromTikTok } = await import('../src/data/autofill')
     expect((await fillFromTikTok({ kind: 'video', caption: `📍 ${shop}` }, {} as never, [], p)).spot).not.toBeNull()
     // The same words, and the town as well, should not say less.
     expect((await fillFromTikTok({ kind: 'video', caption: `📍 ${shop}, ${town}` }, {} as never, [], p)).spot).not.toBeNull()
   })
-  it.fails.each([['George Town', PENANG], ['Kuching', KUCHING], ['Kota Kinabalu', P(5.9804, 116.0735)]])('a beach for somebody in %s is not one near Klang', async (_, p) => {
+  it.each([['George Town', PENANG], ['Kuching', KUCHING], ['Kota Kinabalu', P(5.9804, 116.0735)]])('a beach for somebody in %s is not one near Klang', async (_, p) => {
     const { venuesFor } = await import('../src/data/ideas')
     const { distance } = await import('../src/lib/geo')
     const got = await venuesFor('Beach picnic', p)

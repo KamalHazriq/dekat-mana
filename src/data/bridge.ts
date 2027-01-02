@@ -1,6 +1,6 @@
 import type { Cell } from '../lib/places'
 import { BackendError, type Backend, type Candidate, type HoursReply, type Op, type People, type Reading, type TikTokInfo } from './backend'
-import { searchDirectory, withArea } from './directory'
+import { saysElsewhere, searchDirectory, withArea } from './directory'
 import type { Reply } from './finds'
 import { searchOpenStreetMap } from './osm'
 
@@ -108,7 +108,7 @@ export function bridge({ url, key }: Connection): Backend {
     sendMany: async (ops) => (await call<{ said: string[] }>('many', { ops: ops.map(wire) })).said,
     async lookup(query, near) {
       const own = await searchDirectory(query, near).catch(() => [])
-      if (own.length >= 3) return own
+      if (own.length >= 3 && !saysElsewhere(query, near)) return own
       const google = await call<Candidate[]>('lookup', { query, near })
       if (google.some((c) => c.exact)) return withArea([...google, ...own], query, near)
       // Google's geocoder knows addresses better than small shops, so ask a second map too.
