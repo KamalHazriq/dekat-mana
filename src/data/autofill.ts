@@ -201,7 +201,9 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
   const inside = info.place && isBuilding(info.place.name, info.place.type) ? info.place.name : ''
   const says = [text, info.spoken, info.place && `${info.place.name}, ${info.place.address}`].filter(Boolean).join('\n')
   const where = whereOf(says, near)
-  const d = await loadDirectory(near, ...pointsSaid(says, near)).catch(() => null)
+  const points = pointsSaid(says, near)
+  // The Klang Valley as well, wherever somebody is: a shop there may have the same name.
+  const d = await loadDirectory(null, near, ...points).catch(() => (near ? loadDirectory(near, ...points) : null)).catch(() => null)
   if (d) await indexGently(d)
   const trip = isTrip(text)
   const several = trip ? [] : placesListed(d, [info.caption, screen], where)
@@ -280,7 +282,7 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
     notes: usefulLines(info.caption),
     hours: hoursSaid(text),
     sure: Boolean(best && (best.score >= 85 || (best.listed && spot))),
-    clear: Boolean(best && spot && isClear(best, options, found, looked, said, where, spot, text, info.spoken ?? '', info.place?.name.startsWith(best.name) ? info.place : null, (metres) => !d || [best.name, withoutArea(best.name)].every((n) => placeOf(d, n, (p) => distance(p, spot!) < metres, near).how !== 'branches'))),
+    clear: Boolean(best && spot && (!d || d.home) && isClear(best, options, found, looked, said, where, spot, text, info.spoken ?? '', info.place?.name.startsWith(best.name) ? info.place : null, (metres) => !d || [best.name, withoutArea(best.name)].every((n) => placeOf(d, n, (p) => distance(p, spot!) < metres, near).how !== 'branches'))),
     several,
   }
 }

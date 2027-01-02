@@ -95,7 +95,7 @@ describe('what somebody types', () => {
   it('keeps to the Klang Valley for what is there', async () => {
     const d = await loadDirectory(KL)
     await searchWithArea('ramen cheras', KL)
-    expect(d.home).toBeLessThan(d.towns.length)
+    expect(d.home![1] - d.home![0]).toBeLessThan(d.towns.length)
     expect((await searchWithArea('ramen cheras', KL)).every((c) => distance(c, KL) < 30_000)).toBe(true)
   })
 })

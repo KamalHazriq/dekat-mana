@@ -122,6 +122,11 @@ describe('when something is missing or slow, and far from Kuala Lumpur', () => {
     expect(got).toMatchObject({ name: 'Kedai Zzorbi', clear: false })
     vi.useRealTimers()
   })
+  it('what there is around somebody does not wait for the file of the Klang Valley, or need it', async () => {
+    const { townNear } = await directory()
+    instead = (u) => (u.includes('klang-valley') ? Promise.reject(new TypeError('no signal')) : null)
+    expect(await townNear(PENANG).catch(() => 'no answer')).toBe('George Town')
+  })
   it('a square that is not on the site is not asked for again with every letter', async () => {
     const { searchDirectory } = await directory()
     instead = (u) => (u.includes('/my/') ? new Response('', { status: 404 }) : null)

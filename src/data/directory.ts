@@ -27,12 +27,11 @@ interface Directory {
   /** For each town its name as it is compared, how many lines it has, and the sum of where they are. */
   called: string[]
   tally: { n: number; lat: number; lng: number }[]
-  /** How many of the towns came with the first file. */
-  home: number
+  /** Which of the towns came with the file of the Klang Valley: from, and up to. */
+  home: [from: number, to: number] | null
 }
 
 const FILE = './places/klang-valley.txt'
-let loading: Promise<Directory> | null = null
 const n36 = (s: string) => parseInt(s, 36)
 /** The side of a square, in the file's own steps of 0.00001 degrees. It has to be wider than anybody looks. */
 const SIDE = 500
@@ -40,28 +39,42 @@ const square = (lat: number, lng: number) => Math.floor(lat / SIDE) * 100_000 + 
 /** Base 36 numbers longer than 10 digits do not fit in a plain number. */
 const big36 = (s: string) => [...s].reduce((t, c) => t * 36n + BigInt(parseInt(c, 36)), 0n).toString()
 
-/** How long to wait for a square, in ms. Somebody who types gets what there is. A list or a post has nothing to say without it. */
+/** How long to wait for a part of it, in ms. Somebody who types gets what there is. A list or a post has nothing to say without it. */
 const WHILE_TYPING = 1_200
 const AT_MOST = 8_000
-/** The book with the Klang Valley, and with what there is around each of these points. A square that is slow goes into it later. */
-export const loadDirectory = (...around: (Point | null | undefined)[]) => loadWithin(AT_MOST, ...around)
-async function loadWithin(ms: number, ...around: (Point | null | undefined)[]): Promise<Directory> {
-  loading ??= fileText(FILE)
-    .then((t) => readGently(t))
-    .catch((e) => {
-      loading = null
-      throw e
-    })
-  const d = await loading
-  const squares = [...new Set(around.flatMap((p) => (p ? squaresBy(p) : [])))].map((k) => addSquare(d, k)).filter((s) => !s.done)
-  // One that was slow for the last letter is not waited for again with the next.
-  const left = Math.max(0, ...squares.map((s) => s.since + ms - Date.now()))
-  if (left) {
-    let timer: ReturnType<typeof setTimeout> | undefined
-    await Promise.race([Promise.all(squares.map((s) => s.ready)), new Promise((ok) => (timer = setTimeout(ok, left)))])
-    clearTimeout(timer)
-  }
-  return d
+/** So near the Klang Valley that its file says what is around, in metres from its middle. */
+const BY_HOME = 110_000
+const byHome = (p: Point) => distance(p, { lat: 3.1, lng: 101.6 }) < BY_HOME
+/**
+ * The book with what there is around each of these points. What is slow goes into it later. The Klang Valley has to be there, or
+ * this fails, for somebody near it, for a point that is not known, and when no point is given. Anybody else does without it.
+ */
+export async function loadDirectory(...around: (Point | null | undefined)[]): Promise<Directory> {
+  const home = part(book, HOME)
+  const squares = partsBy(around)
+  const needed = !around.length || around.some((p) => !p || byHome(p))
+  await Promise.all([needed && home.ready, arrive(squares, AT_MOST)])
+  if (needed && !book.home) throw new Error('no directory')
+  return book
+}
+/** The same for a search, which is asked again with the next letter: whatever is there in a moment. */
+async function loadSoon(...around: (Point | null | undefined)[]): Promise<Directory> {
+  const home = part(book, HOME)
+  await arrive([home, ...partsBy(around)], WHILE_TYPING)
+  // With nothing in it at all there is nothing to search.
+  if (!book.rows.length) await home.ready
+  if (!book.rows.length) throw new Error('no directory')
+  return book
+}
+const partsBy = (around: (Point | null | undefined)[]) => [...new Set(around.flatMap((p) => (p ? squaresBy(p) : [])))].map((k) => part(book, k))
+/** Waits for parts, counted from when each was asked for: one that was slow for the last letter does not hold up the next. */
+async function arrive(parts: Part[], ms: number) {
+  const open = parts.filter((s) => !s.done)
+  const left = Math.max(0, ...open.map((s) => s.since + ms - Date.now()))
+  if (!left) return
+  let timer: ReturnType<typeof setTimeout> | undefined
+  await Promise.race([Promise.all(open.map((s) => s.ready)), new Promise((ok) => (timer = setTimeout(ok, left)))])
+  clearTimeout(timer)
 }
 
 class NotThere extends Error {}
@@ -84,42 +97,45 @@ export function squaresBy(p: Point): string[] {
   for (const dy of [-REACH, 0, REACH]) for (const dx of [-REACH, 0, REACH]) out.add(`${Math.floor(p.lat + dy)}-${Math.floor(p.lng + dx)}`)
   return [...out].filter((k) => SQUARES.has(k))
 }
-const fileOf = (k: string) => `./places/my/${k}.txt`
-interface Square {
+const HOME = 'home'
+const fileOf = (k: string) => (k === HOME ? FILE : `./places/my/${k}.txt`)
+/** A file of the directory: a square, or the Klang Valley. */
+interface Part {
   ready: Promise<void>
   since: number
   done: boolean
   /** When to ask for it once more, after it did not come. */
   again: number
 }
-const added = new WeakMap<Directory, Map<string, Square>>()
+const parts = new Map<string, Part>()
 /** How long one that did not come is left alone, in ms. */
 const REST = 30_000
-/** Without a signal a square is left out, and asked for again a little later. What is there already still answers. */
-function addSquare(d: Directory, k: string): Square {
-  const have = added.get(d) ?? new Map<string, Square>()
-  added.set(d, have)
-  const there = have.get(k)
+/** Without a signal a part is left out, and asked for again a little later. What is there already still answers. */
+function part(d: Directory, k: string): Part {
+  const there = parts.get(k)
   if (there && Date.now() < there.again) return there
-  const one: Square = { ready: Promise.resolve(), since: Date.now(), done: false, again: Infinity }
+  const one: Part = { ready: Promise.resolve(), since: Date.now(), done: false, again: Infinity }
   one.ready = fileText(fileOf(k))
-    .then(async (text) => void (await readGently(text, d)))
+    .then(async (text) => void (await readGently(text, d, k === HOME)))
     .catch((e) => {
-      // One that is not on the site will not be there with the next letter either.
-      if (!(e instanceof NotThere)) one.again = Date.now() + REST
+      // A square that is not on the site will not be there with the next letter either. Without the Klang Valley there is little to say, so it is tried each time.
+      if (k === HOME) one.again = 0
+      else if (!(e instanceof NotThere)) one.again = Date.now() + REST
     })
     .then(() => void (one.done = true))
-  have.set(k, one)
+  parts.set(k, one)
   return one
 }
-if (typeof window !== 'undefined') window.addEventListener('online', () => loading?.then((d) => added.get(d)?.forEach((s) => { if (s.again < Infinity) s.again = 0 }), () => {}))
+if (typeof window !== 'undefined') window.addEventListener('online', () => parts.forEach((s) => { if (s.again < Infinity) s.again = 0 }))
 
 const plainOf = (name: string) => ` ${fold(name).replace(/[^\p{L}\p{N}]+/gu, ' ')}`
 
-const empty = (): Directory => ({ towns: [], rows: [], names: [], plain: [], squares: new Map(), lat: [], lng: [], town: [], called: [], tally: [], home: 0 })
+const empty = (): Directory => ({ towns: [], rows: [], names: [], plain: [], squares: new Map(), lat: [], lng: [], town: [], called: [], tally: [], home: null })
+/** The one book. */
+const book = empty()
 
 /** Adds a file to a book. Two can be read at the same time, a little of each in turn. */
-function* reading(text: string, d: Directory): Generator<undefined, Directory> {
+function* reading(text: string, d: Directory, home: boolean): Generator<undefined, Directory> {
   // A line at a time: cutting five megabytes up at once would hold up a phone by itself.
   let from = 0
   const line = () => {
@@ -134,7 +150,7 @@ function* reading(text: string, d: Directory): Generator<undefined, Directory> {
     d.called.push(`${plainOf(t).trimEnd()} `)
     d.tally.push({ n: 0, lat: 0, lng: 0 })
   }
-  if (!before) d.home = d.towns.length
+  if (home) d.home = [before, d.towns.length]
   for (let i = 1; from < Infinity; i++) {
     const row = line().split('\t')
     // A file numbers its own towns from nought.
@@ -164,16 +180,16 @@ function* reading(text: string, d: Directory): Generator<undefined, Directory> {
 }
 
 export function readDirectory(text: string, into = empty()): Directory {
-  for (const r = reading(text, into); ; ) {
+  for (const r = reading(text, into, !into.rows.length); ; ) {
     const step = r.next()
     if (step.done) return step.value
   }
 }
 
 /** Reading 78,000 lines at once would freeze a phone for a second, so it stops for breath in between, soon enough that no frame is missed. */
-async function readGently(text: string, into = empty()): Promise<Directory> {
+async function readGently(text: string, into = empty(), home = false): Promise<Directory> {
   let since = performance.now()
-  for (const r = reading(text, into); ; ) {
+  for (const r = reading(text, into, home); ; ) {
     const step = r.next()
     if (step.done) return step.value
     if (performance.now() - since > 5) {
@@ -281,7 +297,8 @@ const cell = (lat: number, lng: number) => Math.floor(lat * 100) * ROW + Math.fl
  */
 function findNearby(d: Directory, some: number[], words: string[], near: Point | null): Hit[] {
   const towns = d.called
-  const grown = d.towns.length > d.home
+  const [from, to] = d.home ?? [0, 0]
+  const grown = d.towns.length > to - from
   // With other states in the book, a name that many towns share would seem to sit nowhere. Only what is around the person counts then.
   const round = grown && near ? some.filter((i) => Math.abs(d.lat[i] - near.lat) < 0.9 && Math.abs(d.lng[i] - near.lng) < 0.9) : some
   let best: { hits: Hit[]; weight: number } = { hits: [], weight: 0 }
@@ -293,9 +310,9 @@ function findNearby(d: Directory, some: number[], words: string[], near: Point |
       const place = ` ${SHORT[said] ?? said} `
       // A few rows give a neighbourhood as their town. Only a real town is taken at its word.
       // Outside the Klang Valley towns are small, and their lines say which they belong to.
-      const lines = (from: number, to: number) => towns.reduce((sum, t, k) => sum + (k >= from && k < to && t === place ? d.tally[k].n : 0), 0)
-      const big = lines(0, d.home) > 400
-      const town = big || (grown && lines(d.home, towns.length) >= SMALL_TOWN)
+      const lines = (home: boolean) => towns.reduce((sum, t, k) => sum + (t === place && (k >= from && k < to) === home ? d.tally[k].n : 0), 0)
+      const big = lines(true) > 400
+      const town = big || (grown && lines(false) >= SMALL_TOWN)
       const wanted = some.filter((i) => name.every((w) => holds(d.plain[i], w)))
       if (!wanted.length) continue
       const seen = new Map<number, number>()
@@ -367,10 +384,10 @@ export async function townNear(p: Point): Promise<string> {
   return best && best[1] >= 5 ? best[0] : ''
 }
 
-export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadWithin(WHILE_TYPING, near), query, near)
+export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadSoon(near), query, near)
 export const searchWithArea = async (query: string, near: Point | null) => {
   const there = areaSaid(wordsOf(query), near)
-  return findIn(await loadWithin(WHILE_TYPING, near, ...(there ? looksIn(there.area).slice(0, 3) : [])), query, near, 6, true)
+  return findIn(await loadSoon(near, ...(there ? looksIn(there.area).slice(0, 3) : [])), query, near, 6, true)
 }
 /** What a person typed: sure answers first, then those that fit the name and the area. */
 export const withArea = async (sure: Candidate[], query: string, near: Point | null) => {
