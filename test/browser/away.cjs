@@ -1,5 +1,5 @@
 // away.cjs [part] : Discover far from the Klang Valley, and with no position, no signal or nothing around.
-// Parts: kuching penang valley kept unsure nosignal sea sizes. The list is made up. The towns are real and public, and the GPS is set here. PORT, and OUT for pictures, can be set.
+// Parts: kuching penang valley kept many unsure nosignal sea sizes. The list is made up. The towns are real and public, and the GPS is set here. PORT, and OUT for pictures, can be set.
 const { chromium } = require('playwright'), S = __dirname + '/', PORT = process.env.PORT || 4173, OUT = process.env.OUT || S + 'out/'
 let bad = 0, b
 const ok = (what, good, more = '') => { if (!good) bad++; console.log(good ? '  ok ' : 'FAIL ', `away: ${what}`, good ? '' : String(more).replace(/\s+/g, ' ').slice(0, 300)) }
@@ -7,11 +7,12 @@ const KUCHING = [1.5535, 110.3441], PENANG = [5.4141, 100.3288], VALLEY = [3.073
 const HEAD = ['id', 'name', 'category', 'cuisine', 'lat', 'lng', 'geo_confidence', 'visited', 'source_tabs']
 const LIST = { dekat: 1, values: [HEAD, ['fo-00000001', 'Warung Satu Contoh', 'food', 'Malay', 4.6, 101.09, 'high', false, 'App']] }
 
-const open = async ({ at = KUCHING, w = 390, h = 844, size = 100, dark = false, kept, block = false, lost = '' } = {}) => {
+const open = async ({ at = KUCHING, w = 390, h = 844, size = 100, dark = false, kept, block = false, lost = '', starter } = {}) => {
   const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 900, hasTouch: w < 900, colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce', timezoneId: 'Asia/Kuala_Lumpur', permissions: ['geolocation'], geolocation: { latitude: at[0], longitude: at[1], accuracy: 18 }, serviceWorkers: 'block' })
   c.setDefaultTimeout(9000)
   await require(S + 'roads.cjs')(c)
   await c.route(/wikimedia|wikipedia|facebook/, (r) => r.abort())
+  if (starter) await c.route(/assets\/starter-.*\.js/, (r) => r.fulfill({ contentType: 'text/javascript', body: `export const STARTER = ${JSON.stringify(starter)}` }))
   if (block) await c.route(/places\/my\//, (r) => r.abort())
   await c.addInitScript(([size, kept, lost]) => {
     if (kept && !localStorage.getItem('dekat.looks')) localStorage.setItem('dekat.looks', JSON.stringify(kept))
@@ -47,7 +48,72 @@ const faults = () => {
   return [...new Set(out)]
 }
 
+/** 32 areas outside the Klang Valley with made-up sights, and the Klang Valley with a made-up list. Every third area has two sights. */
+const TOWNS = { Langkawi: [6.35, 99.8], Kangar: [6.44, 100.2], 'Alor Setar': [6.12, 100.37], 'George Town': PENANG, Taiping: [4.85, 100.74], Ipoh: [4.6, 101.08], 'Cameron Highlands': [4.47, 101.38], Lumut: [4.23, 100.63], 'Teluk Intan': [4.02, 101.02], Bentong: [3.52, 101.91], 'Port Dickson': [2.52, 101.8], Seremban: [2.72, 101.94], Melaka: [2.19, 102.25], Muar: [2.04, 102.57], 'Batu Pahat': [1.85, 102.93], 'Johor Bahru': [1.46, 103.76], Desaru: [1.55, 104.25], Mersing: [2.43, 103.84], Pekan: [3.49, 103.39], Kuantan: [3.81, 103.33], Jerantut: [3.94, 102.36], Dungun: [4.76, 103.42], 'Kuala Terengganu': [5.33, 103.14], 'Kota Bharu': [6.13, 102.24], Kuching: KUCHING, Sibu: [2.29, 111.83], Bintulu: [3.17, 113.04], Miri: [4.4, 113.99], Labuan: [5.28, 115.24], 'Kota Kinabalu': [5.98, 116.07], Sandakan: [5.84, 118.12], Tawau: [4.24, 117.89] }
+const sight = (area, [lat, lng], k, source = 'https://en.wikipedia.org/wiki/Contoh') => ({ name: `Zzq ${area} ${k}`, area, city: '', what: 'Museum', why: 'Made up.', get: '', price: '', until: '', source, title: 'Contoh', lat: lat + k / 100, lng, exact: true })
+const MANY = [
+  ...['food', 'activity', 'date'].map((topic) => ({ topic, area: 'the Klang Valley', middle: { lat: 3.1, lng: 101.62 }, at: Date.now() - 864e5, places: [1, 2, 3].map((k) => sight('Lembah', VALLEY, k)) })),
+  ...Object.entries(TOWNS).flatMap(([area, at], n) => ['activity', 'date'].map((topic) => ({ topic, area, sights: true, middle: { lat: at[0], lng: at[1] }, at: Date.now() - 200 * 864e5, places: (n % 3 ? [1, 2, 3, 4, 5] : [1, 2]).map((k) => sight(area, at, k)) }))),
+]
+
 const parts = {
+  /** Sights for the whole country: they are not trends, and 33 areas do not fit in a row. */
+  async many() {
+    const kind = (p, name) => p.getByRole('group', { name: 'What to show' }).getByRole('button', { name }).click()
+    let p = await open({ at: TOWNS.Ipoh, starter: MANY })
+    await near(p)
+    ok('food has no list in Ipoh, and is not empty', /Near Ipoh/.test(await p.head()) && await p.rows().count() > 5, await p.head())
+    await kind(p, 'Activities')
+    await p.getByText('Zzq Ipoh 1').first().waitFor()
+    ok('sights are worth a trip, and not trending', /Worth a trip/.test(await p.head()) && /5 things to do around Ipoh/.test(await p.head()) && !/Trending/.test(await p.page()), await p.head())
+    await near(p)
+    const where = p.getByRole('group', { name: 'Where' })
+    const names = async () => (await where.getByRole('button').allInnerTexts()).join()
+    ok('the row has the nearest two and More', await names() === 'Here,Cameron Highlands,Taiping,More', await names())
+    const more = await where.getByRole('button', { name: 'More' }).boundingBox()
+    ok('and More is in sight', more.x + more.width <= 390, JSON.stringify(more))
+    await where.getByRole('button', { name: 'More' }).click()
+    const d = p.getByRole('dialog', { name: 'Look at another area' })
+    ok('every other area is behind More, with how far', await d.locator('li').count() === 32 && /Cameron Highlands\s+\d+ km/.test(await d.locator('li').first().innerText()), `${await d.locator('li').count()} ${await d.locator('li').first().innerText()}`)
+    await p.screenshot({ path: OUT + 'away-more.png' })
+    await d.getByRole('button', { name: /^Langkawi/ }).click()
+    await p.getByText('Zzq Langkawi 1').first().waitFor()
+    ok('one tap there shows it', /Langkawi/.test(await p.head()) && /2 things to do, worth a trip/.test(await p.head()) && (await names()).startsWith('Here,Langkawi,'), `${await p.head()} ${await names()}`)
+    await p.getByRole('heading', { name: /^Near Langkawi/, level: 2 }).waitFor({ timeout: 20000 })
+    ok('a short list is followed by what is around', await p.rows().count() > 4)
+    await p.screenshot({ path: OUT + 'away-langkawi.png' })
+    await kind(p, 'Food')
+    await p.getByRole('heading', { name: /^Near Langkawi/, level: 2 }).waitFor({ timeout: 20000 })
+    ok('food there is what is around its middle, and no empty page', await p.rows().count() > 5 && /2\d\d km/.test(await p.rows().first().innerText()), await p.rows().first().innerText())
+    await where.getByRole('button', { name: 'Here' }).click()
+    await p.getByRole('heading', { name: /^Near Ipoh/, level: 1 }).waitFor()
+    ok('and Here is one tap back', await names() === 'Here,Cameron Highlands,Taiping,More', await names())
+    await done(p, '33 areas')
+    p = await open({ at: VALLEY, starter: MANY })
+    await kind(p, 'Activities')
+    await p.getByText('Zzq Lembah 1').first().waitFor()
+    ok('the Klang Valley still has what is trending', /Trending now/.test(await p.head()), await p.head())
+    await done(p, 'the Klang Valley among 33')
+    const mine = look('Ipoh', TOWNS.Ipoh, 'Zzq Sendiri', true).food
+    p = await open({ at: TOWNS.Ipoh, starter: MANY, kept: { activity: { ...mine, topic: 'activity' } } })
+    await kind(p, 'Activities')
+    await p.getByRole('heading', { name: /^Worth a trip/, level: 2 }).waitFor()
+    ok('a look of their own leads, and the sights stay below it', /Sendiri/.test(await p.rows().first().innerText()) && await p.getByText('Zzq Ipoh 1').count() > 0 && !/Found before/.test(await p.page()))
+    await done(p, 'a look and sights')
+    for (const [w, size] of [[320, 100], [320, 200], [390, 200]]) {
+      p = await open({ at: TOWNS.Ipoh, starter: MANY, w, h: 640, size })
+      await kind(p, 'Activities')
+      await p.getByText('Zzq Ipoh 1').first().waitFor({ state: 'attached' })
+      await near(p)
+      const out = await p.evaluate(faults)
+      await p.getByRole('group', { name: 'Where' }).getByRole('button', { name: 'More' }).click()
+      await p.waitForTimeout(400)
+      const wide = await p.locator('dialog[open] li button').evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().height < 43.5).map((e) => e.innerText))
+      ok(`33 areas at ${w} wide and ${size}%`, !out.length && !wide.length, [...out, ...wide].join('; '))
+      await p.screenshot({ path: `${OUT}away-more-${w}-${size}.png` })
+      await done(p, `33 areas, ${w}`)
+    }
+  },
   async kuching() {
     const p = await open()
     await near(p)

@@ -285,8 +285,10 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const trend = useTrending({ backend, near: origin, finding: !origin && gps && loc.status === 'finding', area: areaNow, open: tab === 'new', onDone: said })
   const { finds } = trend.shelf[topic]
   const newFinds = useMemo(() => finds.filter((f) => !trend.passed.includes(f.ids[0])), [finds, trend.passed])
-  /** What else there is around them, which nobody picked. Not while they look at another area. */
-  const around = useAround(topic, trend.there ? null : origin, tab === 'new')
+  /** What else there is around them, which nobody picked. */
+  const picks = trend.shelf[topic].look
+  // At another area it is what is around its middle, unless there is a whole list of what people talk about.
+  const around = useAround(topic, trend.there ? (!picks || picks.sights ? trend.there.middle : null) : origin, tab === 'new')
   const others = useMemo(() => around.finds.filter((f) => !finds.some((x) => sameName(x.name, f.name) && hasLocation(x) && hasLocation(f) && distance(x, f) < 500)), [around.finds, finds])
   const newOthers = useMemo(() => others.filter((f) => !trend.passed.includes(f.ids[0])), [others, trend.passed])
   /** Places to eat can be narrowed to one kind of food. */
@@ -1017,6 +1019,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       const { look, mine } = trend.shelf[topic]
       const name = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
       if (trend.there) return name(trend.there.area)
+      if (look?.sights && origin) return 'Worth a trip'
       if (look && origin) return trendedIn(look.at) || (mine ? `Trending near ${look.area}` : 'Trending now')
       if (gps && !origin && loc.status === 'finding') return 'Finding you…'
       // Without a position a list can only be for its own area, and says so.
@@ -1058,12 +1061,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       // Without a list, or without a position, it matters more how sure it is where they are.
       if ((!look || !origin) && !trend.there && whereWrong()) return whereWrong()
       if (!look) {
-        if (trend.there) return 'No list for this yet'
-        if (!origin) return gps && loc.status === 'finding' ? 'Allow location when your phone asks' : 'Tap to choose an area'
+        if (!origin && !trend.there) return gps && loc.status === 'finding' ? 'Allow location when your phone asks' : 'Tap to choose an area'
         return newOthers.length ? `${newOthers.length} ${NOUN[topic][newOthers.length === 1 ? 0 : 1].replace('ideas for', 'places for').replace('idea for', 'place for')} nearby` : around.state === 'loading' ? 'Looking around' : 'Tap to choose an area'
       }
       if (fresh < newFinds.length) return `${fresh} new, ${newFinds.length - fresh} from before`
       if (!newFinds.length) return ''
+      if (look.sights) return trend.there || !origin ? `${n}, worth a trip` : `${n} around ${look.area}`
       const past = trendedIn(look.at)
       // The name of the area stands above, so the month goes here.
       if (trend.there || !origin) return `${n}, ${past ? past.replace('T', 't') : 'trending now'}`
@@ -1209,16 +1212,17 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
         trend={trend}
         finds={shownFinds(newFinds)}
         around={around}
-        others={shownFinds(newOthers)}
+        others={trend.there ? newOthers : shownFinds(newOthers)}
         gone={[...finds, ...others].filter((f) => trend.passed.includes(f.ids[0]))}
         area={trend.there?.name ?? areaNow}
-        nearWhat={area ? area.name : here ? 'you' : 'where you last were'}
+        nearWhat={trend.there ? trend.there.name : area ? area.name : here ? 'you' : 'where you last were'}
         place={origin ? 'known' : gps && loc.status === 'finding' ? 'finding' : 'unknown'}
         onArea={() => setForm('area')}
         onRetry={gps ? retry : undefined}
         connected={mode === 'sheet'}
         guest={guestOf !== null}
         awayOf={awayOf}
+        from={origin}
         savedAs={onList}
         onOpen={(f) => openPlace(onList(f) ?? f)}
         onSave={saveFind}

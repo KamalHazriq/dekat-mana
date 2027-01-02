@@ -39,6 +39,8 @@ the same corner. On a narrow phone Add is only its plus, because four pages need
 Discover is for where somebody is, anywhere in Malaysia. A list that people picked comes first when there is one for around
 there. Below it, or alone, stand the nearest places on the map, and the page says that nobody picked those: it never calls them
 trending. A row under the header has the other areas with a list, for before a trip: one tap there, and Here is one tap back.
+With many areas it holds the nearest two and More. Sights that come with the app are worth a trip at any time, so they are called that
+and not trending. An area with a short list, or with none of a kind, goes on with what is around its middle.
 Without a position a list is called by its own area, and while the phone is still finding out there is none, because it would be a guess.
 
 Three of the pages have one button in their header that shows the list one at a time: Pick for

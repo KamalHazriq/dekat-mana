@@ -2,6 +2,7 @@ import { ExternalLink, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import type { Find, Topic } from '../data/finds'
 import type { Around, useTrending } from '../hooks/useTrending'
+import { distance, formatDistance, type Point } from '../lib/geo'
 import type { Place } from '../lib/places'
 import { dayKey, sayDay } from '../lib/visits'
 import { Deck } from './Deck'
@@ -18,21 +19,48 @@ const NONE: Record<Topic, string> = { food: 'No places to eat', cafe: 'No cafes'
 /** The shape of lines that are on their way. */
 const Coming = () => [0, 1, 2].map((i) => <div key={i} className="flex gap-3 px-5 py-4" aria-hidden="true"><div className="waiting h-12 w-12 rounded-thumb" /><div className="flex-1 space-y-2"><div className="waiting h-5 rounded-ui" /><div className="waiting h-4 w-2/3 rounded-ui" /></div></div>)
 
+/** With more areas than this the row has only the nearest ones, and the rest is one tap further. */
+const ALL = 4
+const NEAREST = 2
+
 /** Here, and the other parts of the country that have a list. One tap there, and one back. */
-function Where({ trend }: { trend: ReturnType<typeof useTrending> }) {
-  if (!trend.elsewhere.length) return null
-  const now = trend.there?.name ?? ''
+function Where({ trend, from }: { trend: ReturnType<typeof useTrending>; from: Point | null }) {
+  const [more, setMore] = useState(false)
+  const all = trend.elsewhere
+  if (!all.length) return null
+  const now = trend.there
+  const near = all.length > ALL ? all.slice(0, NEAREST) : all
+  // One that was chosen further away has a place in the row, in front.
+  const row = now && !near.includes(now) ? [now, ...near.slice(0, -1)] : near
+  const look = (on: boolean) => `min-h-11 shrink-0 rounded-full px-3.5 font-bold ${on ? 'bg-ink text-bg' : 'bg-panel hover:bg-press active:bg-press'}`
   return (
-    <div role="group" aria-label="Where" className="no-bar flex gap-1.5 overflow-x-auto px-3 pt-2.5">
-      {['', ...trend.elsewhere.map((e) => e.name)].map((name) => (
-        <button
-          key={name} type="button" aria-pressed={now === name} onClick={() => trend.go(name)}
-          className={`min-h-11 shrink-0 rounded-full px-3.5 font-bold ${now === name ? 'bg-ink text-bg' : 'bg-panel hover:bg-press active:bg-press'}`}
-        >
-          {name || 'Here'}
-        </button>
-      ))}
-    </div>
+    <>
+      <div role="group" aria-label="Where" className="flex gap-1.5 px-3 pt-2.5">
+        {/* Long names can be pushed along. More stands still, or it would be off the screen with them. */}
+        <div className="no-bar flex min-w-0 gap-1.5 overflow-x-auto rounded-full">
+        <button type="button" aria-pressed={!now} onClick={() => trend.go('')} className={look(!now)}>Here</button>
+        {row.map((e) => <button key={e.name} type="button" aria-pressed={now === e} onClick={() => trend.go(e.name)} className={look(now === e)}>{e.name}</button>)}
+        </div>
+        {all.length > row.length && <button type="button" aria-haspopup="dialog" onClick={() => setMore(true)} className={look(false)}>More</button>}
+      </div>
+      {more && (
+        <Sheet title="Look at another area" onClose={() => setMore(false)}>
+          <ul className="divide-y divide-rule">
+            {all.map((e) => (
+              <li key={e.name} className="@container">
+                <button
+                  type="button" aria-pressed={now === e} onClick={() => { trend.go(e.name); setMore(false) }}
+                  className="flex min-h-12 w-full items-center justify-between gap-4 text-left @max-[15rem]:flex-wrap @max-[15rem]:gap-y-0 @max-[15rem]:py-2 active:bg-press"
+                >
+                  <span className={now === e ? 'font-bold' : ''}>{e.name}</span>
+                  {from && <span className="tnum text-muted">{formatDistance(distance(from, e.middle))}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Sheet>
+      )}
+    </>
   )
 }
 
@@ -40,7 +68,7 @@ function Where({ trend }: { trend: ReturnType<typeof useTrending> }) {
  * Places people are talking about, and below them what else there is around. The newest look is kept on the phone, and a new one is
  * made only when asked. Away from every list there are only the places around, and the page never says that anybody talks about those.
  */
-export function Discover({ topic, trend, finds, around, others, gone, area, nearWhat, place, connected, guest, awayOf, savedAs, onOpen, onSave, onConnect, onArea, onRetry }: {
+export function Discover({ topic, trend, finds, around, others, gone, area, nearWhat, place, connected, guest, awayOf, from, savedAs, onOpen, onSave, onConnect, onArea, onRetry }: {
   topic: Topic
   trend: ReturnType<typeof useTrending>
   finds: Find[]
@@ -59,6 +87,8 @@ export function Discover({ topic, trend, finds, around, others, gone, area, near
   /** On a friend's list, the search is theirs to turn on. */
   guest: boolean
   awayOf: (f: Find) => Away | null
+  /** Where they are. */
+  from: Point | null
   savedAs: (f: Find) => Place | undefined
   onOpen: (f: Find) => void
   onSave: (f: Find) => void
@@ -67,9 +97,10 @@ export function Discover({ topic, trend, finds, around, others, gone, area, near
   /** Asks the phone again. Missing where there is no location to ask for. */
   onRetry?: () => void
 }) {
-  const { look, mine } = trend.shelf[topic]
-  const fresh = finds.filter((f) => !f.before)
+  const { look, mine, worth } = trend.shelf[topic]
+  const fresh = finds.filter((f) => !f.before && !worth.has(f.ids[0]))
   const before = finds.filter((f) => f.before)
+  const sights = finds.filter((f) => worth.has(f.ids[0]))
   const busy = trend.busy.includes(topic)
   const problem = trend.problem[topic]
   const moved = mine && look !== undefined && area !== '' && look.area !== area
@@ -77,7 +108,7 @@ export function Discover({ topic, trend, finds, around, others, gone, area, near
 
   return (
     <>
-      <Where trend={trend} />
+      <Where trend={trend} from={from} />
       {place === 'finding' && !trend.there && (
         <>
           <p role="status" className="px-5 pt-5 pb-1 text-muted">What is around you shows here as soon as your phone knows where you are.</p>
@@ -109,19 +140,18 @@ export function Discover({ topic, trend, finds, around, others, gone, area, near
         </div>
       ) : null}
 
-      {[fresh, before].map((list, i) => list.length > 0 && (
+      {[fresh, before, sights].map((list, i) => list.length > 0 && (
         <section key={i}>
-          {before.length > 0 && <Band label={i ? 'Found before' : 'New'} count={list.length} />}
+          {(i > 0 || before.length > 0) && <Band label={['New', 'Found before', 'Worth a trip'][i]} count={list.length} />}
           <ul className="card mx-2 mt-2 overflow-clip">
             {list.map(row)}
           </ul>
         </section>
       ))}
       {!finds.length && !busy && look && <p className="px-5 pt-5 pb-3 text-muted">{gone.length ? 'You have been through all of these.' : 'Nothing here yet.'}</p>}
-      {trend.there && !look && <p className="px-5 pt-5 pb-3 text-muted">There is no list of these for {trend.there.area} yet. Another kind above may have one.</p>}
       {busy && !finds.length && !others.length && <Coming />}
 
-      {place === 'known' && !trend.there && (
+      {(trend.there ? !look || look.sights : place === 'known') && (
         <section>
           {around.state === 'loading' && !others.length ? (
             <>
@@ -136,7 +166,7 @@ export function Discover({ topic, trend, finds, around, others, gone, area, near
           ) : others.length > 0 ? (
             <>
               <Band label={`Near ${nearWhat}`} count={others.length} />
-              <p className="px-5 pb-0.5 text-[0.9375rem] leading-snug text-muted">The nearest places on the map. Nobody has picked them.</p>
+              <p className="px-5 pb-0.5 text-[0.9375rem] leading-snug text-muted">{trend.there ? 'Places around its middle on the map.' : 'The nearest places on the map.'} Nobody has picked them.</p>
               <ul className="card mx-2 mt-2 overflow-clip">{others.map(row)}</ul>
             </>
           ) : around.finds.length === 0 ? (

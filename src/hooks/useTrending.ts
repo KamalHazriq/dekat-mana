@@ -103,10 +103,15 @@ export function useTrending({ backend, near, finding, area, open, onDone }: { ba
   /** The areas with a list that are another trip from here. */
   const elsewhere = useMemo<Elsewhere[]>(() => {
     const out: Elsewhere[] = []
-    for (const l of [...starter, ...TOPICS.flatMap((t) => looks[t] ?? [])]) {
-      const middle = middleOf(l)
-      if (!middle || (around && within(around, middle)) || out.some((o) => within(o.middle, middle))) continue
-      out.push({ name: l.area.replace(/^the /i, ''), area: l.area, middle })
+    const add = (l: Look, middle: Point) => void out.push({ name: l.area.replace(/^the /i, ''), area: l.area, middle })
+    for (const l of starter) if (l.middle && !out.some((o) => o.area === l.area)) add(l, l.middle)
+    // The nearest one is for here, when it is near enough. Its neighbours are a trip, however short.
+    const near = around && out.filter((o) => within(around, o.middle)).sort((a, b) => distance(around, a.middle) - distance(around, b.middle))[0]
+    if (near) out.splice(out.indexOf(near), 1)
+    // A look of their own belongs to the area that is there already, if there is one.
+    for (const t of TOPICS) {
+      const own = looks[t], middle = own && middleOf(own)
+      if (own && middle && !(around && within(around, middle)) && !out.some((o) => within(o.middle, middle))) add(own, middle)
     }
     return around ? out.sort((a, b) => distance(around, a.middle) - distance(around, b.middle)) : out
   }, [looks, starter, around])
@@ -115,17 +120,19 @@ export function useTrending({ backend, near, finding, area, open, onDone }: { ba
 
   const shelf = useMemo(() => {
     const spot = there?.middle ?? around
-    const out = {} as Record<Topic, { look: Look | undefined; mine: boolean; finds: Find[] }>
+    const out = {} as Record<Topic, { look: Look | undefined; mine: boolean; finds: Find[]; /** The sights that stand below a look of their own, by id. */ worth: ReadonlySet<string> }>
     for (const t of TOPICS) {
-      const first = spot || !finding ? starterFor(starter, t, spot) : undefined
+      const first = there ? starter.find((l) => l.topic === t && l.area === there.area) : spot || !finding ? starterFor(starter, t, spot) : undefined
       const own = looks[t]
       const middle = own && middleOf(own)
       // One of their own from another part of the country must not stand before what is here.
       const mine = own && (spot ? (middle ? within(spot, middle) : !there && own.area === area) : !finding) ? own : undefined
       const look = mine ?? first
-      const before = mine ? earlierFinds(mine, [{ ...mine, places: [] }, first]).filter((p) => !spot || typeof p.lat !== 'number' || within(spot, { lat: p.lat, lng: p.lng! })) : []
+      const before = mine ? earlierFinds(mine, [{ ...mine, places: [] }, first?.sights ? undefined : first]).filter((p) => !spot || typeof p.lat !== 'number' || within(spot, { lat: p.lat, lng: p.lng! })) : []
       const on = (p: RawFind) => !isOver(p.until ?? '')
-      out[t] = { look, mine: Boolean(mine), finds: [...(look?.places ?? []).filter(on).map((p) => toFind(p, t)), ...before.filter(on).map((p) => toFind(p, t, true))] }
+      const finds = [...(look?.places ?? []).filter(on).map((p) => toFind(p, t)), ...before.filter(on).map((p) => toFind(p, t, true))]
+      const sights = (mine && first?.sights ? first.places : []).filter(on).map((p) => toFind(p, t)).filter((f) => !finds.some((x) => x.ids[0] === f.ids[0]))
+      out[t] = { look, mine: Boolean(mine), finds: [...finds, ...sights], worth: new Set(sights.map((f) => f.ids[0])) }
     }
     return out
   }, [looks, starter, around, there, finding, area])
