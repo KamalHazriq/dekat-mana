@@ -1,7 +1,7 @@
 import { distance, type Point } from '../lib/geo'
 import { sameName } from '../lib/match'
 import { fold } from '../lib/places'
-import { loadDirectory, placesAround } from './directory'
+import { breather, lineAt, linesAround, loadDirectory } from './directory'
 import { fromCandidate, type Find, type Look, type Topic } from './finds'
 import { NOT_IT } from './ideas'
 
@@ -43,17 +43,30 @@ const isOuting = (kind: string, name: string) => {
 export async function placesNearby(topic: Topic, here: Point, limit = 20): Promise<Find[]> {
   const d = await loadDirectory(here)
   const kind = topic === 'food' ? 'food' : topic === 'cafe' ? 'cafe' : 'activity'
-  const around = placesAround(d, here, 25_000).filter((c) => c.category === kind && isOuting(kind, c.name))
-  const many = new Map<string, number>()
-  for (const c of around) many.set(chainOf(c.name), (many.get(chainOf(c.name)) ?? 0) + 1)
+  const around = await linesAround(d, here, 25_000, kind)
+  const breathe = breather()
   const out: Find[] = []
-  for (const c of around.sort((a, b) => distance(here, a) - distance(here, b))) {
-    // With three or more around it is a chain, which nobody needs telling about.
-    if ((many.get(chainOf(c.name)) ?? 0) > 2) continue
-    // One place is often listed twice, under names that differ a little.
-    if (out.some((o) => distance(o as Point, c) < 300 && (sameName(o.name, c.name) || chainOf(o.name) === chainOf(c.name)))) continue
-    out.push({ ...fromCandidate(c, ''), category: topic })
-    if (out.length === limit) break
+  // A few at a time, from near to far. Names are only taken apart for those and for what begins like them: a big city has 60,000 around it.
+  for (let from = 0; from < around.length && out.length < limit; from += 60) {
+    const some = around.slice(from, from + 60).filter(({ i }) => isOuting(kind, d.names[i]))
+    const many = new Map(some.map(({ i }) => [chainOf(d.names[i]), 0]))
+    const begins = new Set([...many.keys()].map((c) => c.split(' ')[0]))
+    for (let k = 0; k < around.length; k++) {
+      if (k % 100 === 0) await breathe()
+      const { i } = around[k]
+      if (!begins.has(d.plain[i].trimStart().split(' ', 1)[0]) || !isOuting(kind, d.names[i])) continue
+      const chain = chainOf(d.names[i])
+      if (many.has(chain)) many.set(chain, many.get(chain)! + 1)
+    }
+    for (const { i } of some) {
+      // With three or more around it is a chain, which nobody needs telling about.
+      if (many.get(chainOf(d.names[i]))! > 2) continue
+      const c = lineAt(d, i)
+      // One place is often listed twice, under names that differ a little.
+      if (out.some((o) => distance(o as Point, c) < 300 && (sameName(o.name, c.name) || chainOf(o.name) === chainOf(c.name)))) continue
+      out.push({ ...fromCandidate(c, ''), category: topic })
+      if (out.length === limit) break
+    }
   }
   return out
 }

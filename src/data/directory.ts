@@ -84,8 +84,8 @@ async function fileText(url: string): Promise<string> {
   if (r.status === 404) throw new NotThere()
   if (!r.ok) throw new Error(`directory ${r.status}`)
   const text = await r.text()
-  const second = text.slice(text.indexOf('\n') + 1).split('\n', 1)[0]
-  if (!/^[^\t]+\t-?[0-9a-z]+\t-?[0-9a-z]+\t[fca](?:\t|$)/.test(second)) throw new Error('not the directory')
+  const second = text.slice(text.indexOf('\n') + 1, text.indexOf('\n') + 2000)
+  if (!/^[^\t]+\t-?[0-9a-z]+\t-?[0-9a-z]+\t[fca](?:\t|\n|$)/.test(second)) throw new Error('not the directory')
   return text
 }
 
@@ -133,6 +133,31 @@ const empty = (): Directory => ({ towns: [], rows: [], names: [], plain: [], squ
 /** The one book. */
 const book = empty()
 
+/** Lets go of the page for a moment when it was held for five milliseconds, so that it keeps answering to a finger. */
+export function breather(): () => Promise<void> | undefined {
+  let since = performance.now()
+  return () => {
+    if (performance.now() - since < 5) return
+    return new Promise<void>((ok) => setTimeout(ok)).then(() => void (since = performance.now()))
+  }
+}
+/** Work in small steps, all at once. */
+function atOnce<T>(steps: Generator<undefined, T>): T {
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+  }
+}
+/** The same work, and the page goes on answering. */
+async function gently<T>(steps: Generator<undefined, T>): Promise<T> {
+  const breathe = breather()
+  for (;;) {
+    const step = steps.next()
+    if (step.done) return step.value
+    await breathe()
+  }
+}
+
 /** Adds a file to a book. Two can be read at the same time, a little of each in turn. */
 function* reading(text: string, d: Directory, home: boolean): Generator<undefined, Directory> {
   // A line at a time: cutting five megabytes up at once would hold up a phone by itself.
@@ -178,25 +203,9 @@ function* reading(text: string, d: Directory, home: boolean): Generator<undefine
   return d
 }
 
-export function readDirectory(text: string, into = empty()): Directory {
-  for (const r = reading(text, into, !into.rows.length); ; ) {
-    const step = r.next()
-    if (step.done) return step.value
-  }
-}
-
-/** Reading 78,000 lines at once would freeze a phone for a second, so it stops for breath in between, soon enough that no frame is missed. */
-async function readGently(text: string, into = empty(), home = false): Promise<Directory> {
-  let since = performance.now()
-  for (const r = reading(text, into, home); ; ) {
-    const step = r.next()
-    if (step.done) return step.value
-    if (performance.now() - since > 5) {
-      await new Promise((ok) => setTimeout(ok))
-      since = performance.now()
-    }
-  }
-}
+export const readDirectory = (text: string, into = empty()): Directory => atOnce(reading(text, into, !into.rows.length))
+/** Reading 78,000 lines at once would freeze a phone for a second. */
+const readGently = (text: string, into = empty(), home = false): Promise<Directory> => gently(reading(text, into, home))
 
 const KIND = { f: 'food', c: 'cafe', a: 'activity' } as const
 const at = (d: Directory, i: number): Point => ({ lat: d.lat[i], lng: d.lng[i] })
@@ -222,18 +231,22 @@ interface Hit {
 }
 
 /** With `area`, the words may also say where it is. Only for a person to choose from: a guess made alone needs the whole name. */
-export function findIn(d: Directory, query: string, near: Point | null, limit = 6, area = false): Candidate[] {
+export const findIn = (d: Directory, query: string, near: Point | null, limit = 6, area = false): Candidate[] => atOnce(finding(d, query, near, limit, area))
+function* finding(d: Directory, query: string, near: Point | null, limit: number, area: boolean): Generator<undefined, Candidate[]> {
   const words = wordsOf(query)
   if (words.join('').length < 3) return []
   const whole = ` ${words.join(' ')}`
   const hits: Hit[] = []
   /** Rows with any of the words, for the slower look below. */
   const some: number[] = []
+  // The longest word is in the fewest names, so it is asked about first. Most names are passed over after one look.
+  const rare = [...words].sort((a, b) => b.length - a.length)
   for (let i = 0; i < d.plain.length; i++) {
+    if (i % 500 === 499) yield
     const name = d.plain[i]
-    if (!words.some((w) => name.includes(w))) continue
-    some.push(i)
-    if (!words.every((w) => holds(name, w))) continue
+    if (area ? !words.some((w) => name.includes(w)) : !SHORT[rare[0]] && !name.includes(rare[0])) continue
+    if (area) some.push(i)
+    if (!rare.every((w) => holds(name, w))) continue
     const away = near ? distance(near, at(d, i)) / 1000 : 0
     // A name that is the words typed, and nothing more, beats one that only holds them. After that the nearest wins.
     hits.push({ i, score: (name === whole ? 0 : name.startsWith(whole) ? 6 : 14) + Math.min(away, 60) + (d.rows[i][4] ? 0 : 0.5) })
@@ -242,15 +255,21 @@ export function findIn(d: Directory, query: string, near: Point | null, limit = 
   if (there) {
     // "nasi kandar penang": the best names there, beside what is called just that.
     const name = words.filter((_, i) => i < there.from || i >= there.from + there.n)
-    const found = name.join('').length < 3 ? [] : some.flatMap((i): Hit[] => (name.every((w) => holds(d.plain[i], w)) && inArea(at(d, i), there.area) ? [{ i, score: (d.plain[i].startsWith(` ${name.join(' ')}`) ? 0 : 8) + distance(there.area, at(d, i)) / 1000 }] : []))
+    const found: Hit[] = []
+    for (let k = name.join('').length < 3 ? some.length : 0; k < some.length; k++) {
+      if (k % 500 === 499) yield
+      const i = some[k]
+      if (name.every((w) => holds(d.plain[i], w)) && inArea(at(d, i), there.area)) found.push({ i, score: (d.plain[i].startsWith(` ${name.join(' ')}`) ? 0 : 8) + distance(there.area, at(d, i)) / 1000 })
+    }
     const by = (a: Hit, b: Hit) => a.score - b.score
-    const called = hits.filter((h) => !found.some((f) => f.i === h.i)).sort(by)
+    const own = new Set(found.map((f) => f.i))
+    const called = hits.filter((h) => !own.has(h.i)).sort(by)
     const few = found.sort(by).slice(0, Math.max(Math.ceil(limit / 2), limit - called.length))
     if (few.length) return [...called.slice(0, limit - few.length), ...few].map((h) => candidate(d, h.i))
   }
   if (area && hits.length < limit) {
     const own = new Set(hits.map((h) => h.i))
-    hits.push(...findNearby(d, some, words, near).filter((h) => !own.has(h.i)))
+    hits.push(...(yield* findingNearby(d, some, words, near)).filter((h) => !own.has(h.i)))
   }
   return hits.sort((a, b) => a.score - b.score).slice(0, limit).map((h) => candidate(d, h.i))
 }
@@ -294,7 +313,7 @@ const cell = (lat: number, lng: number) => Math.floor(lat * 100) * ROW + Math.fl
  * place when the names that hold it sit together. In this directory 86% of the names
  * with "bangsar" are in one spot and 11% of those with "sushi": areas are all above 30%.
  */
-function findNearby(d: Directory, some: number[], words: string[], near: Point | null): Hit[] {
+function* findingNearby(d: Directory, some: number[], words: string[], near: Point | null): Generator<undefined, Hit[]> {
   const towns = d.called
   const [from, to] = d.home ?? [0, 0]
   const grown = d.towns.length > to - from
@@ -312,12 +331,18 @@ function findNearby(d: Directory, some: number[], words: string[], near: Point |
       const lines = (home: boolean) => towns.reduce((sum, t, k) => sum + (t === place && (k >= from && k < to) === home ? d.tally[k].n : 0), 0)
       const big = lines(true) > 400
       const town = big || (grown && lines(false) >= SMALL_TOWN)
-      const wanted = some.filter((i) => name.every((w) => holds(d.plain[i], w)))
+      const wanted: number[] = []
+      for (let k = 0; k < some.length; k++) {
+        if (k % 500 === 499) yield
+        if (name.every((w) => holds(d.plain[some[k]], w))) wanted.push(some[k])
+      }
       if (!wanted.length) continue
       const seen = new Map<number, number>()
       let total = 0
       const ends = place.trimEnd()
-      for (const i of town ? [] : round) {
+      for (let k = town ? round.length : 0; k < round.length; k++) {
+        if (k % 500 === 499) yield
+        const i = round[k]
         const p = d.plain[i]
         // A name has no space behind its last word.
         if (!p.includes(place) && !p.endsWith(ends)) continue
@@ -336,13 +361,16 @@ function findNearby(d: Directory, some: number[], words: string[], near: Point |
       // People mostly say the name first: "ramen shah alam" is ramen in Shah Alam.
       const weight = (town ? 1 : most / total) * (last ? 2 : 1)
       if (weight <= best.weight) continue
-      const hits = wanted.flatMap((i): Hit[] => {
+      const hits: Hit[] = []
+      for (let k = 0; k < wanted.length; k++) {
+        if (k % 500 === 499) yield
+        const i = wanted[k]
         const p = at(d, i)
         const around = town ? 0 : crowd(cell(p.lat, p.lng))
         const street = () => `${plainOf(d.rows[i][6] ?? '')} `.includes(place)
         const there = town ? towns[d.town[i]]?.includes(place) || (!big && street()) : around >= Math.max(4, most * 0.2) || street()
-        return there ? [{ i, score: 20 + (near ? Math.min(distance(near, p) / 1000, 60) : 10 - Math.min(around, 100) / 10) }] : []
-      })
+        if (there) hits.push({ i, score: 20 + (near ? Math.min(distance(near, p) / 1000, 60) : 10 - Math.min(around, 100) / 10) })
+      }
       if (hits.length) best = { hits, weight }
     }
   }
@@ -355,17 +383,29 @@ function findNearby(d: Directory, some: number[], words: string[], near: Point |
  */
 export async function keepDirectory(near?: Point | null) {
   const link = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-  if (!navigator.onLine || link?.saveData || !navigator.serviceWorker?.controller || !('caches' in window)) return
+  const worker = navigator.serviceWorker as ServiceWorkerContainer | undefined
+  if (link?.saveData || !worker || !('caches' in window)) return
+  // On the very first visit it is still on its way, and nothing is kept without it.
+  if (!worker.controller) await new Promise((ok) => worker.addEventListener('controllerchange', ok, { once: true }))
+  if (!navigator.onLine) return
   for (const f of [FILE, ...(near ? squaresBy(near).map(fileOf) : [])]) if (!(await caches.match(f))) await fetch(f)
 }
 
-/** Every place within so many metres of a point, in no order. Its squares have to be in the book. */
-export function placesAround(d: Directory, p: Point, metres: number): Candidate[] {
+/** The lines, of one kind or of all, within so many metres of a point, the nearest first. Its squares have to be in the book. */
+export async function linesAround(d: Directory, p: Point, metres: number, kind?: Candidate['category']): Promise<{ i: number; m: number }[]> {
   const far = metres / 111_000
-  const out: Candidate[] = []
-  for (let i = 0; i < d.rows.length; i++) if (Math.abs(d.lat[i] - p.lat) < far && Math.abs(d.lng[i] - p.lng) < far && distance(p, at(d, i)) <= metres) out.push(candidate(d, i))
-  return out
+  const letter = Object.entries(KIND).find(([, k]) => k === kind)?.[0]
+  const breathe = breather()
+  const out: { i: number; m: number }[] = []
+  for (let i = 0; i < d.rows.length; i++) {
+    if (i % 500 === 499) await breathe()
+    if (Math.abs(d.lat[i] - p.lat) >= far || Math.abs(d.lng[i] - p.lng) >= far || (letter && d.rows[i][3] !== letter)) continue
+    const m = distance(p, at(d, i))
+    if (m <= metres) out.push({ i, m })
+  }
+  return out.sort((a, b) => a.m - b.m)
 }
+export const lineAt = (d: Directory, i: number): Candidate => candidate(d, i)
 
 /** What the town around a point is called, or ''. From the places within about 5 km, so it needs no service to ask. */
 export async function townNear(p: Point): Promise<string> {
@@ -383,10 +423,10 @@ export async function townNear(p: Point): Promise<string> {
   return best && best[1] >= 5 ? best[0] : ''
 }
 
-export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadSoon(near), query, near)
+export const searchDirectory = async (query: string, near: Point | null) => gently(finding(await loadSoon(near), query, near, 6, false))
 export const searchWithArea = async (query: string, near: Point | null) => {
   const there = areaSaid(wordsOf(query), near)
-  return findIn(await loadSoon(near, ...(there ? looksIn(there.area).slice(0, 3) : [])), query, near, 6, true)
+  return gently(finding(await loadSoon(near, ...(there ? looksIn(there.area).slice(0, 3) : [])), query, near, 6, true))
 }
 /** What a person typed: sure answers first, then those that fit the name and the area. */
 export const withArea = async (sure: Candidate[], query: string, near: Point | null) => {
@@ -513,25 +553,10 @@ function* indexing(d: Directory): Generator<undefined, Index> {
   }
   return x
 }
-function index(d: Directory): Index {
-  if (squashed?.of === d && squashed.upto === d.names.length) return squashed
-  for (const r = indexing(d); ; ) {
-    const step = r.next()
-    if (step.done) return step.value
-  }
-}
+const index = (d: Directory): Index => (squashed?.of === d && squashed.upto === d.names.length ? squashed : atOnce(indexing(d)))
 /** The same in small steps, so that a phone keeps answering to a finger. For before several posts are read in a row. */
 export async function indexGently(d: Directory) {
-  if (squashed?.of === d && squashed.upto === d.names.length) return
-  let since = performance.now()
-  for (const r = indexing(d); ; ) {
-    const step = r.next()
-    if (step.done) return
-    if (performance.now() - since > 5) {
-      await new Promise((ok) => setTimeout(ok))
-      since = performance.now()
-    }
-  }
+  if (squashed?.of !== d || squashed.upto !== d.names.length) await gently(indexing(d))
 }
 
 const distinctive = (d: Directory, i: number) => d.plain[i].trim().split(' ').some((w) => w.length > 2 && !COMMON.has(w))
