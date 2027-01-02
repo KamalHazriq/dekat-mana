@@ -134,19 +134,19 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
     <Sheet
       title="Your day out" onClose={onClose}
       footer={
-        <div className="@container"><div className="flex gap-2.5 @max-[15rem]:flex-wrap">
-          {inOrder.length > 0 && <LinkButton look="main" href={tripUrl(inOrder)} className="min-w-0 flex-1 text-[1.1875rem] @max-[15rem]:basis-full"><Navigation className="size-5 shrink-0 fill-current" aria-hidden="true" /> Directions</LinkButton>}
-          <Button className="px-5 text-[1.0625rem] @max-[15rem]:flex-1" disabled={!stops} onClick={keep}>Save the plan</Button>
+        <div className="@container"><div className="flex gap-2.5 @max-[17rem]:flex-wrap">
+          {inOrder.length > 0 && <LinkButton look="main" href={tripUrl(inOrder)} className="min-w-0 flex-1 text-[1.1875rem] @max-[17rem]:basis-full"><Navigation className="size-5 shrink-0 fill-current" aria-hidden="true" /> Directions</LinkButton>}
+          <Button className="px-5 text-[1.0625rem] @max-[17rem]:flex-1" disabled={!stops} onClick={keep}>Save the plan</Button>
         </div></div>
       }
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 font-bold" aria-hidden="true">Leave</span>
-        <DayButton label="Which day?" value={day} min={dayKey(there())} onChange={(d) => d && pickDay(d)} className="relative inline-flex min-h-12 flex-1 basis-32 items-center justify-center gap-2 rounded-ui bg-panel px-3 font-bold hover:bg-press active:bg-press">
+        <DayButton label="Which day?" value={day} min={dayKey(there())} onChange={(d) => d && pickDay(d)} className="relative inline-flex min-h-12 flex-1 basis-32 items-center justify-center gap-2 rounded-ui bg-panel px-3 font-bold @max-[10.5rem]:gap-1.5 @max-[10.5rem]:px-1.5 hover:bg-press active:bg-press">
           {sayDay(day, there()).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}
         </DayButton>
         <label htmlFor={time} className="sr-only">Leave at</label>
-        <input id={time} type="time" step={300} value={from} onChange={(e) => { if (e.target.value) { setTimed(true); setFrom(e.target.value) } }} className="tnum min-h-12 min-w-0 flex-1 basis-28 rounded-ui border-2 border-transparent bg-panel px-3 text-center font-bold focus:border-ink focus:outline-none" />
+        <input id={time} type="time" step={300} value={from} onChange={(e) => { if (e.target.value) { setTimed(true); setFrom(e.target.value) } }} className="tnum min-h-12 min-w-0 flex-1 basis-28 rounded-ui border-2 border-transparent bg-panel px-3 text-center font-bold @max-[10.5rem]:px-1.5 focus:border-ink focus:outline-none" />
       </div>
       {!stops ? <p className="py-6 text-muted" role="status">Working out the best order…</p> : (
         <ol className="@container mt-4 border-t border-rule" aria-label="Your stops, in order">
@@ -155,12 +155,12 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
             const id = p.ids[0]
             const way = distance(n ? places[stops[n - 1].i] : origin, p)
             return (
-              <li key={id} className="flex gap-3 border-b border-rule py-3.5 @max-[15rem]:flex-wrap @max-[15rem]:justify-between @max-[15rem]:gap-y-2">
+              <li key={id} className="flex gap-3 border-b border-rule py-3.5 @max-[17rem]:flex-wrap @max-[17rem]:justify-between @max-[17rem]:gap-y-2">
                 <p className="tnum w-[4.75rem] shrink-0">
                   {sure(n) && <b className="mb-1.5 block text-[1.25rem] leading-none font-extrabold">{say(s.arrive).replace(/ (am|pm)$/, '')}<span className="ml-1 text-[0.9375rem] font-bold">{say(s.arrive).match(/(am|pm)$/)?.[0]}</span></b>}
                   <span className="block text-[0.875rem] leading-tight text-muted">{n === lost ? <>{formatDistance(way)}, <span className="whitespace-nowrap">no road</span></> : `${formatDrive({ seconds: s.ride * 60 })} ${walks(way, false) ? 'walk' : 'drive'}`}</span>
                 </p>
-                <div className="min-w-0 flex-1 [overflow-wrap:anywhere] @max-[15rem]:order-last @max-[15rem]:basis-full">
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere] @max-[17rem]:order-last @max-[17rem]:basis-full">
                   <button type="button" onClick={() => onOpen(p)} className="-my-1.5 block min-h-11 w-full py-1.5 text-left text-[1.1875rem] leading-tight font-bold active:opacity-60">{p.name}</button>
                   {sure(n) && s.open === false && <p className="mt-0.5 leading-snug font-bold text-warn">Closed at that time</p>}
                   <span className="relative mt-1 -ml-1 inline-flex min-h-11 items-center px-1 text-muted underline decoration-current/40 decoration-2 underline-offset-4 has-focus-visible:outline-3 has-focus-visible:outline-me">

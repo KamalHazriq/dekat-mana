@@ -36,6 +36,13 @@ What it is not: a green map app with pills, or a cream page with fine serifs.
 Nearby, Discover, Insights and Been sit at the bottom, where a thumb reaches, with Add always in
 the same corner. On a narrow phone Add is only its plus, because four pages need the room.
 
+Discover is for where somebody is, anywhere in Malaysia. A list that people picked comes first when there is one for around
+there. Below it, or alone, stand the nearest places on the map, and the page says that nobody picked those: it never calls them
+trending. A row under the header has the other areas with a list, for before a trip: one tap there, and Here is one tap back.
+With many areas it holds the nearest two and More. Sights that come with the app are worth a trip at any time, so they are called that
+and not trending. An area with a short list, or with none of a kind, goes on with what is around its middle.
+Without a position a list is called by its own area, and while the phone is still finding out there is none, because it would be a guess.
+
 Three of the pages have one button in their header that shows the list one at a time: Pick for
 me, Swipe, Rate. All three are the same pile of cards or the same big stars, so there is one
 thing to learn. A card can be dragged, thrown, tapped or moved with the arrow keys. On Insights

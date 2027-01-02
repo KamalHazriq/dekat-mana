@@ -37,9 +37,10 @@ describe('standing somewhere', () => {
     }
   })
   it('on a highway between two squares, and where four meet, there are places from every side', async () => {
-    const { loadDirectory, placesAround } = await directory()
+    const { loadDirectory, linesAround, lineAt } = await directory()
     for (const p of [P(3.53, 102.999), P(3, 102)]) {
-      const all = placesAround(await loadDirectory(p), p, 30_000)
+      const d = await loadDirectory(p)
+      const all = (await linesAround(d, p, 30_000)).map(({ i }) => lineAt(d, i))
       expect(new Set(all.map((c) => Math.floor(c.lng))).size).toBeGreaterThan(1)
     }
   })

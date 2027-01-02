@@ -51,6 +51,8 @@ export interface Look {
   places: RawFind[]
   /** For a list that comes with the app: the middle of where it is for. */
   middle?: Point
+  /** Sights that are worth a trip at any time. Nobody says that people talk about them now, and the page must not either. */
+  sights?: boolean
   /** What earlier looks found, newest first. */
   before?: RawFind[]
 }

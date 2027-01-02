@@ -8,8 +8,6 @@ import { LocationFinder } from './LocationFinder'
 import { Run, RunHead } from './Run'
 import { Button } from './ui'
 
-const KL: Point = { lat: 3.139, lng: 101.687 }
-
 export const pinnedTo = (c: Candidate): Patch => ({
   lat: c.lat, lng: c.lng, address: c.address, google_name: c.name, place_id: c.placeId, geo_confidence: 'high', ...(c.area ? { area: c.area } : {}), ...(c.city ? { city: c.city } : {}),
 })
@@ -35,10 +33,12 @@ export function IdeasRun({ places, backend, here, near, onSay, onClose }: {
 
 function Where({ place, backend, here, near, onChoose }: { place: Place; backend: Backend; here: Point | null; near: Point | null; onChoose: (c: Candidate) => void }) {
   const [found, setFound] = useState<Candidate[] | null>(null)
-  const [other, setOther] = useState(false)
+  // Nobody knows what is nearest before it is known where they are, so then it is asked.
+  const [other, setOther] = useState(!near)
   useEffect(() => {
+    if (!near) return
     let off = false
-    venuesFor(place.name, near ?? KL).then((c) => off || setFound(c), () => off || setFound([]))
+    venuesFor(place.name, near).then((c) => off || setFound(c), () => off || setFound([]))
     return () => {
       off = true
     }
