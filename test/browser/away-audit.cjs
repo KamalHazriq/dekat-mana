@@ -1,20 +1,23 @@
 // away-audit.cjs [part...] : a made-up list spread over Malaysia, seen from several states, on a phone. About a minute.
-// Parts: home penang sea move area refused signal. "not yet" marks a fault that is known and not repaired. It does not count, and says so when it is right.
+// Parts: home penang sea island move area refused signal. "not yet" marks a fault that is known and not repaired. It does not count, and says so when it is right.
 const { chromium } = require('playwright'), { execFileSync } = require('child_process'), path = require('path')
 const R = path.join(__dirname, '../..'), S = __dirname + '/', PORT = process.env.PORT || 4173, OUT = process.env.OUT
 execFileSync('npx', ['esbuild', 'test/fakeGoogle.ts', '--bundle', '--platform=node', '--format=cjs', `--outfile=${S}out/google-away.cjs`, '--log-level=error', `--define:import.meta.url="file://${R}/test/fakeGoogle.ts"`], { cwd: R })
 const { loadBridge } = require(S + 'out/google-away.cjs')
 const HEAD = ['id', 'name', 'category', 'area', 'city', 'cuisine', 'lat', 'lng', 'geo_confidence', 'visited', 'visited_at', 'rating', 'source_link', 'source_tabs']
-const LIST = [['Kedai Lembah', 'Bangsar', 'Kuala Lumpur', 3.13, 101.672], ['Kopi Lembah', 'Cheras', 'Kuala Lumpur', 3.1, 101.74], ['Warung Pulau', 'George Town', 'Penang', 5.417, 100.335], ['Kopi Pulau', 'Gurney', 'Penang', 5.437, 100.31], ['Kedai Seberang', 'Butterworth', 'Penang', 5.399, 100.364], ['Mee Kuching Contoh', 'Padungan', 'Kuching', 1.557, 110.353], ['Kopi Kinabalu Contoh', 'Gaya Street', 'Kota Kinabalu', 5.984, 116.076], ['Selatan Contoh', 'Taman Pelangi', 'Johor Bahru', 1.483, 103.775], ['Lagenda Contoh', 'Kuah', 'Langkawi', 6.32, 99.853]]
+const LIST = [['Kedai Lembah', 'Bangsar', 'Kuala Lumpur', 3.13, 101.672], ['Kopi Lembah', 'Cheras', 'Kuala Lumpur', 3.1, 101.74], ['Warung Pulau', 'George Town', 'Penang', 5.417, 100.335], ['Kopi Pulau', 'Gurney', 'Penang', 5.437, 100.31], ['Kedai Seberang', 'Butterworth', 'Penang', 5.399, 100.364], ['Mee Kuching Contoh', 'Padungan', 'Kuching', 1.557, 110.353], ['Kopi Kinabalu Contoh', 'Gaya Street', 'Kota Kinabalu', 5.984, 116.076], ['Selatan Contoh', 'Taman Pelangi', 'Johor Bahru', 1.483, 103.775], ['Lagenda Contoh', 'Kuah', 'Langkawi', 6.32, 99.853], ['Pulau Kecil Contoh', 'Selat', 'Penang', 5.406, 100.352]]
+/** An island two kilometres off, with no bridge. Only the part about it has it on the list. */
+const ISLET = 9
 /** `list` leaves out places by their number. */
-const sheet = (list = () => true) => loadBridge([[...HEAD], ...LIST.map(([name, area, city, lat, lng], i) => HEAD.map((h) => ({ id: 'fo-0000000' + i, name, area, city, lat, lng, category: 'food', cuisine: 'Malay', geo_confidence: 'high', visited: i === 1, visited_at: i === 1 ? '2026-12-02' : '', rating: i === 1 ? 4 : '', source_tabs: 'App' })[h] ?? '')).filter((_, i) => list(i))], { geo: { status: 'ZERO_RESULTS', results: [] } })
+const sheet = (list = (i) => i !== ISLET) => loadBridge([[...HEAD], ...LIST.map(([name, area, city, lat, lng], i) => HEAD.map((h) => ({ id: 'fo-0000000' + i, name, area, city, lat, lng, category: 'food', cuisine: 'Malay', geo_confidence: 'high', visited: i === 1, visited_at: i === 1 ? '2026-12-02' : '', rating: i === 1 ? 4 : '', source_tabs: 'App' })[h] ?? '')).filter((_, i) => list(i))], { geo: { status: 'ZERO_RESULTS', results: [] } })
 const KL = [3.14, 101.69], PENANG = [5.4164, 100.3327], KUCHING = [1.5574, 110.3439]
 let bad = 0, b
 
 /** The road service knows no road between the peninsula and Borneo. */
 const roads = (r) => {
   const u = new URL(r.request().url()), q = u.pathname.split('/driving/')[1].split(';').map((x) => x.split(',').map(Number))
-  const m = (x, y) => ((x[0] < 107) === (y[0] < 107) ? Math.hypot(x[0] - y[0], x[1] - y[1]) * 147000 : null)
+  const dry = ([lng]) => Math.abs(lng - 100.352) > 0.0001
+  const m = (x, y) => (dry(x) && dry(y) && (x[0] < 107) === (y[0] < 107) ? Math.hypot(x[0] - y[0], x[1] - y[1]) * 147000 : null)
   const rows = (u.searchParams.get('sources') === '0' ? [q[0]] : q).map((x) => q.map((y) => m(x, y)))
   return r.fulfill({ json: u.pathname.includes('/table/') ? { code: 'Ok', distances: rows, durations: rows.map((x) => x.map((d) => (d === null ? null : d / 15))) } : { code: 'NoRoute', routes: [] }, headers: { 'access-control-allow-origin': '*' } })
 }
@@ -62,14 +65,28 @@ const parts = {
   },
   async sea(p, ok, soon) {
     // Nothing of theirs is on Borneo.
-    p = await open(KUCHING, { list: (i) => i !== 5 && i !== 6 })
+    p = await open(KUCHING, { list: (i) => i !== 5 && i !== 6 && i !== ISLET })
     ok('in Kuching a place over the sea has a distance and no drive', await p.says(/\| 97\d km\. \| Kedai Lembah/))
     await p.go('Insights')
     await p.says(/From Padungan/)
     await p.waitForTimeout(1500)
     const t = await p.text()
-    soon('Insights gives no minutes to a place that no road goes to', !/The nearest is [^|]*\d+ min/.test(t), t.match(/The nearest is[^|]*/)?.[0])
-    soon('and says hours when it is hours', !FAR.test(t), t.match(FAR)?.[0])
+    ok('Insights gives no minutes to a place that no road goes to', !/The nearest is [^|]*\d+ min/.test(t), t.match(/The nearest is[^|]*/)?.[0])
+    ok('and says hours when it is hours', !FAR.test(t), t.match(FAR)?.[0])
+    await p.go('Nearby')
+    await p.getByRole('button', { name: 'Pick for me' }).click()
+    await p.locator('dialog[open]').waitFor()
+    await p.waitForTimeout(1200)
+    const d = await p.locator('dialog[open]').innerText()
+    ok('nor does Pick for me', !/\d+ minutes/.test(d) && /\d+ km/.test(d), d.match(/[^\n]*\d+ minutes/)?.[0])
+    return p
+  },
+  /** Near, and still out of reach. */
+  async island(p, ok) {
+    p = await open(PENANG, { list: (i) => i === ISLET })
+    ok('an island has its distance in the list', await p.says(/2\.\d km\. \| Pulau Kecil/))
+    await p.go('Insights')
+    ok('and is not in reach of a car', await p.says(/The nearest is Pulau Kecil Contoh, 2\.\d km away, and no road goes there\./), (await p.text()).match(/\d+ \| places? within[^|]*\|[^|]*\|[^|]*/)?.[0])
     return p
   },
   async move(p, ok) {
