@@ -128,8 +128,8 @@ const parts = {
     await p.getByRole('button', { name: /^Near Bangsar/ }).first().click()
     const d = p.locator('dialog[open]'), f = d.locator('input').first(), finds = async (q) => { await f.fill(q); await p.waitForTimeout(900); return d.locator('li button').count() }
     await f.waitFor()
-    soon('an area can be found by its city', await finds('Kuching') > 0)
-    soon('and a town with nothing saved in it can be chosen too', await finds('Ipoh') > 0)
+    ok('an area can be found by its city', await finds('Kuching') > 0)
+    ok('and a town with nothing saved in it can be chosen too', await finds('Ipoh') > 0)
     await finds('Padungan')
     await d.locator('li button', { hasText: 'Padungan' }).first().click()
     ok('a place in another state can be chosen by hand', await p.says(/Near Padungan/) && await p.until(async () => (await order(p))[0] === 'fo-00000005'))
