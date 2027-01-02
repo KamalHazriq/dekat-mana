@@ -41,7 +41,7 @@ import { isFind, rowOf, TOPICS, type Find, type Topic } from './data/finds'
 import { keepDirectory, townNear } from './data/directory'
 import { useDrops } from './data/drops'
 import { sortInbox } from './data/inbox'
-import { copyPicture, ownPhoto, usePicture } from './data/pictures'
+import { copyPicture, ownPhoto, picturesAround, usePicture } from './data/pictures'
 import { fetchDrives, fetchRoute, guessMinutes, hasNoRoad, knownDrive, wantsDrive, type Route } from './data/routes'
 import type { ListStore } from './data/store'
 import { BESIDE, useBeside } from './hooks/useBeside'
@@ -266,6 +266,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       off = true
     }
   }, [spotKey, tab === 'new'])
+  useEffect(() => picturesAround(origin), [spotKey])
   /** What the directory has around them is fetched in a quiet moment, and only kept, for searching with no signal. */
   useEffect(() => {
     if (!origin || mode === 'preview') return
