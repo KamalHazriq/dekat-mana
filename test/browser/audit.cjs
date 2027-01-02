@@ -498,6 +498,11 @@ const parts = {
           if (page && !e.closest('.no-bar:not(.sheet-grip)') && at.some((r) => r.right > page.right + 1)) out.add(`${m[0]} (cut)`)
         }
       }
+      // A choice without a word in sight is a blank box.
+      for (const e of top.querySelectorAll('.board-head [role=group] button')) {
+        const seen = [...e.querySelectorAll('*')].some((x) => [...x.childNodes].some((t) => t.nodeType === 3 && t.data.trim()) && x.getBoundingClientRect().width > 8)
+        if (e.checkVisibility() && !seen && ![...e.childNodes].some((t) => t.nodeType === 3 && t.data.trim())) out.add(`${e.textContent} (blank)`)
+      }
       return [...out].join(', ')
     })
     const sizes = [[320, 568, 100], [320, 568, 130], [320, 568, 200], [390, 844, 115], [390, 844, 130], [390, 844, 150], [390, 844, 200], [844, 390, 200]]

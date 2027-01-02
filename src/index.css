@@ -635,8 +635,12 @@
   .band + ul {
     margin-top: 8px;
   }
-  /* "min" is still read out, and the count under it says it too. */
-  .board-head [role='group'] > button > span {
+  /* The word says it, and there is no room for its pin as well. */
+  .board-head [role='group'] > button > span[aria-hidden] {
+    display: none;
+  }
+  /* "min" is still read out, and the count under it says it too. Only that word in the label, never the label. */
+  .board-head [role='group'] > button > span > span {
     position: absolute;
     width: 1px;
     height: 1px;
