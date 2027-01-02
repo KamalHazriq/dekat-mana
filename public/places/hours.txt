@@ -178,7 +178,7 @@ Anak Kampung Barbershop (AKB)	1bj1	12n4	14:00-00:00
 Ancient City Coffee	1ano	10lg	Tu-Su 06:00-17:00
 Andaman Grand Ballroom Kuala Lumpur	15pu	1345	10:00-22:00
 Andaman Seafood Village - Seafood Restaurant Kuala Lumpur	167d	13zo	11:30-22:00
-Andra by Gula Cakery	128y	loq	12:00-22:00
+Andra by Gula Cakery	128y	lor	12:00-22:00
 Anetas KARUPATI COFFEE RESTAURANT	x5s	pyq	07:00-22:00
 Anggun Armada Holdings Sdn. Bhd.	1cx1	hky	Mo-Fr 09:00-18:00
 Angtara	15xk	12y6	09:00-21:00; Tu off
@@ -1632,6 +1632,7 @@ Mama Kim Wellness Kitchen	1ab6	10tu	09:00-22:00
 Mama Medan	zgf	171s	Th-Tu 11:00-23:00
 Mamak Cafe @ Aradia Residence Lake City	1bh9	108g	24/7; Fr 13:00-14:00 off
 Mamak Kandar	v7t	psl	15:00-03:00
+Mamak Kaw Kaw	160x	182o	24/7
 Mamasab Bakery Jalan Ipoh	1a06	10yd	Mo-Fr 09:00-18:00; Sa 09:00-14:00
 Mamba KL	15ob	zb7	16:00-24:00
 Mamu FZ	1dic	i44	07:00-22:00
@@ -1771,7 +1772,7 @@ Mia Cat Paradise	z4s	173d	09:00-18:00
 Michael & Guys	15uz	13g3	10:00-22:00
 Mid Valley Megamall	13xy	10tt	10:00-22:00	m
 Midam Korean Barbeque	10cn	11xl	11:00-22:00
-Midlands Convention Centre	104w	m63	10:00-6:00
+Midlands Convention Centre	104w	m62	10:00-6:00
 Midnight Burger Stall	108o	v26	Mo-Sa 18:00-04:00
 mie rock burger	124x	14gj	Mo-Sa 18:00-12:00
 MIGHT Partnership Hub	omo	zlc	Mo-Fr 08:30-17:30
@@ -2090,9 +2091,11 @@ O’ Coffee Club	16ug	13ak	08:30-23:30
 O'Briens Irish Sandwich Cafe	10vm	r8w	Mo-Fr 07:00-19:00; Sa-Su 08:00-17:00
 O'Briens Irish Sandwich Cafe @ NU Empire Shopping Gallery	116w	tjo	07:30-22:00
 OAG Group Of Companies	w08	rlh	Mo-fr 08:30-17:30
+OBOR KUASA (M) Sdn Bhd	19p6	xum	Mo-Sa 09:00-18:00
 Obsidian Coworking Space	yvq	10yp	09:00-18:00
 OC (Original Classic)	b5y	11h7	10:00-22:00
 OCEANTHIRTEEN	11pc	qqi	Tu-Su 12:00-22:00
+Octogen Resources	19p8	xuk	Mo-Sa 09:00-18:00
 Odonata Publishing Sdn Bhd	z5o	163z	Mo-Fr 09:00-18:00
 OGA Tea & Dining	163o	13wn	11:00-23:00
 Ojo Lali	12qh	11eq	09:00-21:00
@@ -2189,7 +2192,7 @@ Pasar Malam Jalan 3/109F	12o6	11gm	Tu 16:00-00:00
 Pasar Malam Jalan Ang Seng	14ku	10yc	Fr 16:00-00:00
 Pasar Malam Jalan Berhala	14w9	11ov	Th 16:00-00:00
 Pasar Malam Jalan Gempita Taman Salak Selatan	1129	12ag	We 18:00-00:00
-Pasar Malam Jalan Hujan Emas, OUG	10ih	10hp	Th 16:00-00:00
+Pasar Malam Jalan Hujan Emas, OUG	10ih	10ho	Th 16:00-00:00
 Pasar Malam Jalan Jujur	11ni	149i	Th 16:00-00:00
 Pasar Malam Jalan Kas-Kas	12m3	15tl	Th 16:00-00:00
 Pasar Malam Jalan Lazat, Happy Garden	10u7	110p	Sa 16:00-00:00
@@ -3001,7 +3004,6 @@ Syvix Home Electrical Service	1ca7	148h	Mo-Fr 10:00-13:00,14:00-18:00
 T-Systems Malaysia Sdn. Bhd.	p19	zmw	Mo-Fr 09:00-18:00
 T.A.G Marine Sdn Bhd	11zs	qja	Mo-Sat 09:00-18:00
 T&T Freshmart	yqs	rf8	8:00-22:00
-T602: Puchong Utama ↺ Taman Saujana Puchong	u7g	x1u	06:00-23:00
 T650B: Taman Desa - Jalan Klang Lama	12za	11jt	06:00-23:30
 T785B: LRT Taman Paramount - Kampung Baiduri	12vk	ws9	06:00-23:30
 Table9	151y	10cf	10:30-23:00
@@ -3134,7 +3136,7 @@ The Food Factory	1rog	19vs	06:30-10:30
 The Ganga Cafe @ Mont Kiara	17mt	ysg	09:00-21:00; Tu off
 The Gooey Cookies	12oy	pvp	Tu-Su 11:00-22:00
 The Great Cafe	115k	txz	Tu-Su 8:30-20:30
-The H @ Hartamas	17hq	yth	11:00-17:00,18:00-02:00
+The H @ Hartamas	17hr	yth	11:00-17:00,18:00-02:00
 The Hair Tric and Lashility Bangsar	152f	10em	10:30-19:30
 The Hub Coffee Roaster	18fd	108a	10:00-20:00
 The Hungry Tapir	15t0	12ek	Tu-Su 12:00-22:00

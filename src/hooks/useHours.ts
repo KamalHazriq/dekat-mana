@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { hoursIn, loadBook } from '../data/hours'
+import { hourFiles, hoursIn, loadBook } from '../data/hours'
 import { signOf, type Sign } from '../lib/hours'
 import type { Place } from '../lib/places'
 import { there } from '../lib/visits'
@@ -11,17 +11,26 @@ interface Clock {
 }
 export const Hours = createContext<Clock>({ of: (p) => p.hours, now: there() })
 
-export function useClock(): Clock {
+/** `places` are the ones whose hours may be asked for. */
+export function useClock(places: Place[]): Clock {
+  const files = useMemo(() => hourFiles(places).join(), [places])
   const [book, setBook] = useState<Awaited<ReturnType<typeof loadBook>> | null>(null)
   const [now, setNow] = useState(() => there())
   useEffect(() => {
-    // The list comes first. This is a small file and can wait a moment.
-    const t = setTimeout(() => void loadBook().then(setBook, () => {}), 600)
+    if (!files) return
+    let off = false
+    // The list comes first. These are small files and can wait a moment.
+    const t = setTimeout(() => void loadBook(files.split(',')).then((b) => off || setBook(b)), 600)
+    return () => {
+      off = true
+      clearTimeout(t)
+    }
+  }, [files])
+  useEffect(() => {
     const tick = setInterval(() => document.visibilityState === 'visible' && setNow(there()), 60_000)
     const wake = () => document.visibilityState === 'visible' && setNow(there())
     document.addEventListener('visibilitychange', wake)
     return () => {
-      clearTimeout(t)
       clearInterval(tick)
       document.removeEventListener('visibilitychange', wake)
     }

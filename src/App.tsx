@@ -526,11 +526,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }, [noMap])
 
   const onMap = useMemo(() => (extra.length ? [...shown, ...extra] : shown), [shown, extra])
-  const clock = useClock()
+  const clock = useClock(useMemo(() => [...snap.places, ...newFinds, ...extra], [snap.places, newFinds, extra]))
   // Somewhere they have been is worth its stars. Everywhere else it is how long it takes, for as many as the map has room for.
   const diaryMap = tab === 'been' && !searching
   const drawnTags = useRef<Tags>(new Map())
-  const busy = busyAt(clock.now)
+  // In some states the week is a day ahead, and their roads fill at other hours.
+  const busy = `${busyAt(clock.now)} ${busyAt(clock.now, { share: 1, early: true })}`
   const tags = useMemo<Tags>(() => {
     const next: Tags = diaryMap
       ? new Map(shown.filter((p) => p.stars).sort((a, b) => b.stars - a.stars).map((p) => [p.ids[0], { says: `★ ${p.stars}` }]))

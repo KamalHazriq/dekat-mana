@@ -16,8 +16,10 @@ release, one file for each square of one degree, named after its south west
 corner. They are measured from the same point, so a number can be negative. Each
 file numbers its own towns. The app fetches only the squares around a place.
 
-hours.txt: opening hours of places around Kuala Lumpur, from OpenStreetMap,
-taken 27 December 2026 with scripts/hours.mjs. Copyright OpenStreetMap
+hours.txt: opening hours of places around Kuala Lumpur, and hours/4-101.txt and
+the others: the same for the rest of Malaysia, one file for each square of one
+degree. From OpenStreetMap as it was at the end of 2026, taken with
+scripts/hours.mjs. Copyright OpenStreetMap
 contributors, under the Open Database Licence (https://opendatacommons.org/licenses/odbl/).
 Every line, separated by tabs: name, latitude and longitude as above, the hours
 in OpenStreetMap's own form, and m for a mall.
