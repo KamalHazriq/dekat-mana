@@ -12,7 +12,7 @@ it('asks the sheet about a town far away, and not about a shop near home', async
     return new Response(JSON.stringify({ ok: true, data: [{ name: 'Gerai Contoh', lat: 5.42, lng: 100.33, address: '', placeId: 'x', area: '', city: '', exact: true }] }))
   })
   const { bridge } = await import('../src/data/bridge')
-  const b = bridge({ url: 'https://example.test/exec', key: 't', owner: true })
+  const b = bridge({ url: 'https://example.test/exec', key: 't', owner: 'Aina' })
   await b.lookup!('nasi lemak', KL)
   expect(asked).toEqual([])
   const got = await b.lookup!('nasi kandar penang', KL)
