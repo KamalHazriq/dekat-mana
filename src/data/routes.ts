@@ -95,10 +95,10 @@ export async function fetchDrives(from: Point, to: Point[]): Promise<void> {
   }
 }
 
-/** Minutes from every place to every other on a clear road, for working out an order. A road that is not known is guessed from the distance, and `guessed` says which. */
-export async function fetchTable(points: Point[]): Promise<{ minutes: number[][]; guessed: boolean[][] }> {
+/** Minutes from every place to every other on a clear road, for working out an order. A road that is not known is guessed from the distance, and `guessed` says which. `cut` says where the service found that no road goes. */
+export async function fetchTable(points: Point[]): Promise<{ minutes: number[][]; guessed: boolean[][]; cut: boolean[][] }> {
   const guess = points.map((a) => points.map((b) => (a === b ? 0 : guessMinutes(distance(a, b)) / 1.5)))
-  const none = { minutes: guess, guessed: guess.map((row) => row.map(() => true)) }
+  const none = { minutes: guess, guessed: guess.map((row) => row.map(() => true)), cut: guess.map((row) => row.map(() => false)) }
   try {
     const res = await fetch(`${BASE}/table/v1/driving/${points.map((p, i) => (i ? exact(p) : at(p))).join(';')}?annotations=duration`, { signal: AbortSignal.timeout(5_000) })
     if (!res.ok) return none
@@ -107,7 +107,7 @@ export async function fetchTable(points: Point[]): Promise<{ minutes: number[][]
       const s = durations?.[i]?.[j]
       return i !== j && typeof s === 'number' ? s / 60 : undefined
     }
-    return { minutes: guess.map((row, i) => row.map((g, j) => known(i, j) ?? g)), guessed: guess.map((row, i) => row.map((_, j) => known(i, j) === undefined)) }
+    return { minutes: guess.map((row, i) => row.map((g, j) => known(i, j) ?? g)), guessed: guess.map((row, i) => row.map((_, j) => known(i, j) === undefined)), cut: guess.map((row, i) => row.map((_, j) => i !== j && durations?.[i]?.[j] === null)) }
   } catch {
     return none
   }

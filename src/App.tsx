@@ -508,7 +508,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const awayOf = (p: Place): Away | null => (origin && hasLocation(p) ? away(p, distance(origin, p)) : null)
   const options = (): Option[] => (origin ? nearestFirst(snap.places.filter(PASS.all), origin) : []).flatMap(({ place, metres }) => {
     const a = away(place, metres)
-    return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesAway(a) }]
+    return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesAway(a), cut: !a.drive && !walks(metres, a.rough) && hasNoRoad(origin!, place) }]
   })
   function ahead(places: Place[]) {
     if (origin && places.length && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {})
