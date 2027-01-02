@@ -208,7 +208,7 @@ const Reach = memo(function Reach({ spots, limit, rough, when, of, beside, label
   const slow = trafficAt(when)
   const awayOf = (s: Spot): Away => ({
     metres: s.metres, rough: rough && s.metres < 500, bearing: s.bearing,
-    ...(s.clear !== null && s.road !== undefined && { drive: { seconds: slow(s.clear), clear: s.clear, metres: s.road } }),
+    ...(s.clear !== null && s.road !== undefined && { drive: { seconds: slow(s.clear, s.pace), clear: s.clear, metres: s.road } }),
   })
   const line = ({ s }: (typeof rows)[number]) => <PlaceRow key={s.place.ids[0]} place={s.place} away={awayOf(s)} onOpen={onOpen} />
   return (

@@ -104,7 +104,7 @@ export default defineConfig(({ mode }) => ({
           },
           {
             // The rest of Malaysia, one square at a time. What nobody looked in for 90 days goes, and all of it goes before the phone runs full.
-            urlPattern: ({ url }) => /\/places\/my\/\d+-\d+\.txt$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/places\/(?:my|hours)\/\d+-\d+\.txt$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'squares', expiration: { maxAgeSeconds: 90 * 86_400, purgeOnQuotaError: true }, cacheableResponse: { statuses: [200] } },
           },

@@ -14,8 +14,9 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLACES = os.path.join(HERE, 'public', 'places')
 AGENT = 'DekatShopBot/1.0 (+https://github.com/KamalHazriq/dekat-mana)'
 # Not a shop's own website, or one whose rules do not let a program read it.
-NOT_OWN = re.compile(r'(^|\.)(facebook|fb|instagram|threads|twitter|x|tiktok|youtube|youtu|linkedin|xiaohongshu|google|goo|g|waze|whatsapp|wa|wasap|telegram|t|grab|onelink|foodpanda|shopee|lazada|carousell|tripadvisor|foursquare|yelp|agoda|booking|airbnb|klook|traveloka|bit|tinyurl|linktr|linktree|beacons|msha)\.(com|me|be|co|gl|my|sg|page|ee|ly|ai|ke|link|com\.my)$|\.google$', re.I)
+NOT_OWN = re.compile(r'(^|\.)(facebook|fb|instagram|threads|twitter|x|tiktok|youtube|youtu|linkedin|xiaohongshu|google|goo|g|waze|whatsapp|wa|wass?ap|wasep|wapp|m|bio|xhslink|shp|shope|tr|telegram|t|grab|onelink|foodpanda|shopee|lazada|carousell|tripadvisor|foursquare|yelp|agoda|booking|airbnb|klook|traveloka|bit|tinyurl|linktr|linktree|beacons|msha)\.(com|me|be|co|gl|my|sg|page|ee|ly|ai|ke|link|com\.my)$|\.google$|\.gle$|\.page\.link$|(^|\.)wikipedia\.org$|(^|\.)xhslink\.cn$', re.I)
 NOT_PHOTO = re.compile(r'logo|favicon|icon|placeholder|default[-_.]|blank|spinner|avatar|\.svg|\.gif', re.I)
+MALAYSIA = (99.5, 0.8, 119.4, 7.5)  # west, south, east, north, as in scripts/directory.py
 MOST = 200  # pages of one website, for sites that many shops share
 
 
@@ -176,6 +177,18 @@ class Bot:
         return '', menu
 
 
+def directory(places=PLACES):
+    """Every line of the app's directory as it stands there, with where it is. The Klang Valley comes first, in case the time runs out."""
+    my = os.path.join(places, 'my')
+    for file in [os.path.join(places, 'klang-valley.txt'), *(os.path.join(my, f) for f in sorted(os.listdir(my)) if f.endswith('.txt'))]:
+        with open(file, encoding='utf-8') as f:
+            next(f)
+            for line in f:
+                row = line.rstrip('\n').split('\t')
+                # Measured from one corner of the Klang Valley, so south and west of it the numbers are negative.
+                yield row[:4], 2.6 + int(row[1], 36) / 1e5, 101.2 + int(row[2], 36) / 1e5
+
+
 def websites():
     """Every shop of the app's directory that has a website: [line's name, lat, lng, kind], website."""
     import pyarrow.dataset as ds, pyarrow.fs as fs
@@ -185,7 +198,7 @@ def websites():
     print('directory:', newest, flush=True)
     b = lambda k: ds.field('bbox', k)
     t = ds.dataset(f'{newest}/theme=places/type=place/', filesystem=s3, format='parquet').to_table(
-        columns=['names', 'websites', 'bbox'], filter=(b('xmin') > 101.2) & (b('xmin') < 102.05) & (b('ymin') > 2.6) & (b('ymin') < 3.75) & ds.field('websites').is_valid())
+        columns=['names', 'websites', 'bbox'], filter=(b('xmin') > MALAYSIA[0]) & (b('xmin') < MALAYSIA[2]) & (b('ymin') > MALAYSIA[1]) & (b('ymin') < MALAYSIA[3]) & ds.field('websites').is_valid())
     plain = lambda s: re.sub(r'\W', '', s.lower())
     there = collections.defaultdict(list)
     for r in t.to_pylist():
@@ -193,14 +206,10 @@ def websites():
         if url and (r['names'] or {}).get('primary'):
             there[plain(r['names']['primary'])].append((r['bbox']['ymin'], r['bbox']['xmin'], url))
     out = []
-    with open(os.path.join(PLACES, 'klang-valley.txt'), encoding='utf-8') as f:
-        next(f)
-        for line in f:
-            row = line.rstrip('\n').split('\t')
-            lat, lng = 2.6 + int(row[1], 36) / 1e5, 101.2 + int(row[2], 36) / 1e5
-            url = next((u for y, x, u in there.get(plain(row[0]), []) if abs(y - lat) < 0.002 and abs(x - lng) < 0.002), '')
-            if url:
-                out.append((row[:4], url))
+    for row, lat, lng in directory():
+        url = next((u for y, x, u in there.get(plain(row[0]), []) if abs(y - lat) < 0.002 and abs(x - lng) < 0.002), '')
+        if url:
+            out.append((row, url))
     return out
 
 

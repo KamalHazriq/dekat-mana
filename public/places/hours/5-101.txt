@@ -1,0 +1,23 @@
+BATALION PERTAMA REJIMEN SEMPADAN ( 1 RS )	6vm7	1pp4	24/7
+Bukit Berapit	6qm9	-dk2	Mo-Sa 06:00-23:00; Su 06:00-23:15
+Bukit Berapit	6qn9	-dji	Mo-Sa 06:00-23:00; Su 06:00-23:15
+Bukit Berapit	6qnu	-dk6	Mo-Sa 06:00-23:00; Su 06:00-23:15
+Bukit Berapit	6qou	-djr	Mo-Sa 06:00-23:00; Su 06:00-23:15
+Bukit Bunga	6xu1	1hk5	06:00-19:00
+Bukit Bunga	6xu5	1hlb	06:00-19:00
+Bukit Bunga	6xuh	1hlp	06:00-19:00
+Bukit Bunga	6xwq	1hlg	06:00-19:00
+De’ Asahan Bakery	6vmn	1p8l	09:00-09:00, 12:00-20:00
+Kedai Putih [ Nasi Ayam/Roti Canai/Masakan Panas/Masakan Thai] Halal	6vmq	1p84	09:00-23:00
+Kemahang Teguh Dua Trading	6vyw	1o1k	Sa-Th 08:00-08:00, 12:00-18:00
+Kemahang Teguh Sdn Bhd	6vzk	1o0x	Sa-Th 08:00-08:00, 12:00-18:00
+Kompleks Imigresen Bukit Berapit	6qnj	-djw	Mo-Sa 06:00-23:00; Su 06:00-23:15
+Kompleks Imigresen Kastam dan Kuarantin (ICQ) Bukit Bunga	6xtz	1hlc	06:00-19:00
+Mochi Pastries	64nf	-4wb	Wed-Mon 12:00-00:00
+Nasi Arab Dulang Kg Air Batu	6ya1	1mrc	Sa-Th 12:00-23:00
+Pasar Malam Bukit Jering	664z	1ifd	We 16:00-18:00
+Pasar Pagi Kuala Balah	63e4	1ixt	Fr 08:00-12:00
+Pusat Ekonomi Digital Kg Batu Gajah	6vy6	1o1u	09:00-18:00
+Restoran Chau Y (Lung Gi)	62tq	-5go	11:30 - 23:00
+Restoran Kari Kepala Ikan Salim - Gerik	64ml	-4v6	10:00-22:00
+Vape shop	6wg3	1nnl	24/7
