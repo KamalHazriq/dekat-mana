@@ -66,7 +66,7 @@ const parts = {
     ok('Insights is about there', await p.says(/From George Town/))
     await p.go('Discover')
     ok('Discover shows nothing from the Klang Valley', await p.says(/makan viral George Town/) && !/TTDI|Bangsar|Ara Damansara/.test(await p.text()))
-    soon('Discover has places nearby', await p.locator('.sheet-body li').count() > 5)
+    ok('Discover has places nearby', await p.locator('.sheet-body li').count() > 5)
     return p
   },
   async sea(p, ok, soon) {
@@ -130,7 +130,7 @@ const parts = {
     await p.says(/Trending now/)
     await p.waitForTimeout(800)
     const t = await p.text()
-    soon('a list from the Klang Valley says that it is', !/TTDI/.test(t) || /Klang Valley/.test(t))
+    ok('a list from the Klang Valley says that it is', !/TTDI/.test(t) || /Klang Valley/.test(t))
     return p
   },
   async signal(p, ok) {
