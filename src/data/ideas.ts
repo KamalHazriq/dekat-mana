@@ -8,7 +8,7 @@ import { findIn, loadDirectory } from './directory'
 /** The directory has some places from other states and countries pinned in the Klang Valley by mistake. Their names give them away. */
 const ELSEWHERE = /\b(johor|melaka|malacca|perak|ipoh|penang|pulau pinang|pahang|genting|kelantan|terengganu|kedah|perlis|langkawi|sabah|sarawak|negeri sembilan|port dickson|teluk kemang|tioman|taiping|korea|sumatra|pariaman|jakarta|bali|lombok|phuket|patong|singapore|thailand|bangkok|legoland)\b/
 /** Listed under a name like the idea's, and not somewhere to do it. */
-const NOT_IT = /\b(production|productions|clinic|klinik|car ?park|ticket counter|perpustakaan|rehab|management|office|sdn|enterprise|supplier|repair|academy of|waxing|spa|condominium|residences?)\b/
+export const NOT_IT = /\b(production|productions|clinic|klinik|car ?park|ticket counter|perpustakaan|rehab|management|office|sdn|enterprise|supplier|repair|academy of|waxing|spa|condominium|residences?)\b/
 
 /** Known by name, and either far away or badly pinned in the directory. Positions from OpenStreetMap. */
 const KNOWN: [RegExp, [name: string, lat: number, lng: number, city: string][]][] = [
@@ -18,16 +18,18 @@ const KNOWN: [RegExp, [name: string, lat: number, lng: number, city: string][]][
 ]
 
 /** The middle of each real town, for spotting a "Stadium Selayang" that is pinned in Petaling Jaya. */
-let middles: Map<string, Point> | null = null
+let middles: { upto: number; towns: Map<string, Point> } | null = null
 function townsOf(d: Awaited<ReturnType<typeof loadDirectory>>) {
-  if (middles) return middles
+  if (middles?.upto === d.rows.length) return middles.towns
   const sums = new Map<string, [n: number, lat: number, lng: number]>()
   for (const r of d.rows) {
-    const town = fold(d.towns[parseInt(r[5] ?? '0', 36)] ?? '')
+    const town = fold(d.towns[parseInt(r[5] || '0', 36)] ?? '')
     const s = sums.get(town) ?? [0, 0, 0]
     sums.set(town, [s[0] + 1, s[1] + 2.6 + parseInt(r[1], 36) / 1e5, s[2] + 101.2 + parseInt(r[2], 36) / 1e5])
   }
-  return (middles = new Map([...sums].filter(([t, [n]]) => n > 40 && t.length > 4).map(([t, [n, lat, lng]]) => [t, { lat: lat / n, lng: lng / n }])))
+  const towns = new Map([...sums].filter(([t, [n]]) => n > 40 && t.length > 4).map(([t, [n, lat, lng]]) => [t, { lat: lat / n, lng: lng / n }]))
+  middles = { upto: d.rows.length, towns }
+  return towns
 }
 
 /** Real places where an idea can be done, the nearest first. */
@@ -37,7 +39,7 @@ export async function venuesFor(name: string, near: Point, limit = 5): Promise<C
     return known.map(([n, lat, lng, city]) => ({ name: n, lat, lng, city, address: city, area: '', placeId: '', exact: true, category: 'activity' as const }))
       .sort((a, b) => distance(near, a) - distance(near, b))
   }
-  const d = await loadDirectory()
+  const d = await loadDirectory(near)
   const towns = [...townsOf(d)]
   const { words, thing } = wordsFor(name)
   const out: { c: Candidate; m: number }[] = []

@@ -1,0 +1,414 @@
+GerikPengkalan HuluJeliKerunaiJelawangKota BharuAyer LanasJedokLenggongLakotaKeneringBelimbingKampong GemangBotaKampong GerikBukit BungaDabongRantau PanjangKampung JeliKampung KerunaiTemenggorTanah MerahKuala BalahKuala KraiKampung PahatKrohKampung SimpangPanglima BayuTemengorKampung Kuala KenderongRed LandGua MusangNibongKampong Ayer LanasLawinBertamBandariangGeorge TownKampung Ayer PanasKampung Sungai BatuKampung Baru Kuala Rui
+D Kala Stone Cafe	586a	1ocn	c		w	D29
+Dapur Abe Kampung Chepor	5bbv	-f99	f	zhgr89qza	9	Jalan Tok Goling
+Kuartes Sk Kuala Lah	5en8	1nwt	f	zu2ey3g6k	10	Jalan Gua Musang-Jeli, Kampung Kua
+东璇阁点心烧蜡河鱼饭店	5f83	-46n	f	11uc3gmcy4	9	53Jalan besar
+Kampung Padang Grus	5hpy	-e8v	a	1bs1zaojji	9
+Kolam Pancing TSL - Lenggong	5i47	-ejz	f	zyu7a55hd	9	Jalan Lori, Kg. Gua Badak, Lenggon
+Masbro Hidden Village	5i47	-ejz	a	12qb74x2n5	9
+Warung Laksa Kg Sira	5i47	-ejz	f	2jbscazj7v	9
+R&R Selat Pagar Lenggong Perak	5im7	-cnp	f	3a5ii48apu	7
+新美味海鲜饭店@selat Pagar	5imw	-cmx	f	2pri0sbjfk	7
+Sun Kong Restaurant	5kai	-b06	f	32kcsh481p	9	ayerkala
+Restoran Air Kala Fresh Water Fish 马华河鲜	5kal	-b0u	f	19ftio0ovw	9	s22
+新江酒樓	5kan	-b0e	f	15kb2405hh	9	Kampung Baru Ayer Kala
+Kampung Baru Ayer Kala	5kay	-b2p	a	2fiahjyjbf	9	64, Kampung Baru Ayer Kala
+Kopi Warisan Kuala Kenering	5mcz	-9xg	c		9	Kuala Kenering
+Bukit Gelok	5qq1	-7ie	a	33mwohjqxv	b
+Gerai Makan Aida (Anak Zul Lawin)	5ry7	-ax3	f		9	Dataran Amanjaya, Lawin
+RnR Restoran Al Bayan Nasi Kandar	5rz8	-az5	f	jwo027wfrv	b	Lawin
+Nasi Kukus Ayam Berempah D'Lawin	5rzv	-axs	f	1npeg9oj9p	b	G2,Dataran Amanjaya Lawin, Jalan B
+Lata Felda Lawin Selatan Campsite	5s9b	-ct5	a		9	Felda Lawin Selatan Gerik
+溪边冷气河鲜饭店	5ser	-99q	f	65toxl4lsb	z	kampung air jernang felda lawin te
+Air Terjun Lawin Utara	5vae	-cvm	a	e14qabxl9l	b	Felda Lawin Utara
+Hutan Taman Negeri, Gunung Stong	5vdn	1nsm	a	2s0bqwcg2a	h	KG.STONG.DABONG 18000 K.KRAI
+Gunung Stong State Park Resort	5vdu	1nsu	a		h	Kampung Jelawang
+Stong Hill Resort	5vdy	1nr4	a	2v71l36bqe	4	Taman Negeri Gunung Stong Kampung 
+Gunung Stong State Forest Park	5vem	1nrp	a	2k5oqjydud	h
+Baha's Camp	5vit	1n79	a	15d7curbee	7
+Burger DiLLiz Jelawang	5vus	1ocw	f	122fdkrnz7	h	Jalan Jelawang - Gua Musang
+Gunung Stong	5vxt	1p3j	a	8khlac5w7i	h	Dabong
+Grill Gunung Stong	5vzc	1obi	f	10b6gcw1ym	h	jeli Kampung jelawang, Rpt kesedar
+Yahya Ikan Bakar	5wk5	1o3j	f	zody0f8ir	o	kampung sungai batu, jelawang, dab
+Umi Tom Yam Pokok Cheree	5wr0	1nya	f	g4w8hwfgry	7
+Yahya Ikan Bakar	5x5e	1nqf	f		h	Kampung Sungai Batu
+Jelawang Extreme Park	5xfk	1nlk	a	1445y4meq5	h	belakang r.r jelawang
+Kak Ahh Pokok Pauh	5xhs	1nkk	f	8lua3y31ey	14
+Kampung Sungai Batu 18200 Dabong Kelantan	5xru	1ndg	f	e84k2rpvpl	h
+Mee Udang King	5xsp	1n9x	f	k5kj9llv67	h	Jalan Dabong Jeli
+Ahmad Ikan Bakar	5ygq	1mwi	f	104smrawvk	h	Mempelam Jelawang
+Tapai kaklongtawai	5z2a	-9p3	f	1kvnmie3wl	0	No 121 Jalan Mohd Said, Kg Kaki Bu
+Puncak Gunung Pupuk	5zej	-32s	a	12rye0yran	u
+Taman Ixora, Gerik, Perak	5zkb	-7ww	a	10prekivww	f
+Kg Padang Kunyit	60qq	-68k	a	1ufwesnzik	0
+Kg Padang Kunyit	60yw	-5es	a	1ufwesnzik	0
+Restoran Rahim Maideen	6150	-5k9	f	10qwuwry69	7	No 1 & 2
+Pasar Tani Kuala Balah	61c3	1jbo	f	3krpeik1iw	n
+Rnr Kuala Balah	61c3	1jbo	c	1vmak5ifj8	n
+Royal Belum Tasik Temenggor, Gerik, Perak	61c3	-565	a	10z9udfz47	0
+KEBUN Restoran IKAN BAKAR	61ch	-5ou	f	12hfa43vpw	0	Kampung padang kunyit
+Iddas Frozen	61ep	-5mu	f	1a45vhy88r	0	No 7 jalan raflesia 1 taman rafles
+D'Rambai Kg Padang	61eu	-4qt	f	60vy9r0yal	0	A170
+Kampung Padang , Gerik	61hn	-4x7	f	1un4z8uegi	0
+Raftel Cafe	61la	-53a	c	12eclt5drj	0	Raftel cafe\nKampung Padang Stang
+Kafe Keluarga Mah Nusi	61u0	-5pe	c	219fjsv6hc	0	Kantin Pejabat Tanah
+AGP AyamGolekPaksuGerik	61vs	-5ps	f	4yq149ffhy	0	76-A169, Jalan Lenggong - Gerik
+Kedai Makan Kak Jami	620l	-5bw	f	10h1dchd0s	0	A170
+Kampung Bendang Kerajaan, Grik.	622v	-5ui	a	1nb5gwpqaz	0	Villa Rahmah
+Kampung Bendang Kerajaan, Grik.	6234	-5yx	a	1nb5gwpqaz	0	Villa Rahmah
+Zul Roti Canai Kari Kambing	624t	-5kq	f	11moe88rps	0	tapak sogo lama
+Long Burger Gerik	625h	-5j4	f	7h39io2va3	0	8, Jalan Pasar
+Nasi Lemak Ayam Godam	625q	-5hv	f	h1zmx4215o	0	Jalan Kuala Kenderong
+Pasar Tani Mega Gerik	625t	-5eo	f	5iwpwev8p4	0	43, Jalan Tokung Datok
+Kisar	625x	-5ki	c	139zmg720y	0
+Restoran Perdana Impian	6267	-5jd	f	1vhekp3gcr	0	RESTORAN PERDANA IMPIAN LOT 1&2 BA
+Warong D'three Haniff	626f	-743	f	2f4aqq71as	0	135,kg Ulu Kenderong
+Tapak Pasar Malam Gerik	626t	-5ep	f	2q2t3d98xb	0
+Chef Tako Gerik	626w	-5jj	f	106je8w42m	0	bahagian belakang, 1, Jalan Tun Sa
+Sri Ratna Tanduk Rusa	626x	-5mh	f	458ic2ffrb	0
+Pekan Sabtu Gerik	6270	-5dw	f	2mi0qewwg6	0
+Padang Bandaran Gerik	627b	-5xj	a	28nsob24k5	0	Jln Padi Bahagia
+Drogato Coffee	627w	-5jw	c	11nt6td3jo	0	Shell, 122, Jalan Sultan Iskandar
+Baraqah Mini Market	6280	-5nw	c	ja93egfexo	0	No2 Kedai Hadapan Masjid Gerik Jal
+Taman Desa Anggerik	6284	-671	a	1xe25xe2ni	0
+Lan Satay	628d	-5e6	f	2golwnu5b3	0	Belakang Maybank, Jln Toh Merah
+LATA Felda Lawin Selatan	628u	-5jw	a	3nomuyr8ma	0	Lata Felda Lawin Selatan
+Restoran Syiok	6290	-5di	f	3x50niw92n	0
+Aduka Cabin Cafe	629b	-65g	c	10qlbrqroe	0	1 Jalan Kemboja 1
+Gerai Liena Taman Inai	629j	-5zw	f	12j28mo183	0	Gerik, Perak, Malaysia
+Kedai Makan Gerik	629q	-5id	f	ks9pe4wcza	0	Jln Toh Merah
+Hentian Lawina	629r	-5lx	f	2mh9hdnmt1	0	Gerik
+Gerai Liena Taman Inai	629t	-5jt	f	12j28mo183	0	Gerik, Perak, Malaysia
+Mek Kelate Nasi Kukus	629t	-5jt	f	4b4s2m18v7	0	Bersebelahan Kee Motor , Berhadapa
+Sabaidee Siah	629t	-5i7	f	14gaco10pj	0	39, Jalan Tun Saban
+Yeatlee kopitiam 月里茶室	62a8	-5fw	c	3enjsnblkm	0	23 Jalan Durian
+Taman Inai	62ax	-5zt	a	1lrwr664ea	0	Jalan Haji Meor Yahya
+Kedai Pak Ya Hujung Dunia	62b2	-683	f	jo8o8fkdsx	0	Jalan Banggol Berangan
+Restoran Mamak Thaibah	62bd	-5h5	f	2dsyo55gg9	0
+Restoran Limra Cawangan	62bj	-5cs	f	4hylbo3yeo	0	Jln Mat Saman Utama
+The Coffee Diver	62cb	-5fc	c	4xdug8m0en	0	No. 1, Kedai Perniagaan, Jln Toh M
+Restoran Lim Kee	62dj	-5dr	f		0	7, Jalan Toh Mekong
+林記面檔	62do	-5dj	f	2f1bpaa6ki	0	7, Jln Toh Mekong
+Medan Takong 2	62du	-5f0	f	4x0b400tuz	0	Medan Takong 2, Jln Toh Mekong
+Yan Kee Rice Stall	62e1	-5dg	f	jg67zsvyog	0	Gerai Medan Tokong, 10, Jalan Toko
+木瓜水	62e5	-5dr	f	m4cuk7tgat	0
+Din Char Kuey Teow	62er	-5hw	f	1bitqijppt	0	Lot 1505, Jalan Intan, Perak
+Star Park Atan	62f7	-6fx	a	10ynlq0jfw	0	Kampung Gerik, Gerik, Perak, Malay
+Restoran Pan Mee Chan	62fh	-5an	f		0	PT 78 Jalan Toh Shahbandar Ulu
+新标记烧腊饭店	62g2	-5cl	f	2jqwk72hkc	0	5, Lintasan Perajurit 11A, Taman I
+Restoran Famidah	62g4	-5gi	f	35xk7599ft	0	Jalan Tun Saban
+顺记酒家（冷气）	62g5	-5ch	f	dzqs9x6gv1	0	20 Jalan Toh Shahbandarulu
+Chuna cafe	62g9	-5ce	c	10cav9o0iq	0	No 17, jalan toh shahbandar
+Airawa Spa Salon	62gf	-5ks	a	4nhy5sojv0	0	No.6, 7, Jalan Toh Shahbandar Muda
+Shunki Restaurant	62gg	-5ch	f		0	No 16 Jalan Tohshah Bandar
+KFC	62gg	-5hc	f	1tvccx38bj	0	No. 17, Jalan Bija Di Raja
+K.f.c Pekan Gerik Perak	62gh	-5gy	f	1uv1j3ka6a	0
+Sisca Cafe Gerik	62go	-5l1	c	6z0zn2n5we	0	No.6 7, Jalan Toh Shahbandar Muda 
+Medan Selera D Gerik	62gq	-5l2	f	50tkmtg4nl	0
+Tealive Gerik	62gv	-5ha	c	106xnp6nbv	0
+Taman Sentosa, Gerik	62ha	-552	a	59mlw30dnc	0
+Restoran Amiza Titiwangsa	62ha	-5f3	f	385xil4llv	0	11 Jalan Toh Shahbandarulu
+Richiamo Coffee Gerik	62hx	-5m8	c	132sg9v2hy	0	46, Jalan Toh Shahbandar Muda Utam
+Marrybrown	62i7	-5gw	f	5483xdfa5j	0	3 & 4, Jalan Tun Bija Diraja
+Restoran Maksu Selera Rimba Hentian Sungai Lebey	62lu	-5dg	f	3y0a875s5g	0	jalan raya timur barat
+Sup Tok Abah	62lu	-5c3	f	10anupj3qu	0	No A1 & A2, Arked Mara Gerik, Jala
+Taman Intan	62o0	-58d	a	210w2etzth	0	Jalan Pahlawan
+Bersia Hydropower Station Gerik, Perak	62os	ok	f	4m42t54nh5	7
+Steak and Thai	62p7	-5j6	f	15yci4f9k3	0
+树上西餐屋	62pa	-5j4	c	llsgysth1m	0	8号村
+大哥麵档	62qr	-5ce	f	11mahslb6b	0	Jln Kg Wan Mohamad, 82, Jalan
+龍记郊外饭店	62tr	-5gi	f	h7mv2dw33r	0	8292 Jalan Suda Bahagia
+Grik Perak	62tr	-5fc	a	4jcmo957kb	0
+Restoran Fathia Tomyam	62u1	-5gk	f	121j4fkrfo	0	No 8283, Jalan Air, Jalan Suda Bah
+Restoran Chau Y	62uh	-5h7	f	noonx8agro	0	No. 8285- off Jalan Intan, 8286, J
+Taman Tok Purba Lahamat Gerik	62uz	-5f1	a	2menibk25p	0
+Taman Desa Permai Gerik	62wm	-5i6	a	1q23cw6u60	0
+Bersia Hydropower Station Gerik, Perak	62x9	vi	f	4m42t54nh5	7
+Yoyo unisex beauty & hair salon	630p	-56h	a	12213554em	0	1 Jalan Desa Baiduri 1
+Taman Angsana, Gerik	630v	-4u6	a	1vfw6srr7r	0
+Taman Beringin Fasa 2	63by	-4uw	a	37zo549wqv	0
+Rnr Kuala Balah	63d6	1ix3	c	1vmak5ifj8	n
+Pasar Tani Kuala Balah	63dk	1ixk	f	3krpeik1iw	n
+Yeatlee kopitiam 月里茶室	63dw	-535	c	3enjsnblkm	0	23 Jalan Durian
+Taman Sinaran Playground	63e8	-51x	a	4papwythrq	0	19 Jalan Durian
+Restoran Soon Lee 顺利海鲜饭店	63ec	-52h	f	d1wja2c8tb	0	13, Jln Durian
+Thai Original Seafood	63f1	-52e	f	2xm4vq8ie7	0	Jalan Durian 2
+Tea Time Cafe	63g9	-51v	c	fa70k6eoh1	0	Jalan Durian
+Taman Desa Mutiara	63jh	-3g7	a	cdum4vhblj	0	Jalan Mutiara 3
+Restoran Tomyam Kelapa Haidan	63jt	-52c	f	g5rjbvpfgv	0
+Bukit Titiwangsa	63kh	-55r	f	1stxj8kq30	0
+珊珊茶餐室	63ms	-51a	f	2e6merypcj	0	MY Perak Grerik no 3.taman selamat
+Royal Belum State Park	63ne	aj	a	rm6vced9k0	0
+Cafe&family an an	63oo	-55b	c	3sqhfad1ac	0	LOT1030​ TAMAN​ SELAMAT​ BATU2​
+Taman Desa Permata	63pu	-3mz	a	in3f28mmiq	0
+Star Park Atan	63t1	-4zp	a	10ynlq0jfw	0	Kampung Gerik, Gerik, Perak, Malay
+Juta Laundry Cafe	63uu	-3fn	c	1wfoba6p3j	0	3, Jalan Desa 1/5
+Taman Semarak, Grik	63vr	-4xz	a	2o8tcnjtzv	0
+Jetty Awam Pulau Banding	63vr	-3lp	a	7rtfm8gqi7	0
+Sri Mayo 2	63vr	-3g6	f	hvjuzde0xn	0	Jalan Desa Baiduri 1
+Tnb Gerik	63wh	-4wq	f	35ww86va12	0	Jalan semarak 1
+Restoran Tai Zhoong	63wi	-4ym	f	2qaawkbhjo	0
+Taman MK, Gerik	63wn	-3ij	a	437ezqtklc	0
+Cik bunga pekan gerik	63wp	-3h4	f	12cxxjdpvi	0
+Restoran Mainie	63xd	-4w7	f	aaeftfm2qh	0
+Yoyo unisex beauty & hair salon	63xn	-3ip	a	12213554em	0	1 Jalan Desa Baiduri 1
+Taman Puncak Nilam	63xs	-4mp	a	261jlr8j6w	0	Jalan kuala rui
+Restoran Rahim Maideen	63xt	-3im	f	1bxhtcrdqz	0	150, Jln Desa Permata
+Taman Desa Baiduri, Gerik, Perak	63yi	-3nh	a	112ehe0mnb	0
+Damai Selera Azie	63yk	-37g	f	2pkec51v0j	0	R&R Hentian Perah
+Gerai Ns Lemak N Kuih Gerik	63yt	-37b	f		0	Jalan Pasar, 33300 Gerik, Perak
+New 110 Vietnam Restaurant	63zw	-4yj	f	zvtd3x891	0	NO 110
+Batu 2,Grik.	6409	-4zn	c	25qss2dvvy	0	gerik
+Restoran Hock Kee	6409	-4zi	f	1wuv4dtujn	0
+Taman Desa Delima, Gerik, Perak	640j	-4gz	a	22hjy09s86	0	Jalan Delima 3
+Lata Tanjung Kala, Gerik	641d	-8qo	a	10snn0yffe	0
+Gerai Along Puncak Nilam	642q	-4nt	f	8zmy8pfli5	0
+Gerai Roti Canai dan Murtabak Kak Wan	643a	-4o7	f	10s8l2osu5	0	No.3 gerai majlis daerah RPA 3, Jl
+Toko Kopi Teja	643f	-4oi	c	11sje24ns3	0	C4/34, KABIN KONTENA KOPI, JALAN K
+Gerai Mee Rebus Che Nah	643i	-4of	f	1k7m3do4cq	0	N0.1, Gerai RPA 3
+IGR Cafe	644z	-4sx	c	12kh5zwxni	0	no 42, 1, Jln Tekoma 1
+Restoren Simpang 4 Bandariang	645v	-da	f	6kg6yha6lr	7	Simpang 4 Bandariang
+Restoran Fendi Corner	646q	-m8	f	11ehgu6s3s	11	NO. 63B
+Kedai Makan Chu Noriah	647c	1am	f		0	No 52, Kampung Bersia
+Restoran Tai Zhoong	647n	-4y9	f	2qaawkbhjo	0
+Warung Dua Waktu	6491	-sb	f		0	A171
+Kakna Nasi Kerabu/Dagang	649t	-4wq	f	32aj94yu3n	0	Gerai RPA Batu Dua, Jalan Baling -
+Hentian Puncak Titiwangsa	649v	-la	a	39z7y7d5cu	7	Banjaran Titiwangsa
+Rpa Batu Dua Gerik	64a5	-4xi	f	2esavmmuu9	0
+Restoran Naimah Adik Beradik	64at	9f	f	2xod7nb354	11	KM 5.2 Jalan Rays Timur Barat, 333
+Nasi Sup Semarak Rasa	64bh	-3w1	f	7153nrwkmz	0
+Surau JKR Base Camp	64c6	-3qe	a	1l7hb7s58b	r
+Tuan Yee Seafood	64fp	-4uh	f	2w2i1ria92	0	Jalan Batu Dua
+Restoran Rahim Maideen	64ft	-2el	f	4i5u3pyy0h	15	Kg Kuala Rui, Lebuhraya Timur-Bara
+Hentian Cabang Tiga	64fy	-2kj	f	1kgxdjkser	7
+Restoran Bondaku	64g7	-2kf	f	lma329s1s8	0
+Restoran Lawina 2,Jalan Gerik-Kupang	64kr	-53e	f		0	Jalan Gerik-Kupang
+Hentian Lawina	64ku	-533	f	2mh9hdnmt1	0	Gerik
+Restoran Kari Kepala Ikan Salim	64m1	-4v8	f	1zwxbu8gq9	0	76, Perak
+Mochi Pastries Cafe	64m6	-4vp	c	1wwt903soo	0	2540, Jalan Intan
+Karoke time Restoran Pelangi	64mm	-54n	f	2kf605mb5e	0
+Perpustakaan Desa Felda Bersia	65q1	1w	a	11uboxs9d4	0
+Kedai Pak Lang Ajis	65w6	bk	f	3m0b9m1jg4	0	No 1 Kedai Felda Bersia
+Perpustakaan Desa Kampung Bukit Jering	6606	1il5	a	112ondi2lo	n	Kampung Bukit Jering
+Kak Nie Restoran	675r	1hf0	f	2u394mzj2u	j	kg kuala long,jeli ,kelantan
+Puncak Cafe & Mart (Kaki Gunung Denai Kabus)	67dj	-7w1	a		0	Denai Kabus Agro Farm Resort
+Pulau Tali Kail Resort, Tasik Banding, Gerik	67kn	b9r	a	32zyyxsxlx	7
+Perpustakaan Desa Kerunai	67re	-5es	a	zrkur9s7q	0
+Gunung Kerunai	67rh	-6ed	a	k6hrdfdecc	p	kampung pahat
+Puncak Gunung Kenderung	68m0	-9ki	a	lh5ppmsb7o	k
+PitStop Gerik Route 76 Claypot Asam Pedas	68z4	-5lv	f	132qwgifhg	0	GERIK ROUTE76 HADAPAN SEKOLAH KEBA
+D'laila Mee Udang	6926	-5kt	f	6ylzrkvdjo	0	Pitstop Gerik Route 76 hadapan sek
+Warung Sejuk Jiwa	69rm	-4us	f	12ro63oocy	3	LOT 18033
+Air Beruk Campsite	69s2	-4uz	a	5xfl47sghk	3	LOT 18033, KAMPUNG PADANG STANG
+Padang Stang, Grik	69s6	-4uu	a	1uty2iw50f	3
+Kampong Western	69t8	-4to	f	1aexuksjvs	3	Teratak Cik Mat & Cik Ton
+Castella Cafe	69tb	-4vv	c	8itf28yd9g	3	sungai beruk, kampung padang stang
+Selera D'Kayangan	6ag2	-5qq	f	cdck0luhq1	k	NO 1A, JALAN MEJAR ZAKARIA
+Tanjung Satu	6ax6	avc	a		0	Belum Rainforest Resort
+Royal Belum State Park, Pulau Banding, Perak	6b35	avm	a	2ff308d8ut	l
+Royal Belum State Park - Lake Banding	6b3t	avw	a	km4559yfvk	l	Jalan Grik - Pasir Puteh
+Hornbill Restaurant	6b3u	awc	f	56gfh52tef	l	Banding Island Public Jetty
+Pulau Banding,Royal Belum Rainforest	6b4v	ata	a	1tz2uocdnd	l
+SiDai Restaurant @ Tasik Banding	6b4x	au2	f	1u12uv9dj5	l
+Belum Rainforest Resort	6b5l	atp	a		0	Pulau Banding
+Tasik Temenggor/Banding	6b6i	ava	a	khthvvo4p9	l
+Maskas Teknikal 749	6b8q	a6r	a	2lf7cqdbes	l	Dataran Juang Tentera Darat
+Pulau Banding,Royal Belum Rainforest	6bqx	bdc	a	1tz2uocdnd	l
+Puncak Banjaran Titiwangsa	6bra	bcr	a	41ihaqbesx	l
+Jeti Tasik Banding	6brb	bd9	a	3ww14qlxmo	0
+Royal Belum State Park - Lake Banding	6brk	bdd	a	km4559yfvk	l	Jalan Grik - Pasir Puteh
+Hentian Pulau Banding	6bru	bci	f	jzbn8cswpz	l
+Laksa Sotong Kak Ayu Kerunai	6c40	-6jy	f	12v2uiylaj	0	Kampung Kerunai Jalan Gerik Baling
+Kafe Bunian	6d4w	-7ba	c	15ecgc1gh9	0	cafe bunian
+Kak Tiey Mee Udang Galah	6dpm	1gmj	f	2gi5aa151k	7	Kg Renyuk\njln Jeli - Dabong,17610
+D Risa Impiana Resort Gerik	6dwn	-7z4	a	76unndfmjb	0	No 17, Jalan Batu Hampar
+Mama Nab Cafe	6ffe	-au2	c	5wtlqgo4mh	p	Mama Nab Cafe
+Gerai Kak Mah	6fh3	-avn	f	6430ff7rus	0	14-B Kampung Pahit Luar
+Puncak Titiwangsa	6fu6	s16	f	zotun3tyz	0	Lebuhraya Timur Barat
+Gunung Alai, Gerik	6fu8	-6hh	a	c5ktbj2hpf	k
+R & R Hentian Titiwangsa	6fx6	pon	f	49jm01ioot	t
+Restoran Amiza Titiwangsa	6fy8	qfn	f	3yxqiof09f	7
+Banjaran titiwangsa	6fyg	qey	c	1llhxcgtqi	0	Air Banun
+R & R Hentian Titiwangsa	6fyr	qfd	f	49jm01ioot	t
+Puncak Titiwangsa	6fyv	qfs	f	10v8oxu1iw	7	Lebuhraya Timur Barat
+Rnr Banjaran Ttwangsa Grik-Jeli.	6fzi	qfb	f	25tu5v04sa	t
+Barfly Georgetown	6gpq	1m40	f	i339svqyaq	12	27 Jalan Gurdwara
+Capati Kari kambing Bota	6gus	ee	c	zvyeiu6rg	e	lot no 2 peladang outlet pertubuha
+Tasik Pergau	6hd4	108o	a	1ulu73wt34	t
+Tasik Pergau	6hj6	132u	a	1ulu73wt34	t
+Entigis Campground	6iwl	17bg	a	15sjrrymkf	2	Jalan Sungai KOA Seberang
+Lata Janggut Waterfall	6k8j	17it	a	5v3uabl0b3	j	No 91 kampung baru lata janggut 17
+Jeli Live Channel	6k9e	1eff	c	2rox8y342b	j	NO 98 KAMPUNG BELAHAT
+Roha Kedai Makan	6l1x	1e8x	f	78w6gdjccy	2	53, Jln Sungai Sam - Dabong - Jeli
+Lata Goleng	6l7z	1e93	a	8upkro6hu7	j	Kampung Berdang
+Normiati Homestay Pt.6119 Taman Kifayah Jeli	6l86	1e8v	a	2g68gw37zu	2	PT6119.Taman Kifayah,17600Jeli Kel
+Kampung burger	6ma1	1dqh	f	9zgtwe2r43	2	No 4 Blok N Taman Muhibbah\nJalan 
+Dataran Makan-makan Jeli	6miu	1dxm	f	18sdj6op9g	2
+Bazaar Ramadhan Jeli	6mk0	1dxs	f	72iog63gd2	2
+Pasar Bandar Jeli	6mlg	1dwe	a	1j79yxwvqr	2
+pasar pagi jeli	6mlo	1dwv	f	10zsv2mrry	2
+Gedung Nasi Ayam	6mm3	1dzo	f	4i4ago45cn	2	Lot 2023, Jalan Persiaran Bandar
+Bigbike Cafe	6mm8	1dyg	c	2psbug21ym	2	LOT 2008 BANDAR BARU
+The Sawmill Station	6mmo	1dos	f	j3v6aywxuy	2	Unnamed Road
+Pasar Jeli	6mmo	1dx6	f	12stec4m8h	2
+Vanilla Hut Cafe	6mmt	1dwq	c	ggiyi29inz	2	Lot G 4 bangunan Arked mara 17600 
+Brother’s Nik Cafe	6mmu	1dy6	c		2	Lot 2-6, Arkes MARA,
+Restoran terapung 2	6mnc	-97x	f	6hmow1tyaa	1	Restoran terapung 2, Jalan tasek
+taman permainan bandar jeli	6mo0	1dve	a	34a3vbp231	2
+Hawa Nasi Ayam Gemang	6muq	1dum	f	103a9gc0kl	2
+Warung Citarasa Roti Canai maktis viva	6muq	1dum	f	6n6z8syn8y	2	Depan masjid kg.gunung reng
+Muzium Orang Asli Jeli	6muq	1dny	a	8oz5lugrov	2	Muzium Orang Asli Jeli, Kompleks P
+Perpustakaan Awam Cawangan Jeli	6mvg	1dv9	a	11fgysacbp	2	No 1, Jalan Pekeliling
+Dewan MDJ	6mwv	1dtx	a	25xp5zbdvw	2
+MERE Burger Station	6mxh	1cwq	f	11a5bi42kh	2	Lot 5571, Kg Bukit Lakota, 17600 J
+Warung Kita	6my9	14sq	f		2	Kampung Dendong
+Kedai Mee Rebus Jeli	6mym	1d92	f	mh4zp4nea8	2	Unnamed Road, 17600
+Tawakal Kedai Makan	6mzx	15aw	f	10vlw8ocyr	c	Kg Batu Melintang Luar
+Setulus Hati Kek & Roti - Jeli	6n15	1ddc	c	2rk0zuo6ke	2	NO 3-B, TINGKAT BAWAH, BANGUNAN KE
+Zoo Teruntum Kuantan	6n1o	1dd4	a	322ekrroir	2
+Hutan Bandar Jeli	6n2b	1dk5	a	2haq92unki	2	Hutan Bandar Jeli
+Kedai Makan D'Highway	6n33	15d7	f	3306po4y91	c
+Mee Udang Galah Jeli	6n4f	1d8s	f	40ionsd1dz	2	LOT 85,DEPAN PEJABAT TNB JELI,BAND
+Batu Melintang	6n4w	15e3	a	39gc8hs3dc	7
+Kak Zah Mee Cambo (Jeli)	6n55	1d7n	f	1xq6ik0cyf	2	Depan pejabat tnb
+Wan Tomyam Special - WTS	6n57	1cug	f	14u95i0jvr	2	No 20 Bendang Kuala
+Kedai Makan Hajah Masetah	6n6y	15iv	f	azx7vv6259	c	Jalan Grik
+Padang Istiadat Majlis Daerah Jeli	6n6z	1doi	a	li717gflox	2	Jalan Industri
+Hanan Food Station	6n74	1cua	f	3ip8apma32	2	kedai no 4, depan UMK kampus Jeli,
+Kampung burger	6n74	1cua	f	9zgtwe2r43	2	No 4 Blok N Taman Muhibbah\nJalan 
+Restoran Perahu	6n7d	15j0	f	3e6nheymgm	c	Batu Melintang
+Royal Belum Rainforest Lake	6n87	15ea	a	12vmsj4rnb	c
+Bigbike Cafe	6n9m	1gee	c	2psbug21ym	2	LOT 2008 BANDAR BARU
+Restoran Nasi Kukus Azmi	6n9u	1d0w	f	8c0edl6u9h	2
+Kg.layat	6na8	1cjh	f	4d462wz26z	2	Kampung Layat
+Kg.layat	6nbk	1do5	f	4d462wz26z	2	Kampung Layat
+Kale Nusuk Campite	6ndu	152u	a		2	205
+Poknik Kedai Makan	6nen	1dlp	f	5pc0rp5ews	2
+Taman Tasik Santuari Pergau	6nfm	1cnr	a	1a6cmon120	2
+burger larut malam	6ngb	1cm2	f		2	Tepi Shell
+Kedai Depan Masjid	6ngf	-feq	f	1vr33o25mq	1
+Roti canai air bol jeli	6nij	1cau	f	3bdeneusty	2	no 6, jalan batu melintang
+Batu Melintang	6njg	15sa	a	39gc8hs3dc	c
+Restoran C.K.S	6nkx	-ffk	f	lowykn2af1	1	Jalan Lam Thing Seog
+Arima Bakery	6nov	-fer	c	453tx4ais7	1	Jalan Betong
+Family Thai Food 168	6np0	-f87	f	zjqcixa9r	1	PH SENTRAL, No 32, 1, Persiaran PH
+KFC	6np7	-fbl	f	1ud1rmhecs	1	11, Jalan Betong
+Kak Jah Pochna, C3 Dataran Mdph	6nps	-fe4	f		1	Dataran MDPH
+Naufal Bistro	6nqi	15vp	f	j5akuas65p	c	6, Lebuhraya Timur-Barat
+Kak Lynn Cabin Cafe	6nxa	-f9r	c	kj47f3e2st	1	cabin, Jalan Betong
+Restoran D' Bayu	6nz1	1dz0	f	2gw3ciloft	2
+Marrybrown Jeli	6nzb	1dzb	f		2	Jalan Pasir Putih – Machang – Jeli
+Kedai Makan Salor	6o2s	17a9	f		2	Kampung Salor
+Kedai Mkn Salor Dpn Checking Forest	6o2z	17ae	f	1xfu6x3xl0	7
+Kedai Makan Kak Nie	6o5u	1eb1	f	3kjyoh5mfe	2	Cabang 3, Jalan Malaysia
+KFC	6oat	1af9	f	4wqjrm3mc3	j	Lot No. PT5480, Kompleks Komersil 
+Kedai Kak Da Jeli	6oat	1af9	c	zsgvqzjrf	j	lot 10 DESA TITIWANGSA LEBUH RAYA 
+𝘿 '𝙏𝙊𝙈𝙔𝘼𝙈 𝙅𝙀𝙇𝙄	6obz	1ah2	f	103yrvicv1	j	Kampung Sungai Mekong, Jeli, Kelan
+Taman Rekreasi Cahaya Ibadah Gunung Reng	6odz	1648	a	107u3ssca6	c
+KFC	6ohf	-ffk	f	71tzaxcroe	1	No 11 Jalan Betong Pekan Kroh
+Restoran terapung 2	6ohf	-ffk	f	6hmow1tyaa	1	Restoran terapung 2, Jalan tasek
+Malaysia-Thailand Border Duty Free Bazaar	6oho	-fce	a	3ami08mq1a	q	4106, Jalan Betong
+Faizara Selera Takong	6ojp	-f7n	c	c1kng6lyx3	1	Taman tasik takong
+Santai Dusun Campsite	6ok5	-btp	a	xe7ju6bt59t	1	Jalan felda lepang nenering
+MH Garden	6ol7	-eu8	a	1g66y11w88	1
+Air Nyor Depan Caltex	6p0a	1ery	f		2	Depan Caltex
+Warung Simpang 3 Air Panas	6pax	-e4i	f	2lp2bbx9ki	13
+Perpustakaan Desa Kampung Sungai Satan, Jeli, Kelantan	6pko	1i9q	a	13nrplvbig	y	Kampung Sungai Satan
+Coffee Clan	6pod	1ey1	c	10uhg2jf5l	a	Pt 6217
+Kroh Pengkalan Hulu Perak	6pqw	-dyl	f	1athk1h3q0	1
+Restoran Amalina Jeli	6pui	1exk	f	100ajr7x0o	a	LOT 16160
+OREN Corner Cafe	6puk	1exh	c	11m6ww39or	d	Jalan Grik-Jeli
+Kedai Nasi Kerabu Kak Pah	6q0m	1ey3	f	hhlcvq7hh5	2
+Restoran sinaran malam	6q1p	1ey5	f	5i1iea0f4f	2
+Restoran Amalina Jeli	6q56	1cro	f	12fxodtjxy	j	Lot 16160, Kampung Bukit Lakota
+Kedai Peladang Ayer Chanal	6q5i	1k8c	f	10izn2fqni	m
+Naskeen Coffee	6qbj	1ewt	c		6	Naskeen Coffee
+D’Apple Fried Chicken	6qf8	1f13	f		6	Highway Jeli-Gerik
+Kedai Liza, Tepi UMK Jeli	6qhu	1f1l	f	2recrxd8vi	2
+Restoran kaktie	6qi2	1f0q	f	2igb7t52og	2	Timur-Barat Hwy
+KFC Jeli	6qiu	1f1i	f	123qb0fv15	2	Lot No. PT5480, Kompleks Komersil 
+Warung Citarasa Roti Canai maktis viva	6qjr	1fh1	f	6n6z8syn8y	2	Depan masjid kg.gunung reng
+Belum Temenggor	6qmk	nkf	a	ewq0a19z9d	f
+Border	6qn0	-dko	a		1	Pejabat Kesihatan Pintu Masuk
+Hannan Medispa Tunjung	6qp3	1jan	a	11mf4piq8d	5	Hannan Medispa Tunjong, Kota Bharu
+Gerai Sempadan Cheqtom Corner	6qrn	-dag	f	3p0b6uhbp4	1
+Lata Sungai Keding	6qt0	1e1x	a	3klrml5lh6	d
+Lalang's Chalet & Campsite	6qt0	1e1h	a	1277emis9j	6	PT 6293, Sungai Keding
+Bukit Kudung Jeli	6qtf	1e1q	a	3lsaeyqjsb	d	Bukit Kudung Jeli
+Umi's Court	6qud	1f1l	f	hq2noy00l3	2	No B, PT5630 Kg Gemang Baru Ayer L
+Die tomyam jeli inn	6qv2	1f2b	f	ekvqdbg9oa	2
+Sogno Coffee	6qvm	1f2v	c		6	Jalan Pasir Putih – Machang – Jeli
+Malaysia-Thailand Border Duty Free Bazaar	6qwd	-d59	a	3ami08mq1a	q	4106, Jalan Betong
+Laila Majnu Restaurant Jeli	6qwe	1e2c	f	3b4qpq0of6	6	PT 6293,Sungai Keding Kampung Gema
+Taman Perumahan Pinggiran UMK	6qys	1f9s	a	5gx7n882ee	2	Kelantan
+D'Satay Baung	6qzl	1f1y	f	110hon9ynj	2
+Lata Sungai Keding	6r20	1fgs	a	3klrml5lh6	d
+Umi's Court	6r20	1fgs	f	hq2noy00l3	2	No B, PT5630 Kg Gemang Baru Ayer L
+Nasi Kukus Ayam Cincang	6r2b	1f20	f	3xcdlfes2n	2	gerai fama, depan MRSM
+AEON Mall	6rqm	15fl	a	2p97joyfsk	7	Lembah Sireh
+Perpustakaan Desa Kampung Gemang, Jeli, Kelantan	6rwi	1fc5	a	12a5jdsq1m	j	Kompleks Penggawa Kampung Gemang
+Kem Telaga Bijih, Tanah Merah	6sii	1lrp	a	10m1w1vkyz	m	telaga bijih
+Kedai Keropok Losong Keping Aneka	6sj3	1fkj	f	1uqt9794qt	2
+Kem Telaga Bijih, Tanah Merah	6smh	1m2u	a	10m1w1vkyz	m	telaga bijih
+Book Cafe	6t6e	1h1u	a	zvfyaycdp	2	Ayer Lanas, Jeli, Kelantan, Malays
+MienaCafe	6t6e	1h1u	c	1a3egtxtz4	2	NO8 TKT B, JALAN JELI DABONG, 1760
+Takoyaki Leleh Al Maaya	6t6e	1h1u	f	132ubujwdg	2	No 125 Z,Kampung Sungai Satan,Ayer
+Kolam Memancing Tok Wan Hassan	6t9k	1ngh	a	7zgdmc97fj	8	Kolam pancing tok wan hassan Kg ba
+Kedai Tepi Jalan Jeli-Gerik	6tbm	1fq9	f	3b9cuozbij	7	Lebuhraya Timur-Barat
+Nasi Kerabu Pattani & Sup Gear Box	6tgo	1g51	f	4qsi42abxg	7	Ayer Lanas
+Pekan Jeli	6tie	1get	a	k7wcbt9b6h	2
+Pak Long Roti Canai KL Menjerit	6tml	1gp7	f	7fkmr4imig	2	Kg. Ayer lanas
+Pasar Tani Mega Ayer Lanas	6tnh	1h31	f	j9qt2jii23	2
+Roti Tempayan Ayer Lanas	6tnm	1h4s	f	2yl4jdonfx	2	Cabang 3 ayer lanas
+Ayer Lanas	6to3	1h4m	f	1aqgmgc9nu	2	Ayer Lanas
+Ayer Lanas Night Market	6tod	1h3m	f		6	Ayer Lanas
+Restoran Kuali Gelegok Yani	6tys	1hf8	f	74klj62psi	2
+NADI Kg Lawang	6u23	1nw0	c	80am0ygxhp	m	Lot 4053, Kampung Lawang, Jalan Ba
+Kedai Mee Celup Abg Mie	6vkv	1o1l	f	24sasdh6ux	m	199
+Kedai makan bintang	6vog	1hr5	f	31jr64xeo8	8	Bukit bunga
+Perpustakaan Desa Batu Gajah	6vsa	1oaw	a	ex88c119wj	8	Kampung Batu Gajah
+Pasar Malam Batu Gajah	6vt7	1o5y	f	n44oh32n4q	8
+5 STAR Restaurant	6w0q	1o16	f	6lpbttkt48	m	Kg Gual Jedok
+Ct Thai Food	6w1l	1hqe	f	2ayzbs7d88	m	Lot 3558 Kg Chedok
+Pizza Jangok Mek Ani	6w5m	1hp0	f	5ky7d0arsv	g	Lot 14426 3
+Pelain Batu Gajah Tanah Merah	6w7s	1nle	f	4093c3je6x	8
+Pusat Dakwah Jeli	6wc9	1hqh	a	34wqldu8wd	7
+Warung Bistro	6wie	1hpc	c		v	Flower Hill
+Telaga Bunga	6wke	1h7u	c	3zw20bo0mo	g	Lot 2480
+Restoran Yee Sup Belut	6wkl	1n5q	f	dxvmyobdwt	s	Timur-Barat Hwy
+Simpang 3 panglima bayu	6wl0	1n83	c	2jkcn8o4o5	s
+Azreha Bakery	6wm0	1hor	c	11ri4swxeh	g	Depan JPJ, Kampung Bukit Nangka
+Pondok Kopi	6wnw	1mku	c		8
+Restoran Bintangn Bukit Bunga	6wr3	1hr4	f	3d01x2xbtg	8
+Kedai makan bintang	6wr8	1hqd	f	31jr64xeo8	8	Bukit bunga
+Pasar Malam Kg Jedok	6wrx	1lyu	f	379t8eiu9v	7
+Zufiee Nasi Raja Ulam	6ws8	1lz7	f	1138uy6eji	s	Alamat:pt5579-4
+Ikan Bakar Samuperai Selera Bintang	6wt5	1hs7	f	2n1qb7t1om	8	No 1, Sebelah JPJ Bukit Bunga
+Kedai Makan	6x1n	1htp	f	2st5txd054	8	Timur-Barat Hwy
+Khaimuk Aroi Cafe	6x2v	1huk	c	1378v3wgkb	8
+Port Mendap	6x34	1hu9	f	305xoiiysp	8	Lot 1014
+Burger Bakar Angoh	6xb4	1hwx	f	10c3cvmctj	8	Lot 2403
+Dotmai koffee	6xbh	1mmu	c	12b980u1bw	m	196 kg lalang pepuyu
+Kedai Makan KakNa Mee Celup Special	6xbk	1gur	f	2l0851ugpb	7	Kampung Bukit Nangka
+Bukit Bunga Jeli Kelantan	6xcb	1hx5	c	21qsue67oy	m	Bukit Bunga, Kelantan
+KFC Plaza Bukit Bunga	6xdc	1hyl	f	120ti9i54w	8	IMT-GT Bukit Bunga No. 4
+Wani Kedai Makan	6xim	1i24	f	1mgehbkjc1	8
+Cool Station Pantai Timur	6xiq	1i23	c	fqq7r2nmau	8	Bukit Bunga
+Bukit Bunga Bussines Park	6xl2	1i4d	a	4uhnf7tw2z	8
+Rizal Restoran	6xlg	1i3r	f	ip9blc8ws2	8	Jalan Bukit Bunga Kristal Ice
+Restoran Selera Sama Kita	6xmw	1i6y	f	7vz1exzhud	8	pt 3178, depan petronas, kg
+Nasi Arab Dulang Air Batu	6xnc	1n57	f	i9xt35s91h	m	PT 5099 Kampung Air Batu, Jalan La
+Restoran Marisa	6xok	1i7v	f	3sg3egaonm	8	Marisa Restoran, 7, Kg Bukit Bunga
+Medan Selera Malaysia Thai	6xsg	1irl	f	lec6evxtfo	x
+Kompleks ICQS Bukit Bunga	6xt0	1hki	c	12n4mwzpj5	8
+Bukit bunga mall	6xt2	1iml	a	6cg91j86ut	8
+Cahaya Fried Chicken	6xtb	1ipp	f	11r539x067	8	Kampung Bendang Kuala
+Cool Station Pantai Timur	6xte	1ig0	c	fqq7r2nmau	8	Bukit Bunga
+Buketa Thailand	6xyw	1h8t	f	3ll562q25f	8
+Din Nursery	6yrr	1mtf	a	10uom08e6h	i	Din nursery\n
+Empangan Bukit Kwong	72aw	1p4d	a	2vmf9lj3sx	i	Empang Kwong
+Felcra Bukit Tandak Rantau Panjang	76c1	1p5t	a	2d34lixabi	i
+Tasik Kwong Padang Bukit	76qx	1mmt	a	1cf44vfxa2	i	Kg Lubok Stol
+Empangan Bukit Kwong	76xx	1msv	a	2vmf9lj3sx	i	Empang Kwong
+Tasik Kwong	76zd	1mv7	a	3d0vw354y6	i
+Empangan Tasik Kwong Padang Bukit.	79f5	1n41	a	2c1lkqqbga	i

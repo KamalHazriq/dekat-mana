@@ -96,7 +96,7 @@ export default defineConfig(({ mode }) => ({
           },
           {
             // The directory for searching by name, and the opening hours, and what the shop bot found.
-            urlPattern: ({ url }) => /\/places\/(?:klang-valley|hours|shops)\.txt$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/places\/(?:klang-valley|hours|shops|my\/\d+-\d+)\.txt$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'directory', cacheableResponse: { statuses: [200] } },
           },

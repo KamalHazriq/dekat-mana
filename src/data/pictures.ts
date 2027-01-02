@@ -189,7 +189,7 @@ const get = async (url: string) => {
 }
 
 async function fromFacebook(p: Place): Promise<Stored | null> {
-  const page = pageOf(await loadDirectory(), p)
+  const page = pageOf(await loadDirectory(hasLocation(p) ? p : null), p)
   if (!page) return null
   const { data } = (await (await get(`https://graph.facebook.com/${page}/picture?width=480&height=480&redirect=false`)).json()) as { data?: { url?: string; is_silhouette?: boolean } }
   if (!data?.url || data.is_silhouette) return null

@@ -89,9 +89,10 @@ const date: Line[] = [
 ]
 
 const at = new Date(2026, 11, 26, 12).getTime()
+const VALLEY = { lat: 3.1, lng: 101.62 }
 export const STARTER: Look[] = [
-  { topic: 'food', area: 'the Klang Valley', at, places: read(food) },
-  { topic: 'cafe', area: 'the Klang Valley', at, places: read(cafe) },
-  { topic: 'activity', area: 'the Klang Valley', at, places: read(activity) },
-  { topic: 'date', area: 'the Klang Valley', at, places: read(date) },
+  { topic: 'food', area: 'the Klang Valley', middle: VALLEY, at, places: read(food) },
+  { topic: 'cafe', area: 'the Klang Valley', middle: VALLEY, at, places: read(cafe) },
+  { topic: 'activity', area: 'the Klang Valley', middle: VALLEY, at, places: read(activity) },
+  { topic: 'date', area: 'the Klang Valley', middle: VALLEY, at, places: read(date) },
 ]

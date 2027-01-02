@@ -38,6 +38,7 @@ import { WithOthers } from './components/WithOthers'
 import type { Backend, NewRow, Op, Patch } from './data/backend'
 import type { Connection } from './data/bridge'
 import { isFind, rowOf, TOPICS, type Find, type Topic } from './data/finds'
+import { keepDirectory, townNear } from './data/directory'
 import { useDrops } from './data/drops'
 import { sortInbox } from './data/inbox'
 import { copyPicture, ownPhoto, usePicture } from './data/pictures'
@@ -254,12 +255,29 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }, [snap.waiting])
   const searching = query.trim() !== ''
   useEffect(() => { if (!searching) setExtra([]) }, [searching])
+  /** The town around them, from the directory, for where their own list has no area. Reading the directory is work, so only Discover asks. */
+  const [town, setTown] = useState('')
+  const spotKey = origin ? `${origin.lat.toFixed(2)},${origin.lng.toFixed(2)}` : ''
+  useEffect(() => {
+    if (!origin || tab !== 'new') return
+    let off = false
+    void townNear(origin).then((name) => off || setTown(name), () => {})
+    return () => {
+      off = true
+    }
+  }, [spotKey, tab === 'new'])
+  /** What the directory has around them is fetched in a quiet moment, and only kept, for searching with no signal. */
+  useEffect(() => {
+    if (!origin || mode === 'preview') return
+    const t = setTimeout(() => void keepDirectory(origin).catch(() => {}), 10_000)
+    return () => clearTimeout(t)
+  }, [spotKey])
   const areaNow = useMemo(() => {
     if (area) return area.name
     const spot = here ?? last
     const by = spot && areas.map((a) => ({ a, m: distance(spot, a) })).sort((x, y) => x.m - y.m)[0]
-    return by && by.m < 15_000 ? by.a.name : ''
-  }, [area, here?.lat.toFixed(2), here?.lng.toFixed(2), last?.lat, areas])
+    return by && by.m < 15_000 ? by.a.name : town
+  }, [area, here?.lat.toFixed(2), here?.lng.toFixed(2), last?.lat, areas, town])
   const said = useCallback((t: Topic, n: number) => setToast({ text: `Found ${n} ${NOUN[t][n === 1 ? 0 : 1]}` }), [])
   const trend = useTrending(backend, origin, tab === 'new', said)
   const { finds } = trend.shelf[topic]

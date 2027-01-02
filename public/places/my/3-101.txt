@@ -1,0 +1,1168 @@
+SlimTanjung KarangSekinchanRaubHujong PermatangSungkaiDesa WarisanGaliRaub DistrictSungai BesarTeluk IntanTanjong KarangKuala SelangorIpohSungai PanjangSeri KembanganDongTanjung MalimKampung GaliPelabuhan KlangKajangKampung Sungai Tengi KanSekincanSlim VillageBeranangKampong Batu TalamKuala NerangBatu TalamBentongSlim RiverSemantan HuluBatu CavesKampong SempalitBehrangHulu Bernam BaratHulu Bernam TimurSungai RuanChangkat JongParit ChangkatSabakTg KarangTanjong karangKampung Tanjong KarangPetaling JayasekinchanBukit KomanBestari JayaTrasBuduSegaKampung Batu 23KarakSabak BernamKampong Sungai Nibong
+Hai Shang Ren Seafood Restaurant	1phr	-2cg	f	10bwur8i0r	1	13, Jalan Bagan Pasir
+YS Seafood 友顺海鲜	1phx	-2cn	f	h9b7j841y2	1	13, Jalan Bagan Pasir
+Pantai Sungai Kajang	1pin	-2ow	a	4e70iz7liu	1
+Suang Le River Restaurant	1ppp	-28g	f	51eg405wop	1	Tanjung Karang Kuala Selangor, Sel
+Restoran Sahabat 友谊	1prc	-28b	f		b	35
+Restoran Sahabat Makanan Laut	1prx	-25y	f	7cjqizdg8t	1	35, Jalan Bagan Pasir
+海角渔村海鲜楼 Restoran Hai Ka Village Seafood	1ptn	-28w	f	10ctf8k9g4	g	47 Jalan SR 8/4
+Bagan Pasir Tanjung Karang	1pu2	-28b	f	3222fi0mwg	1
+Ah Heng Fishery	1pua	-299	f	5f9vnuifgo	1	57, Jalan Bagan Pasir
+Pantai tanjong karang,selangor	1puh	-2yo	a	1z97x9ok0p	1
+Bagan Sungai Kajang Tanjong Karang	1puq	-29q	a	2kjxtpdr1v	1	Pasar Malam Pekan Tanjung Karang, 
+Xiang Jing Riverside Seafood Restaurant	1puu	-29t	f	14vrsb7au6	1	MY Selangor TANJONG KARANG 51,BAGA
+丹绒加弄峇眼海鲜楼（Restaurant Seafood TG Karang ）	1pw4	-27h	f	e9jok4yf1w	b	LOT 2181 BAGAN PASIR
+Restoran Seafood Tanjung Karang	1pw9	-27e	f	2hfofcdzcx	1	Lot2181, Jalan Bagan Pasir
+D'Bakau station	1pya	-2hh	f	10kbfhowqp	4	jalan sungai kajang
+三合壹 火锅烧烤	1q0g	-29q	f	12yfsepkq6	1	94, Jalan Bagan Pasir
+Pantai sungai kajang	1q7h	-2zg	a	ih98bc5hqh	1	Pantai tanjong karang
+六号酒吧餐厅火锅 No. 6 Bistro & Restaurant & Hot Pot	1qbz	-t	f	12pymhwxno	4	664, Batu 6
+六号韩式烧烤 No. 6 Korean BBQ	1qc2	-v	f	1268m967f1	1	6 Jalan Satu
+D'Misai Corner	1qgv	-4a	f	1ausl68c4j	4	Batu 5 1/2
+Restoran Dangau Rimba Ikan Bakar	1qk9	-7y	c	4eby88bxww	4	Restoran Dangau Rimba Ikan Bakar, 
+Taman Suria Indah, Tg Karang	1qku	-cs	a	18vx8ctphu	4
+Warung Ibu Nasi Ambeng	1qkz	-8n	f	gj607t8yxk	4	LOT216 BATU 6
+D'Bakau station	1qma	-2lf	f	10kbfhowqp	4	jalan sungai kajang
+Kantin Hospital	1qoe	-3c4	c	3z88rznalr	1	Hospital Tanjong Karang
+Padang PLKP	1qof	-3c4	a	33d42iboh8	1	Pusat Latihan Kejuruteraan Pertani
+Pantai sungai kajang	1qof	-3c4	a	ih98bc5hqh	1	Pantai tanjong karang
+鄉村海鮮生鍋 Village Seafood Restoran	1qq1	-1oj	f	5gqcpqi5e5	1	No94 bagan pasir\n
+丹绒加弄六支 天福宫( 副)	1qr6	-i8	a	319bct32o2	4
+Mee Udang Banjir Kuala Selangor	1qrc	-o	f	1p89r5dbe6	c	Jalan Kuala Selangor
+Nasi Lemak Sultan	1qry	-hb	f	3hv552szm5	4	Batu 6 Jalan Besar Tanjung Karang
+Restoran Setia Seafood	1qsi	-fx	f	138qpm4jwu	4	No. 3, Lot 213, Jalan Gawar-gawar 
+Keropok Losong Tanjung Karang	1qsl	-gt	f	19jitdxd3k	4
+Cendol Tapai Durian Batu 9	1qsq	-im	f	11mx1gzca9	4	Pt 19, batu 6
+Restoran Lela Best Nasi Arab	1qtc	-hn	f		15	Tanjong Karang
+Pelangi Tomyam	1qtk	-n1	f	27v616oazk	4
+Restoran Pelangi	1qtr	-mi	f	18xvnhq6ww	4	113, 5
+明记酒家@Tk	1quk	-rl	f	3m0up06hx7	4
+Pantai Sg Kajang	1qvo	-2hk	a	1ky3lkbelh	1
+Beng Kee Seafood Restaurant	1qvt	-qv	f		b	PT. 4, Batu 6, Jalan Bernam,
+Baulu Kampung KunyaKunya	1qyk	-34u	c	8kz7mulsqr	4	Lot: 733B Kedai Mara, Pekan Tanjun
+King 01	1qyv	-q7	f	znvj84te4	4
+Kunyah Kunyah Miskiah	1qzj	-rl	f		b	Kunyah Kunyah Miskiah
+Kg. Sg. Tengi Kanan Baroh	1r0j	-1b8	a	90ai4brv9c	1	Kg. Sg. Tengi Kanan Baroh
+阿六辣汤 Restaurant Ah Liu Spicy Soup	1r0j	-1b8	f	106g1qman4	1	13-1, Jalan Dataran Jade 1,Dataran
+Gerai Pondok Nandongs Corner	1r1g	-2vm	f	i8i104d7hd	b	Lorong Teratai Kiri
+Restoran Dangau Rimba	1r2c	-sk	f		b	Restoran Dangau Rimba
+Gerai Pondok Nandongs Corner	1r3j	-2xb	f	i8i104d7hd	b	Lorong Teratai Kiri
+Mamak 3line Simpang 3 Batu 7 Tg Karang	1r3n	-x9	c	3098mgeh7l	4
+Restoran Al-Kenchana	1r3o	-xa	f	3bfjialmq8	4	Batu 7
+豪味海鲜餐馆	1r4b	-zl	f	1086m6i9dd	4	no 35-G, Jln Makmur 1
+Warung Ibu Nasi Ambeng & Soto	1r67	-1ip	f	hf2ol84ypy	1	Tanjong Karang
+Padang PLKP	1r6e	-2di	a	33d42iboh8	1	Pusat Latihan Kejuruteraan Pertani
+Taman Damai Tanjong Karang	1r70	-15m	a	21vpj522mw	4	Tmn Damai Tg Karang
+Pantai Tanjong karang	1r79	-1ct	a	2rdqnfwgly	1
+Galeri Tanjung Karang Utara	1r7r	-25i	a		b	Jalan Sungai Kajang Lama
+Proses Ayam Lorong Teratai Kanan	1r8a	-35b	f		b	jalan bomba
+The Markaz	1r8i	-25s	f	10metb6n5y	1	The Markaz, Jalan Sungai Kajang La
+Melati Steak Cafe	1r93	-2ww	c	670135q3qp	1	Jalan Sungai Kajang Lama
+Taman Malinja Tg Karang	1rfu	-1au	a	2rviz23phi	1
+吧生葉永（乾）肉骨茶	1rg5	-26i	f	lfdj7ubb70	1	6 Jalan 2
+Warung Roti Canai Jalan Bomba	1rgk	-2qi	c	9sugviz2a7	1	Jalan Bomba
+Gerai Makan Loncat	1rgs	-18s	f	mlpsl73zms	1	3 Jalan Malinja 3
+旺地茶餐室	1rhv	-19t	c	nndbhh177e	1	11 Jalan Malinja
+Mandi Wap Tanjung Karang	1rif	-160	a	2mz4jxv26n	4
+阿烈小吃档	1rij	-25s	f	12e7xudl76	1	1 Jalan Sungai Kajang Lama
+Teng Yang Ge Seafood Restaurant	1rio	-1a8	f	723wj4262z	1	8, Jalan 6
+Medan Selera Jalan Bomba	1rj7	-2na	c	3gk5ku02kt	1	8 Jalan 8
+Aneka Tomyam	1rjg	-1ar	f	2ctr0a7rnv	1	Jalan Teluk Intan-Klang
+Gerai Mak Lang Kita	1rjh	-24j	f	gcxnr3fbbr	1	Unnamed Road
+Subway	1rjj	-2co	f	hhttkm5n8u	1
+The Dorai	1rjw	-249	f	1m40by5m35	1	Bas Station
+Warung Warisan Tg	1rk3	-24o	f	32rueq0jer	1	Jalan Sungai Kajang Lama
+Warung 7	1rk6	-243	f	4t9y1r8dya	1
+Gerai Umi	1rkf	-2nx	f	pnt5nphpo3	1
+Bawah Pokok (Tanjong Food Cour)t	1rkg	-1cd	f		b	Bawah Pokok
+Snooker Centre Kuala Selangor	1rkp	-2fz	f		c	Next to 1Plaza
+Restoran Medang	1rkx	-25p	f	32d1n2i0n8	1	1, Lorong Bahagia 2
+Satay Azman	1rkx	-25o	f	12rhvd55pr	1	1a, Lorong Bahagia 2
+Pizza KMR	1rl1	-25v	c	25bxg9dlm5	1	5, Lorong Bahagia 2
+叶城肉骨茶	1rl8	-1dz	f	hhvy6cqfyn	1	33 Jalan 1
+Hallo Cafe	1rlc	-27k	c	6zulkv3pc2	1
+Warung Cempaka Berbunga	1rle	-24e	f	3tjdtnkmbh	1	hentian bus dan teksi
+Mishi Bakery	1rlm	-268	c	13lnai4fsr	1	7 Lorong Bahagia 2
+Restoran H.H.W	1rlv	-1jo	f	n6bfq5etgx	1	101, Jalan Besar
+kedai makan kendo	1rm3	-1mw	f	1qkhkcjpei	1	Depan sepital tanjung karang
+Restoran Faridah	1rm7	-1if	f	1cvfisowjl	1	91, Jalan Besar
+美都茶餐室 Kedai Kopi Bee Toh	1rmb	-1t6	c		17	68 Jalan Besar
+Nasi Lemak Panggung Wayang	1rmd	-1q4	f	21layt1djn	1	Main Road
+pusat rawatan urut reflexsologi bekam dan akupuntur	1rmd	-1ha	a		b	No 3 Jalan 2
+Padang Balai Polis Tanjung Karang	1rml	-2fq	a	2a9v780rm1	1
+Warung Nasi lemak Abg Lan	1rmr	-1py	f		16	No. Num Lot
+Gong Cha	1rmt	-13s	c		f	Lot 10281, No. 8(A), Ground Floor,
+Restoran Sri Tanjong	1rmx	-25d	f	3fcyenu32l	1
+Cendol Durian Borhan Kuala Selangor	1rna	-1o6	f	k404e1gxpz	1	CENDOL DURIAN BORHAN SDN BHD, BATU
+Singgah Dulu	1rna	-1o6	c	5ow33jwdch	1	257 Jalan Nanas, Kampung Sungai Te
+SATAY HUT Tanjong Karang	1rnc	-1hg	f	78o3s6b9j1	1	74 Jalan Besar
+Dataran Tanjung Karang	1rnd	-23u	a	1ti9ncx0mm	1
+Yan Sieng Bookstore	1rnf	-20t	f	947for9l6q	1	220, Jalan Besar
+KFC	1rnr	-1rk	f	4fv4anbuyq	1	1, Jalan Pb 1/1
+Sna Beauty Spa	1rns	-1vf	a	6ewbj7ob6w	1	Tingkat 1, sebaris Bank Islam, SNA
+Island Seafood Tanjung Karang	1rns	-202	f	116ogzb48s	1	86 Jalan Besar
+Warung Village D'PT 8	1rnt	-1sk	f	11oqmwy7dk	1
+Baker's Cottage Tanjong Karang	1rnw	-1s9	c		b	9, Jalan Pb 1/1, Pusat Bandar
+Femina Restaurant	1rof	-1s3	f	2rzxhpy3il	1	3, Jalan Pb 1/1
+Secret Recipe Tanjung Karang	1roh	-1pv	c	1givkrh1tb	1	Jalan PB 1/3
+Robize Tomyam	1roj	-2he	f	1q2bwk3nv2	1	Jln Kuala Selangor - Teluk Intan
+Kelulut Food Court	1ron	-2e6	f	2pg6geb1cy	1	1 Jalan 2
+Cendol Pandan	1ros	-26z	c		b	1976, 5
+Restoran Pantimor	1rp1	-1tu	f	9jxllysn00	1	Jalan Kilang Padi
+Pasar Malam Pekan Tanjung Karang	1rpn	-1tc	f	4r43egbmck	1	16, Jalan K/P 1
+D Lempeng Coner Tg Karang	1rqa	-21u	f	1egm674eam	1	No 5, Gerai Iks Fama, D'LEMPENG Co
+Pasar Malam Tg. Karang	1rqr	-1st	f	2xug9z4o6w	1
+Pasar Ahad Tanjung Karang	1rqu	-1sr	f	2zwewzk9i1	1
+Mee Kuah Tulang Kak Hajah	1rrb	-24x	f	105pwrp4v7	1	warung mee kuah tulang kak hajah
+丹绒加弄华小礼堂	1rrd	-26b	f	288dj8lt71	1	Tanjung Karang
+Taman Awam Padang Astaka Tanjong Karang	1rrr	-238	a	3cvqg6ooa9	1
+RHR Yong Tow Foo	1rrs	-1sj	f	8atmmjs7zb	1	Gerai No 28 & 29,K/p 1 Jalan Kilan
+Kantin Hospital	1rs0	-1k5	c	3z88rznalr	1	Hospital Tanjong Karang
+Pantai Sungai Kajang	1rse	-29c	a	1vya16anap	1
+Bazar Ramadhan Tanjung Karang	1rsh	-1s6	f	18ylecgy4o	1
+Asri Char Koey Teow	1rsi	-1sg	f	4ng0gijx9g	1	Jalan K/P 1
+Warung Sinaran	1rsq	-2mu	f	10j8tcpi39	1	156, Jalan Bernam
+六号韩式烧烤 No. 6 Korean BBQ	1rts	-20y	f	1268m967f1	1	6 Jalan Satu
+Medan Selera Tanjung Karang	1ru6	-1tx	f	30zn6moizn	1	Jalan KP 2
+Restoran Salsabeel	1rug	-2qp	f	3tv5iblvbe	1	49, Jalan 1
+Sakan Tg. Karang	1ruy	-20l	f	jxvkq4agvm	1	48 Jalan K/P 1
+Warung Mee Udang Banjir Tg Karang	1ruy	-20l	f	1zqbuhz4sa	c	MEE UDANG BANJIR BATU 10 JALAN BER
+Taman Raden Jaya	1rvd	-2uw	a	3p6y5rydgz	1
+Taman Ria Min	1rvn	-23d	a	b6gqqwzoua	1
+Nasi lemak Kak Leha	1rvp	-2pk	c	1hj5vz88dx	1	Petronas Batu 9
+King’s Kambing Bakaq	1rwt	-2sj	f	3qo2mem7et	1
+Burger Dpokok monster x & sally's coffee Tg karang Selangor	1rxn	-22z	c	38enjsp52o	1	lot 872 jln menanti 1 kg sg tengi 
+Tealive Petronas Batu 9	1rxw	-2qf	c		b	Dalam Petronas Batu 9 Tanjung Kara
+Nasira Tomyam	1ry3	-2rd	f	4v47cw0zdq	1	Tepi Petronas, Batu 9
+Warung Simpang Bagan Tengkorak	1sdt	-30d	f	3doskorgng	1
+LejenCorner Tanjong Karang	1sl1	-14y	c	2yvtketv14	m	B39
+Semerbak Kopi	1t71	-um	c		b	Lot 1245-B Jalan anggerik kampung 
+Mee Udang Banjir Tanjung Karang	1tbt	-3h2	f	1tf86qmzjt	1	BATU 10, Jalan Bernam
+nasigorengmelimpahviral	1tfw	-3iq	f	10k449b7by	1	Jalan Bernam
+Restaurant Seafood Tengkorak	1tgx	-53s	f	3k9ya46k5n	1
+NO Signboard House-Restaurant 冇招牌住家海鲜餐馆	1tgx	-53q	f	1d5kc1jl4s	1	No.35, Bagan Sg. Tengkorak , 45500
+Raja Cendol Gula Melaka	1tid	-3lp	f	fd3sy49qox	1
+Musolla An-Nawawi	1tmr	-3p3	f	1rxs6ksxsn	1	Lot 15097 Batu 11 Jalan Bernam
+Rapi Nasi Ayam	1tmx	-2hu	f	2pqm12kffj	1	Sg Sireh
+Rapi Nasi Ayam	1tnd	-2ia	f	2pqm12kffj	1	Sg Sireh
+Kaklong Amoi Corner	1to9	-zi	f	zsg95epv5	1	Kunci Air Buang
+Kari Sembilang Kg Pinang	1tr8	-3ua	f	4gbv025bcn	1	Lot 15089 BATU, 11, Jln Kuala Sela
+Restoran Ummi Patin Tempoyak	1tr8	-3u0	f	11vghc11lt	1	3374, JALAN TANJUNG KARANG, Kampun
+Batu 11 Spg Sg Sireh	1trc	-3sv	c	1cza4yxgm6	1
+Restoran Ummi Patin Tempoyak	1ttd	-3or	f	11vghc11lt	1	3374, JALAN TANJUNG KARANG, Kampun
+KopiYaw HQ	1tu1	-45w	c	13z2yzlbed	1	3, Jalan Pinang 1
+Warong Terapung	1txa	-428	f	12n9dkkcmy	1	Warung bersebelahan kunci air, par
+Dorai D'Sawah	1txi	-pa	f		16	Jalan Raden Putih
+Drive Thru Coconut Shake	1u9y	-4f3	f	12lbjw3c3p	c	Jln Kuala Selangor - Teluk Intan
+Kelapa muda bakor	1ua6	-4ep	f	2665e1xbs2	f
+Ketam Merah Cabin	1ueu	-4lj	f	12jglnswcw	c	12, Jalan Parit 2 Sungai Burung
+Pantai Redang,Sekinchan	1ui7	-4mo	a	3l292kzmr6	1
+Mee Kuah Tulang Kak Hajah	1uuf	-546	f	105pwrp4v7	1	warung mee kuah tulang kak hajah
+Warung Mee Kuah Tulang Kak Hajah	1uuj	-54c	f	10u56rebpb	1	Lorong sebelah kuaters pertanian
+Pantai Sekinchan , Selangor	1v60	-5zj	a	4r8oq9tipt	1
+Warung Roti Tempayan	1vaq	-1ax	f	5v1zyzoufl	1	Lorong 11
+Wjm_garage	1vdk	-681	f	13wiwfy6z6	n	kuala selangor
+Kek Ghumoh	1vdq	-5gt	c		2	Parit 3 Sungai Burong
+Warung TOK ABAH	1vng	-18s	f	11q73ic5de	1	Lorong 13 Parit 1 Sungai Sireh
+Pantai Kampung Parit 4 , Sekinchan	1vqh	-75i	a	iakgiewgja	1
+Gerai No. 12	1vrv	-70o	f	13r3a6ohnm	2	Gerai Embah, 4 Jalan Masjid
+Restoran Chef Danial Parit 4	1vww	-6dr	f	12zo7xb6zp	1
+Warung Kopi Zainol	1w3z	-66c	c	2dtg5titpc	1	Jalan Kuala Selangor - Teluk Intan
+Warung Kita	1wky	-oe	f	4dau5tnbil	1
+Sekinchan, Selangor	1wp5	-6n1	f	1hfqjr7lb0	2
+Nasi Goreng KELAIQ No.1 Sekincan (AMOI Tomyam Village)	1wsg	-6p4	f	fl87qeg1k4	2	Kampung, Jalan Tali Air 4
+N.16 拾綠號	1wwp	-6m1	f	1gsfpo16xk	2	Jalan Tali Air 4 Tanjung Karang
+N.16 Cafe 拾绿号	1wxf	-6ku	c	1gsfpo16xk	c	Jalan Tali Air 4 Tanjung Karang
+Pantai Parit 5 Sekinchan	1x3f	-7zs	a	22052ujsds	2
+Pantai Kg Parit 5 Sekichan	1x4o	-7z6	a	29qyj4cedi	2
+Nfseafoodcorner92	1xag	-74m	f	12voamxq1x	2	nf corner seafood
+Family Mart Sekinchan	1xci	-75u	f		2	Family Mart Sekinchan
+Pantai Seri Sentosa	1xd3	-7ce	a	jj22ncefvq	2	Jalan Sentosa
+sri fendy sekinchan	1xd5	-75g	f	10aw73swjl	2	no . 3, medan selera, Jalan Besar
+Asma Chinese Muslim & Thai Food Court	1xd5	-73t	f	3ofvj4db1d	2	8431, Jalan Besar
+Medan Selera Sekinchan	1xdh	-75i	f	1wyfrwu2kc	2
+Family Tom Yam 2	1xdl	-75o	f	on74j25gkr	2	Jalan Aman Jaya
+Benteng Sekinchan	1xdw	-76h	f	2m4heahp7w	2
+Hua Guang Vegetarian	1xet	-77l	f	mq3gj73zfi	2	Jln Mawar
+Gerai 91P	1xew	-76a	f	kuchb2kg7s	2	10, Taman Sekinchan Jaya
+Sekinchan Bus Caffee	1xey	-6w7	c		2	jalan tali air 4 sekinchan, 45400 
+适耕庄 耀記海鮮	1xf7	-7gw	f	7276ypj9vc	2	139 Jalan Indah 7
+Abah Ikan Bakar	1xfj	-77h	f	jv393bs1zk	2	Jalan Orkid
+Sg Burong Mini Resort - SBMR	1xg0	-7pu	a	16lmuqdqsd	2	Parit 3, Sungai Burong
+Simpang 4 cafe	1xg0	-7ps	c	e3z2ns415f	2	LOT 113B, JALAN BESAR, BATU 47 KAM
+漁米之鄉 at Sekinchan	1xg0	-7ps	a	k9zah5zsnm	2
+Restaurant C.M. Tan	1xgk	-78z	f	3iy1q1pyml	2
+Yaoji Seafood	1xgn	-7cc	f		2	139 Jalan Indah 7
+金旺海鲜酒家	1xgp	-78j	f	2f4fytcucn	2	9a Jalan Indah 1
+别人弟咖啡店	1xhv	-7jp	f	3qxs31h8tf	2	No,176 Bagan
+warong kopi sueb dan zainon	1xj4	-7kw	c	lt5vfvr2zf	2	Jln Bagan
+Warung Man Kerang	1xj5	-7ks	f	3gfbf5ej1q	2	Jln Bagan
+Redang Beach Sekinchan	1xje	-82l	a	10bgq1box1	2	15 Jalan JPT
+Kedai Belakang	1xjr	-7kk	f	14wzn4z3z7	2	Parit 5
+Mi Lè Garden	1xk1	-5se	c		2	Lot 10197
+Rojak King	1xk2	-7ur	f	zlmjvgsd8	2	13 Jalan JPT
+适耕庄集美大树脚面档 / ShadyWoods Noodle Stall	1xlg	-7k7	f	3mo2wi0283	2	102 Jalan Kemboja
+Burger King	1xm6	-7db	f		2	2 & 2A, Jln Indah 2/1, Tmn Indah 2
+海脚桥边	1xn5	-7of	f	3beg7a71mu	2	1 Jalan JPT
+Restoran Sri Kassim	1xni	-7eb	f	2bbpf7hj5h	2
+THAI BAR Mookata	1xnn	-7t3	f	14rcbfgqk3	2	17 Lorong 1
+KFC	1xnr	-7er	f	17q77l7ywi	2	26, Jalan Indah 2/1
+喜记 Sekinchan	1xny	-7ot	f	k2o5paihse	2
+炒火碳面	1xof	-7oz	f	1t2f0ahfd5	2	Sekinchan, Kuala
+阿顺香椰 Ah Soon Coconut Pandan	1xoz	-84v	f	5ou9vu926g	2	PANTAI REDANG SEKINCHAN
+Mixue	1xp2	-7fa	c		2	NO. 40, JALAN INDAH 2 / 1
+好音响 Good Sound Family KTV	1xp3	-7f9	a	70mbheo0ty	2
+漁鄉海鮮飯店	1xph	-76u	f	11bj3n06hj	2	154 Lorong 3
+No.08A 吃爽爽小食档	1xpr	-85u	f	5efapqqxh6	2	81, Jalan Pantai Redang
+玖玖同心	1xps	-85l	f	11c6az37v6	2	Pantai Redang
+适耕庄热浪沙滩	1xpv	-82x	a	dj78tubn7k	2	Sekinchan
+适耕庄seafood	1xqe	-7qb	f	12f357ylw6	2	2 Jalan Bagan
+Restoran Seafood D'bendang	1xqv	-6xv	f	13p3dsbsee	2	Lot 3919, Jalan Sawah Ban Site B
+财利海鲜饭店	1xrg	-7pq	f	h09ced35xy	2
+Loong Hua Restaurant	1xrw	-7t9	f	j2iniy68u0	2	73, Lorong 3
+Restoran Budak Kampung Nelayan ( Seafood & Kopitiam ) 適耕莊潮州味兒海鲜飯店	1xs2	-7nq	c	5quc9nuv4m	2	Jalan Balai Polis
+Medan selera lucky restorant	1xsc	-7qe	f	5reg1u0547	2	150, Jalan Sungai Labu
+Restoran Jiann Chyi	1xsz	-7ru	f	5jqoqfh1hk	2	156, Jln Bagan
+Pantai Redang Sekincan	1xt0	-7s8	a	4ahwiyglqp	2
+建旗海鲜饭店	1xt0	-7s8	f	1cwzc33pdo	2
+Jiann Chyi Shark Porridge	1xt5	-7s3	f	1yy8f26nms	2	Jalan Sungai Labu
+Kim Kee Restaurant	1xt8	-7ul	f	hb71imdjwy	2	Bagan, 115, Jalan Bagan 4
+乡镇海鲜饭店	1xte	-7ql	f	zod1y278z	2	46 Jalan SD 1
+群记海鲜饭店	1xtf	-7r2	f	22ctshtgmg	2	42 Jalan SD 1
+Eighty Eight Kopitiam	1xth	-7s9	c	1go24yl48n	2	3, 154, Jln Bagan
+Restoran Township	1xtl	-7qx	f	16yusgf2pn	2	46, Jalan SD 1
+Kedai Makan Heong Kee	1xtp	-7ff	f	zzunax4cj	2	31 Jalan Menteri
+Family Frozen Seafood適耕莊渔家海產	1xtp	-7t9	f	11nv63icwr	2	119a Lorong 4
+88茶餐室	1xtu	-7t9	c	1go24yl48n	2
+外家 Wai Jia Restaurant	1xty	-7uf	f	141xodn9cq	2	Jalan Bagan, 118, Jalan Bagan 4
+外家料理	1xu0	-7ua	f	dp2614dsvu	n	No: 118, Lorong 4, Bagan Sekinchan
+Restoran Thao An Vietnam	1xu1	-7rd	f	1733v6iq8c	2	32a, Jalan SD 1
+明记酿豆腐	1xu8	-7ep	f	11rceccvcc	2	2C Jalan Menteri
+香记海鲜饭店	1xud	-7fp	f	1x6dg3t4my	2	31 Jalan Menteri
+Bagan Sekinchan	1xuh	-7s3	f	1bv6ficexr	2
+“ Kee Mei 奇美芙蓉烧包 ” 适耕庄区	1xuj	-7bi	f	h2qub027az	2	125 Jalan Malinja
+RiRi Good Dim Sum	1xuk	-7ds	f	28ucnahjem	2
+日日好点心	1xul	-7dr	c	9h0c9zp9o1	2
+Guan Hwat Restoran	1xuo	-7qf	f	6ioddmplv1	2
+9Bar Cafe	1xuy	-7rw	c	140srhg198	2	24, Jalan SD 1
+Restoran Ko Hua	1xv1	-7rz	f	4aqe5d1mfx	2	22, Jalan SD 1
+Meekatoo 迷佳都炭炒	1xvb	-7cp	f	f00y7m99j0	2	MKT Snack Corner, Jalan Menteri
+双扬茶餐室	1xve	-7bq	c	28vcj15gpt	2	5A Jalan Malinja
+Yi Jia Chinese Restaurant	1xvh	-7tq	f	116rc8sex3	2	207,lorong 5, Jln Bagan
+阿国烧鸡饭	1xvn	-7c6	f	zixh2yvdz	2	Jalan Malinja, Pekan Sekinchan, 45
+Sekinchan Kayapo 适耕庄加椰婆海鲜餐馆	1xvr	-79y	f	jt04x7hl2e	2	Site B, 187-247, Lrg 4 Site C
+Pantai Seri Sentosa	1xvr	-7li	a	jj22ncefvq	2	Jalan Sentosa
+飽飽飯店 Bao Bao Heng	1xvt	-7wh	f	izm7nw8x38	2
+tepi laut sekinchan	1xvw	-7kh	a	lzn8r8gczy	2
+Restoran Bagan Sekinchan	1xvy	-7vd	f	12jgdjbn84	2	211 Lorong 5
+平记海鲜饭店	1xw1	-7vb	f	4q7vkha6qv	2	1801, Jln Bagan
+喜运茶餐室 Sekinchan	1xw3	-7b0	f	29xrzag5wb	2
+ABC Corner	1xwf	-790	c	4c9htcnkqr	2
+新順發海鮮	1xwf	-7cq	f	51b00e23an	2
+Restoran Xiang Ju	1xwg	-7a1	f	3eowtbye9t	2	6F, Jalan Malinja
+Restoran Poh Ki	1xwk	-7uw	f	3buxyjohu6	2	168, Jalan Bagan 5
+好好吃肉骨茶餐室	1xwl	-7i1	f	50fj16mt0r	2	44, Jalan Besar
+Nice Music Cafe	1xwx	-7df	c	46rr2d1h2z	2
+Restoran Sekinchan Ikan Bakar	1xx6	-7nt	f	15dgouief8	2	No. 358, Jalan Pantai Redang, Baga
+Restoran SSH Seafood	1xx7	-79r	f	1dq3q5xdn3	2	Jalan Radin
+日日发茶餐室	1xx8	-7i5	c		2	45-b，jalan besar，45400，sekinchan
+竹心素食馆	1xxb	-7cw	f	1qo4r5gyks	2
+红毛港 Amg 脚踏车	1xxg	-798	f	3xwztd7xc7	2	8 Jalan Menteri
+嘉乐茶餐室－清蒸鱼头	1xxp	-76s	f	1falx2i0sd	2	372 Lorong 6
+Ka Lok Restaurant	1xxp	-76y	f	2txh79465q	2	372, Lrg 6
+荣义记	1xxp	-789	f	iy88npees9	2
+美士拉茶餐室 Restoran Beserah Kopitiam	1xxs	-7im	c	10sbwsxavp	2	18 Jalan Menteri Besar 2
+Weng Kee Seafood Restaurant	1xxx	-78t	f	e4ghgqhwpl	2	8E, Jalan Menteri
+Sekinchan MIMI Fishball	1xy1	-7vk	f	8cpr3igujr	2	Bagan, 172A, Jln Bagan
+Kedai Kopi 168	1xy3	-76l	c	187zou702h	2	8371, Jalan Malinja
+SikinChang Restaurant（适经昌茶餐室）	1xy6	-7hz	c	n1pgwt02fi	2	48 Jalan Merteri Besar 1
+Cawangan Dap Sekinchan	1xy7	-7aa	c	1epc8gkw65	2
+奇迹面馆Miracle Noodle House	1xy8	-77z	f	87z0pjm2g8	2	9C Jalan Menteri
+回香海鲜肉骨茶	1xyf	-78d	f	1ic23a2k9c	2	9 Jalan Menteri
+雙龍海鲜酒家	1xyf	-77p	f	ccx6ujznil	2	9e, Jalan Menteri
+Jie Yuan Vegetarian Restaurant	1xyf	-79f	f	197etc7uk6	2	5, Jalan Menteri 1
+The Harbour Cafe	1xyg	-7j7	c	1yrsfg6wtb	2	56, Jalan Menteri Besar 1
+Cha Po Tion Restaurant	1xyi	-7w2	f	1saromz9ia	2	Jalan Bagan Sekinchan 9990B
+Season Nutrihouse -herbalife Eco Majestic & sekinchan	1xyr	-79g	a	10vssjzl0i	p	10 Jalan ECO Majestic 1/2F
+Restoren Sekinchan Ikan Bakar	1xys	-89o	f	124t345beg	2
+Aroma Bakery & Cafe	1xyw	-7mg	c	14mgme5c0z	2	jalan perdana 2 4-1
+2020.co Coffee (Sekinchan)	1xyx	-7ii	c	11f99eih1h	2	51, Jalan Menteri Besar 1
+别人弟咖啡店 Brandy Kopitiam	1xyx	-7w2	c	3mtaxmldug	2
+Kedai Gula-Gula Kean Seng	1xyz	-7c2	f	2dfiefispb	2	178B, Jalan Pasar
+MSekin Wonderland	1xz0	-87t	a	1084wc2foj	2	No 358, Jalan Pantai Redang
+MimiMomo	1xz0	-7mr	c	6ojjz7w54h	2	2-4, Jalan Perdana 2
+Sekin Fisherman Village Hotel & Resort	1xz1	-87l	a	3f3623jj0t	2	Pantai Redang
+Yit Loy Cafe	1xz5	-77g	c	59n2l34z96	2	Yit Loy Cafe, Gerai Penjaja MDSB P
+HGH Kopitiam	1xz9	-7el	c		2	Pekan Sekinchan
+Bie Ren Dee Kopitiam	1xzc	-7ws	c	km92mslovb	2	176, Jalan Sungai Labu
+海龍皇火锅料理	1xzd	-76a	f	1316yihq12	2	11C Jalan Menteri
+xiang ge traditional fried food | 祥哥古早味黄金炸料	1xzf	-7e8	f		2	151, Jalan Tengah, Pekan Sekinchan
+99 Speedmart	1xzg	-7he	a	2i81a4uqsi	2	Jalan Menteri Besar 1, Pekan Sekin
+旺盛海鲜 Sekinchan Wang Sheng Seafood	1xzh	-7x0	f	1nq7cup07o	2
+Sekinchan集美啦啦煎	1xzj	-7u2	f	8pcslkeups	2	124 Jalan Melor
+永盛兴海鲜茶餐室	1xzj	-7f4	c	3mp38qczw2	2
+Sekinchan La La Jian	1xzp	-7tw	f	527uw4td8f	2	124, Jalan Melor
+Restoran Kim Kee	1xzs	-7bj	f	3eowtbye9t	2	Jalan Pasar
+Ririhuat Kopitiam	1xzy	-7ep	c	115sz7ixwv	2	153, Jalan Radin
+适耕庄集美大树脚面档 / ShadyWoods Noodle Stall	1xzy	-7vb	f	3mo2wi0283	2	102 Jalan Kemboja
+康記飽餃點心 Restoran Kang Ki	1xzz	-7hf	f	e4ghgqhwpl	2	29, Jalan Peria
+Restaurant Wan Lau	1y06	-7x3	f	1gdbsz6qzw	2	176, Jalan Sungai Labu
+抆记海鲜饭店 Boon Kee Restaurant	1y06	-7wf	f	10dsmult9e	2	PT 2536 JALAN JPT BAGAN SEKINCHAN 
+越南村海鮮飯店	1y07	-7x8	f	13nbd51llo	2
+辉煌海鲜酒家	1y07	-79r	f	28bm4siulo	2	283 Jalan Pasar
+La Familia Barbershop	1y0a	-7ix	c	14011rtb6w	2	35, Jalan Menteri Besar 2
+VarmtKaffè Cafe Sekinchan	1y0c	-7h4	c	10g5bfuuh6	2	Parit 8, sungai leman
+Ptp Sekinchan Seafood～适耕庄品食“土產”	1y0h	-80o	f	i0ia2c2c3l	2	274 Jalan 10
+故乡 Grill Express Western Cafe Sekinchan	1y0l	-7ii	c	8m3omr97w1	2	18 Jalan Menteri Besar 2
+白牧羊咖啡屋	1y0m	-7j0	c	cl63el9uda	2	Jalan Menteri Besar 2
+Family Reflexology	1y0m	-7hc	a	13j2gtyqxw	2	13, Jalan Peria
+Aries Coffee House	1y0q	-7ir	c	2zh7b1vd	2	Jalan Menteri Besar 2
+新龙城海鲜酒楼	1y0q	-79q	f	3tzdqgtq4y	2	123, Jalan Pasar
+Restoran Salsabeel FC	1y0r	-7ku	f	gwrrlvexei	2	2, Jalan Pejabat Pos
+乡情海鲜大酒家 Restaurant Xiang Qing	1y0u	-7ae	f	g6ry7jw5up	2	134 Jalan Pasar
+老友记	1y0w	-7fq	f	23lo9358pl	2
+华友茶室	1y0x	-79r	f	avlh1deyg4	2	122, Jalan Pasar
+Skc Paddy View Foodcourt 29稻中馆美食商场	1y0y	-740	f	117azv7nfu	2	Lot 10357, JALAN AIR TALI 5,
+Sekinchan大发啦啦煎	1y0z	-7jn	f	12rknb7yni	2	33 Jalan Peria
+Mamawe	1y10	-7hm	c	1arxxxf98v	2	29, Jalan Menteri Besar 2
+Old Friend Kopitiam	1y15	-7fb	c	1fzmjxl2ci	2
+Pasar Besar Sekinchan	1y17	-78g	a	jubat6kdy3	2	140 Jalan Pasar
+一碗面及纯手工酿豆腐	1y17	-7ae	f	zx0gij3sm	2	134 Jalan Pasar
+双喜面家 The Double Happiness Sekinchan	1y1a	-7he	f	1lp3lb4mo1	2	21 Jalan Peria
+Sweet Berry Cake House	1y1b	-7ad	c	3y0cx40ilw	2	134, Jalan Gereja
+No 15 热浪充电站	1y1r	-81q	f	1eh3r625bz	2
+Restaurant Sin Ming Kee	1y1s	-796	f	2kg4yvi4m8	2	Jalan Gereja
+Redang Station	1y1w	-81z	f	2508qdem2u	2	296, Lorong Sebelas
+意香中西餐厅 Yx Cafe	1y20	-7gk	c	a2l397ktws	2	17a Jalan Radin
+集昌茶餐室	1y21	-7f9	f	1pd1xfiw0y	2	7 Jalan Hj Jamil
+Restaurant Tai Huat	1y22	-7ik	f	2uu90uidpu	2	33, Jalan Peria
+适耕庄古早味面包	1y2d	-7mg	c	5izx5ka6ku	2
+大发茶餐室	1y2j	-7ik	c	2lk1ctppwo	2	35 Jalan Peria
+乡园美食馆	1y2k	-7ey	f	3suve7jkax	2	163 Jalan Hj Jamil
+Chie Shang	1y2n	-7f4	f	1jebicu4tb	2	3 Jalan Radin
+8 TeaCafe	1y2q	-7ii	c	j80nko3khr	2	6 Jalan Ria
+開運茶餐室	1y2t	-7j7	f	136rw0ifu1	2	81 Jalan Ria
+Gerai No. 12	1y2v	-82x	f	13r3a6ohnm	2	Gerai Embah, 4 Jalan Masjid
+Thiam Yu Coffee Shop	1y38	-7he	c	4wjymlqqe2	2	A1, Jalan Radin
+Hao Xiang Chi Seafood	1y3c	-7al	f	1xahquhb8n	2	118A, Jalan Gereja
+The Secret Garden 金田家	1y3e	-7gw	f	1n5i1x0512	2	Jalan Radin
+胜利家乡炸鸡	1y3o	-7hd	f	3wmtdx4u8j	2	JALAN BAGAN ，BAGAN SEKINCHAN
+Seri Sekinchan Seafood	1y4a	-7pn	f	2wn7ee65wa	2	8190, 5
+Golden View Restaurant 金旺大酒家	1y4f	-7fp	f	je3htduyho	2	6 Jalan Ria
+Melody Music and Arts	1y4h	-7fo	a	7u84dtrpda	2	A8, 1, Jalan Ria
+新明记酒家（關帝庙）	1y4i	-7ci	f	ahy1t1uaqd	2	Tokong Dewa Kuan Ti Sekinchan，Jala
+Xian Qing Full House Cafe 闲情	1y4l	-7g2	c	g38uxypfqm	2	8 Jalan Ria
+Restoran Cha Po Tion	1y4s	-83q	f	4h24pflx52	2	Jln Bagan
+Pusat Tuisyen Langkah Yakin	1y52	-7fs	a	4uhzkdjxa7	2	26a Jalan Menteri Besar 2
+Pizza Bang Mat	1y5b	-7ii	c		2	69 Jalan Radin
+Restauran Seri Murni	1y5m	-7is	f	b2z57sm741	2
+新樂浪海鮮館	1y5u	-81n	f	1fx8012trm	2	Lorong3, 88 Lorong 3
+Cendol Pulut Was Sekinchan	1y60	-7re	f	10e25snyxk	2
+飽飽飯店 Bao Bao Heng	1y6u	-7k5	f	izm7nw8x38	2
+N.16 拾綠號	1y76	-4o9	f	1gsfpo16xk	2	Jalan Tali Air 4 Tanjung Karang
+Good Day. Eatery	1y77	-7kr	c	5rd1vuutgj	2
+Ah Ma House	1yao	-7pl	a		2
+合群茶餐室	1yd4	-7ng	c	20vesv7u3f	2
+適耕庄热浪沙滩	1yfd	-7lh	a	1oyi3oa8ev	2
+Arang Kopitiam	1yh4	-82c	c		18	L2-02 & L2-03, Seventeen Mall
+Parit 4 Ban 3	1yio	-3rq	a	2tr5kx3g6t	2	4 Jalan Parit 12
+Mi Lè Garden 米乐园	1yko	-562	a	1acneiznig	n	Lot 10197, Jalan Parit 5 Sawah Sit
+Kopi Sawah	1ykv	-81l	c		2	Parit 8
+Kedai Roti Aman Jaya	1yl1	-7yj	c	9ndiixgmi2	2	14 Jalan Aman Jaya
+Family Tom Yam 2	1ym8	-7zc	f	on74j25gkr	2	Jalan Aman Jaya
+Paddy Field, Sekinchan	1yon	-74l	a	1xjdaopy6d	2
+Amiera Tomyam	1yrc	-84n	f	2i0gkz7j39	2	Jalan Sekinchan - Sungai Besar
+Taman Aman, Sekinchan	1ysb	-7tz	a	2mfhdeugjf	2
+Kedai Makan Al-Amin	1yua	-855	f	13jrt8ue9a	2	Batu 46, Jalan Bernam
+Cendol Pulut Was Sekinchan	1yvv	-87w	c	mk8ds10239	2	Jalan Tali Air 6
+AROMA MENTARAN BAKAR	1yx3	-870	f		2	Jalan Wak Ran
+Warung N n R	1yyc	-7sw	f	26dwm4a4kw	2
+Warung Mek Ana	1yyh	-8al	f	12m3cmen5s	2	Jalan Rezab Sarbini Parit 6¾
+Sekinchan Paddy Fields: Address, Phone Number	1yzs	-5k4	a	2tuungt9sr	2
+Sekinchan Paddy Factory & Paddy Museum	1z1f	-5hu	a	hqg9yha04n	2	Lot 9990 Jalan Tali Air 5 Ban 2
+晴天见小铺	1z1h	-5hk	c	326ojpead3	2	Sekinchan
+Kedai Bawah Pokok 2	1z1q	-8ap	f	fmwl3zjtcq	2	Sikincan
+米樂坊 - Pearl Rice Garden	1z1x	-5hx	c	2xkwwatqnm	2	One Resident Condominium
+Restaurant Skc Paddy View	1z4d	-5et	f	zshk2f6i0	n
+D'dapo kak nis	1z6q	-8bk	f		2	Jalan Kuala Selangor-Teluk Intan
+Abah Ikan Bakar & Seafood Sekinchan	1z78	-8d5	f	10uqi52imm	2
+Paddy View Homestay	1z7f	-7zy	a		2	Jalan Tepi Sawah
+Simpang 4 cafe	1z85	-8qa	c	e3z2ns415f	2	LOT 113B, JALAN BESAR, BATU 47 KAM
+Restoran D' Masri at Ikan Bakar Petai Parit 7	1z90	-8ct	f	7gog06bwbz	2	Wisma Masri Parit 7 Sungai Leman
+Sekinchan Coconut Farm	1z9z	-34h	a	115rxh4cqe	c	Jalan Tali Air 4
+Sekinchan Paddy Fields: Address, Phone Number	1zcm	-64t	a	2tuungt9sr	2
+Restaurant Weng Kee	1zdc	-4dw	f		2	8E, Jalan Menteri, Pekan Sekinchan
+Yé EcoGarden	1zgr	-72h	f	16178rp4qb	n	Tempat Blok S 13, Sekinchan, Lot 1
+Lai Farm	1zi7	-4cp	f	1fbfb8e4ey	2	Lot11185 Block S-15, Sekinchan Sit
+hay.paddy	1zif	-4sr	f	105tk3h2ry	2	PT.14544 ,Lorong 4,Kampung Baru Ki
+Sekinchan Paddy Factory & Paddy Museum	1zj5	-4sk	a	hqg9yha04n	2	Lot 9990 Jalan Tali Air 5 Ban 2
+Site A Sekinchan	1zl4	-4lk	a	3cd4de9s9y	2
+囍運小食坊 Restaurant Wins	1zlf	-4p8	f	2yxk372isu	2	NO 5E，TINGKAT BAWAH KEDAI JALAN MA
+华仔芒果园 Sekinchan Mango King	1zlj	-4oi	f	358qtf4nro	2	248, Lorong Empat
+Pantai Parit 7 Sekinchan	1zuq	-90y	a	1duu34grvm	f
+Jelapang Kiosk	1zuz	-7gd	f		2	Jalan Parit 7 Sungai Leman
+Siakap terbang sekinchan	1zwh	-8h4	f		19	jalan masjid
+Bawal Panas Abang Bomba	1zzl	-8qo	c	10o4om9356	2
+Gerai Mentarang Aji, Sekinchan	202c	-8r6	f	24akpbwsim	2	Jalan Sg Leman
+Aji Mentarang Bakar	202l	-8ro	f	1nb7o6lgtk	2
+Faridah mentarang bakar sekinchan	203b	-8sq	f	3wbusshy07	2	Pasir Panjang
+Warong Amai Mentarang	204n	-8vz	f	12a7tiz1j7	6	Jalan lapis, 1, Jalan Tali Air 7
+AZR Mentarang Fresh	2096	-8tb	f	10ppg0f8we	2	Lot 8659C, Jalan Parit 8
+Azr Seafood Fresh Lot 8698	2096	-8vf	f	114xinhhu9	2
+D Rimbun Inn Parit 8 Sekinchan	20bz	-995	a	1os5tsibu6	2	Parit 8
+Kopi.Sawah	20m1	-8qg	c		2	Kg Parit 8
+Sekinchan Restoran Cheff Adie	20m9	-5to	f	2sjwkji4dd	n	14203,Jalan Besar,Kampung Sungai L
+Yaya'SZ Kitchen	20o8	-8zk	f	11kv7cze7d	2	YayaSZ Kitchen, Jalan Parit 8
+V'U Coffee and Tea	20us	-7ze	c	14solblf4x	2	Lot 12468, Jalan Parit 8
+Marrybrown	20w7	-6zu	f	10wcjx0m9l	2	KM 67 Jalan Sabak Bernam Klang, Ta
+Warung Yusuf	20z9	-7lu	f	30cq4wzrv3	f
+Sekinchan	215n	-95y	a	4vnop05bll	9	Sekinchan
+Sekinchan	21q4	-9jv	a	4vnop05bll	9	Sekinchan
+Colek Dsawah	21y7	-6kc	c		2	Colek Dsawah
+D'santai SAWAH CAFE	226t	-7o0	c	1tea5xjeoz	2	4 Jalan Parit 12
+Syurga Nasi Lemak	227n	-9hr	f		2	254, Jalan Tali Air 9
+Char Kuew Tiaw Darat	22p6	-9kt	f	12g83cz5yy	2	LOT 15570 TALI AIR 9 BAN KENAL PAS
+D'wajan Klasik	22qw	-9vx	f		2	Jalan Tengah Parit 7
+pasar ahad	22wn	-68p	f		2	Ban Kenal
+Restoran Lembah Bernam	233e	-6ft	f	5fvek3oag8	2	Jalan Tali Air 9
+Sri Bandung Seaview	24ni	-b4c	f	31j0px5agt	2	Sungai Nibong
+Mee Bandung Udang Seaview	24nk	-b4j	f	41nyk7zqjf	2	Pantai batu 23 sg nibong
+Restoran Terapong	24o4	-b5i	f	103bmo4brw	2	Pantai Batu 23
+Mee Udang King Original	24ol	-b07	f	71cs2kj54s	2	Masjid, 23, Jalan Tengah Masjid
+Kg Batu 23 Sg Nibong	24oq	-asc	f	601onwl5v2	2
+Mee Kari Ceker	24p2	-ayc	f	3lf2k4h3r6	k	23 Jalan Nibong
+Warung Epul Parit 11	24p3	-7n3	f	132ffw4mkx	1i	Jalan Parit 11
+D'santai SAWAH CAFE	24xu	-a6a	c	1tea5xjeoz	2	4 Jalan Parit 12
+Cafe Warisan	252t	-87j	c		2	H3XV+F9
+Anjung Pool Villa	25ci	-8dm	a	12ii5i9avm	1f	Ban 2, Lot 13402, Jalan Tali Air 1
+Amin Seafood	25h4	-ah6	f	442eci0r4m	2	No.18 Pekan
+Satay Big Sungai Nibong	25jy	-ak6	f	506n1yng3t	f
+Sg.Nibong	25kd	-alu	f	15kv5vj5mf	f
+Sg Haji Dorani	25wb	-agw	a	3ouwv10txp	9
+Warung Abot	26dl	-bd9	f	2i17q1z3h5	9	Jalan Sungai Nipah Baroh
+Kantin SMKA Tun Rahah	26h3	-bmb	c	3gar1b30jy	9	Simpang 5
+Dapo Putih	26j5	-bht	c		9	Lot 27, 1, Jalan SMKA Tun Rahah,
+Wak Kerang Corner	26kl	-avx	f		2	Sungai Nibong
+Nasi Lemak Kukus Simpang 5	26s1	-bbb	f	zoh8nwb4r	9	Lot 10193 jalan tebuk, Jalan Simpa
+Pusat Pengedar & Pemborong Produk IKS Sungai Besar	26tu	-b7b	f	11yvztg7e7	9	ANIS COOKIES, Jalan Kuala Selangor
+Warung Ceo	26u2	-bjq	c	2tf3e706rx	9	Jalan Tebuk Sri Makmur
+Anis Cookies	26ua	-b6x	c	2h1f86gx5g	9	Jln Kuala Selangor - Teluk Intan
+Lepak Santai Lot 99	2721	-bbh	c	13yk2q1dp2	9	No.99, Pasar Mini
+Pekan Simpang Lima	272j	-bce	f	3a3jsk3ejn	9	Pekan Simpang Lima
+Gerai Makan Mak Etek	273d	-ba8	f		9	Simpang Lima
+Kedai makan dan minum	273f	-b9y	f	2q3fa9t77a	9	5 simpang lima sg besar Selangor p
+Kedai Kopi Abang Din Peket 100	27ct	-bsk	c	4u755r67i5	9	Peket 100
+Warung Pak Din Mentarang Bakar	27fw	-buf	f	fd1w4x1q77	9
+Din Mentarang	27ha	-bvi	f	11esq4lrcn	9
+Teratak Midina Seafood	27hs	-bwe	f	1itlgl9fj9	9	Kampung Peket 100
+Nasi Lemak Sotong Selonggok Sungai Besar	27kb	-cfn	f	3a1xfbf0v8	9	No 22, Sungai Nipah Baroh
+Bakso Tetangga	27o7	-c5o	f	11yhvc3z00	9	Kampung, Jalan Besar, Jalan Kasawa
+Edok Kerepek	27os	-cfc	f		9	No 3 Lorong Laverda
+Aneka Kerepek As-Syifa	27pc	-c5x	c	4xctsrt7p5	9	Lot 62, Peket 60
+Bakso Tetangga	27z7	-cma	f		9	U-turn Peket 20, Sungai Nipah
+Pasar Jerami	281j	-8os	f	10o9t45qqh	f	Jalan Ban Kenal
+Restoran Seafood Bandung Batu 23 Sg Nibong, Sekinchan Selangor	282x	-ddj	f		9	Batu 23
+mek changkat	2836	-ctx	c		9	Parit Changkat
+D' Muara Marine Park,Sabak Bernam	283f	-e1g	a	3o7vh2kkyi	9
+Muhafis Tomyam	283k	-ctn	f		9
+Restoran Pantai Dorani	284g	-dze	f	120h41abvw	9	RESTORAN DMUARA IKAN BAKAR
+Pak Hamka Ikan Bakar Original	285l	-dz0	f		9
+Laman Buluh Azr Mentarang	287a	-d1o	f		9	Lot 186, Jalan Pekan Selasa
+Kedai Man Beger	2899	-dtr	f	9tv8xwbk5u	9	Jalan Sg Haji Dorani
+F&S popcorn sg besar	28az	-ddw	c	3qvg769q1f	9	jln hj yunus pekan selasa lama sg 
+Jasmeen HomeDelight (JHD)	28b0	-b2w	c	255o3m1zzb	9	No. 16, Jalan Masjid, Parit 10 Bar
+Pekan Sg Besar	28eh	-dlw	f	3dog156fbm	9
+Nasz Kerepek	28il	-dgs	f	14l73iihmp	9	BERHADAPAN BHP PETROL, JALAN BESAR
+Jerami Ban Kenal	28ly	-9eg	f	10wx7otwlr	9	Jalan Terusan Utama
+Laman Choco	28pt	-cmv	f	19h3hdkx14	13	No.6, Jalan Parit 1
+Warung D'gerej	28vf	-cyc	f	zvh885uw8	9	32a, Jalan Parit 1 Sungai Panjang
+Restoran udang lipan	28vt	-ele	f	3hnadbwi03	9	B53
+La House Bahulu	28yc	-ed4	f	14w9gh4um5	9	NO 34 JALAN TAHFIZ KAMPUNG TEBOK M
+Warong aboy	28yr	-e64	f	bvr5d5v67s	9	sg hj dorani, Jalan tebok marso, T
+Homestay Sg. Haji Doraini	297u	-ceg	a	h3uzqd81pn	f
+Gerai Shamal	297w	-ae1	f		9	Jalan Terusan Utama
+Gerai Buah-Buahan FAMA Simpang 3 Logi	299d	-ehb	f	11jkouquyt	9
+中泰轩宴客厅	29bn	-fb2	f	4x11rbp46t	9	selangor
+Selera Kampung	29fx	-erm	f	3tpdhk85xr	9
+Kedai Simpang 3 Loji	29j2	-eso	f	1wj97vz1d5	9	28 Jalan 3
+Simpang 3 loji sg besar	29j9	-ekq	f	2q7v34ovkh	9
+Warung Nasi Padang	29jw	-ew1	f	1211042fwf	9
+Restoran Kak Mie	29nh	-eyc	f	3a9j90oreg	9	PT 2827, Jalan Sungai Limau
+Warong D'Laman Mak Nab	29ny	-bhg	f	10ir5az86m	9	Ban 3, Jalan Peket 20
+Laman Tebu Aidil	29so	-bsq	c	11n23kh7xy	9
+D'Bendang Abah Station	29x3	-cgg	f	11iox39iqv	9	parit 3 sungai haji dorani\n
+Nandong Global Food	29x4	-f6w	f	96o2eabjh3	9	Lot 9492 Jalan Besar Sungai Limau
+Cendol atok sg besar	29xf	-f6d	f	l7n49qnqay	9	Lot 9495, batu 8 1/2, Jalan Besar
+Agro Bazaar Nata De Coco	29zh	-f7q	f	3hk6rhmfif	9	Lot 9492, Jalan Besar, Sungai Lima
+Nandong Global Food	29zl	-f7u	f	96o2eabjh3	9	Lot 9492 Jalan Besar Sungai Limau
+Latte Locker	2aw5	-dnm	c		9	Parit 3
+Laman Bendang	2bbc	-d6c	f		9	Jalan Parit 4 Sungai Panjang
+Burger Sungai Panjang	2bjb	-d3u	f	lpg3s965sr	9	No 72 parit 11 Timur Sungai Panjan
+Kopi Embah Sungai Besar	2bjb	-d3u	c	7zxl8qrk0b	9	LOT5031 PARIT 12 JALAN SUNGAI PANJ
+Restoran Selera Rimba	2bjb	-d3u	f	3jh95z9dki	9	Kampung Belia 2 Sungai Panjang 453
+Hentian bendang	2bv8	-edk	f	3fxk5mpvrf	9	parit 13 sungai panjang
+Laman Tebu Aidil, Sungai Besar	2cfr	-f5f	f	10tgfnejrk	9	Parit 3 1/2 Sungai Haji Dorani
+Henna’s Cafe	2ckx	-d6t	c		9	Parit 6 Timur
+Burger Stop Western & Grill	2d1j	-c5v	f	176zhl04ad	9	parit 7 1/2 timur
+D'Bayu Impian Housestay	2dfi	-nu	a		9	No.33, Parit 16 Sungai Panjang, Su
+Cafe Pak Nondet	2dis	-bku	c	4gtnyk0m2r	9	Jalan Parit 9 Sungai Panjang
+Selera Rimba	2dk9	-1z5	f	2ukf3s8u1f	f
+Mail Lambong Corner	2dkg	-egt	f	a9d8dn892q	9	1, Parit 6 Barat
+Annaz Cottage Resort	2dm1	-d1w	a	6wo4f73pm4	9	Lot15972,Jalan Parit 8 1/2 Timur
+Cafe MRSM Sungai Besar	2dmc	-55o	c	5ed528pgy5	9	Mrsm Sungai Besar
+Villa Gemilang Homestay	2dp4	-dzy	a	55j0dtjk46	9	Jalan Parit 6/2 Timur
+Pasar Sehari Parit 16	2dx3	-5lv	f		9	Merbau Berdarah
+Parit Enam Sungai Besar	2e2e	-dzj	a	2heg5qfgv3	9
+Warung Wak Leman	2e4r	-5rd	f	2ko8uoodt7	e
+Hentian bendang	2eu3	-a5b	f	3fxk5mpvrf	9	parit 13 sungai panjang
+Denai Wild & Natural Fishing Park	2f15	-3ua	a	169jsndx1j	1b	1 Jalan Kampung
+My Place Cafe	2f1h	-aff	c	1144rvejlh	e	Jalan Klinik, Jalan Parit 12 Sunga
+Hentian bendang	2f8b	-9lb	f	3fxk5mpvrf	9	parit 13 sungai panjang
+Warung Haus Station	2fnu	-a2z	f	11myuda9fy	e	Jalan Tok Khalifah
+Kedai Helmi Karaoke Jalan Bagan Terap Sungai Besar	2gd5	-bpc	f	5jxfupevmr	f
+Ghumah KopiKaw Cafe	2gmr	-b64	c	10a9h0bkl1	e	Lot 156 Tanah Lesen Pekan
+Ayam Gunting Jibril	2gmx	-b3g	f		14
+Pasar Pagi Bagan Terap Sabak Bernam	2gmy	-b37	f	48ps08bws9	e
+Kecik Dcafe	2gnc	-b2t	c	1qu6amhvn9	e	Pekan Bagan Terap
+Ladang Dusun Rasau Perdana	2gzk	nc6	a	777uhw0in6	i
+Restoran Sentosa Raub	2h3h	1eez	f	9wzct127b8	8	PT4350, Jalan Raub/Bentong
+Pejoy Satay House	2h5r	n4h	c	474rw620uv	i	9, Jalan Makmur Utama
+Nona Tomyam	2h5w	n51	f	12h9fwvnxs	i	13, Jalan Makmur Utama
+Nasi Lemak Opah Nab	2h6r	msc	f	1e54qo4fjw	i
+Taman seri Wawasan raub	2het	1elx	f	kmq188aqvh	7
+Bubor Kampong Che Nuar	2hg9	mqg	f	4pi6p27ej9	i	1 Jln kg sg sekiah batu 7 Behrang 
+Durian Raub	2hq5	1cur	f	108t4xqc9q	3	IQMAL DURIAN RAUB
+Bukit Halia, Karak	2hqv	1egy	a	3x4u4kwti8	1g
+Kafeteria Uitm raub	2huq	1etk	c	2qfe6wsisj	7
+Cafe Sarjana	2hvk	1ewm	c	j6pn191ku7	7	Sarjana
+劳勿满天星	2hyi	1eaj	f	78iufyxxc5	1c
+Nasi Kandar Pokok Kelapa	2hyl	1e9z	f	g7jeqbt6sl	3	No.37, Jalan Wawasan 2
+Gerai Mdr Jalan Dato Abdullah	2hyv	1eca	f		3	Jalan Dato Abdullah
+Madiena Corner	2hzg	1ecq	f	73krzd9ahj	3	1,, Jalan Simpang Kallang
+Warung Kak Zan Nasi Kukus, Raub	2i0q	1ecr	f	153nkcnd4a	3	Jalan Raub-Bentong
+Kafeteria Kamsis	2i34	iza	c	8zi5nhebuv	f	Politeknik Sultan Azlan Shah
+Kantin Politeknik	2i5o	j9s	c	lknujkridp	10	Behrang stesyen
+Gerai Durian Tepi BHP	2ifo	1ee5	f	kxv854xqtc	3
+猫山王海鲜火锅	2ihz	1f5d	f	4ig8mirdp6	f
+Jalan Tras Kopitiam	2ijv	1ega	c		8	No 1
+Senara Hills Resort	2ijx	1efr	a	9gle5a8dkj	3	8 Jalan Tras
+Restoran Kaksu Nasi Ulam dan Masakan Panas Raub	2ik2	1efh	f	3sx040pv4k	3	Jalan Tras Kopitiam, Pt25497
+Golok SB	2io0	jzl	a	i3n4raltrz	u	No 3 jalan S felda sungai behrang
+Ais Kepal Behrang	2iog	j6m	f	fsdwm4hn5u	10
+Warong Chapati Brotherhood	2iow	j6c	f	10kdtxpilh	10	No. 12, Kampung Klan Halt, 3, Behr
+Unknown Venue	2ipc	1ehx	f		3	Jalan Bentong - Gua Musang
+Capati Telur Goyang	2iqm	j5p	f	8t7qs6tcdt	10	No.12, Kampung Klan Halt 3
+Restoran Mama	2is8	1hg4	f	1co149lldg	t	P-11-G .Jalan BG2,Pusat Perniagaan
+Kedai Makan Mak Timah	2ism	j6w	f	32bp1o90pb	10	simpang masuk
+ADMIN PR	2iso	1eio	c	4izetqqyr1	3	PT 14573 TAMAN RAUB JAYA 3
+Ladang Dusun Rasau Perdana	2ity	ojg	a	777uhw0in6	i
+不一样食坊	2ixq	1ek7	f	11i4junh88	3	440, taman raub 3
+Taman Raub Jaya 2	2iy2	1eud	a	38tutka0of	3	Jalan 4
+Labu Labi Restaurant and Cafe	2iz6	1eqy	c	101w5mpeer	3	Pusat Komersial, no 8 , tingkat ba
+Gerai Kak Ngah	2j1t	1es1	f	1emuw67rfx	3
+Taman Permai, Raub	2j2g	1eo6	a	2pg4wdmeii	3
+Dataran Musang King	2j45	1etp	f	8tyo92jv05	3	lot 19926, Jalan Tras
+Restaurant Mualaf	2j62	1eqx	f		3	Taman Bistari
+Hikmah Kopi	2j6g	1er3	c	11cysz0xb5	3
+TOK BAK Campsite	2j78	ndv	a	zzw8t7n95	i	Kg Orang Asli Chinggung Behrang Ul
+Makan D’Warung	2j80	-fd0	f	zza5bi1ki	1h
+JA Campsite TBC2	2j9n	njq	a	137cbvqjk6	i	Kampung Orang Asli Chinggung Behra
+Roti Kaya Junus	2j9z	j10	c		u	North–South Expressway
+Harold's Bread	2ja5	j0w	c	zwxjd28u5	y	KM 382.8, Lebuhraya Bidor
+Taman rotan tunggal,raub	2ja6	1dyf	a	27m0nxbfax	3
+甜心茶餐室	2jbb	1ewb	f	2pq5g54uct	3
+祥记飯店	2jbr	1ewb	f	f98ufv4yyn	3
+Gerai Dim Sum Wen Lok	2jc3	1ewd	f	1cv0jxgih2	3
+Baskin-Robbins	2jdw	izv	c	i9pf77on73	f	R&R Tapah Northbound
+Raub Town	2jh6	1evj	a	1ztzae0z1j	3
+Restoran Rasa Rindu	2jhi	1ev7	f	gukwq5ht9m	3	1, Lebuhraya Kuala Lumpur - Gua Mu
+Kedai Nasi Berlauk Raub	2jhj	1eu6	f	lf004n5fgd	3
+Warung Atap Hijau - Ayam Penyet Ayam Kampung	2ji7	io7	f	j5lak8visw	0	No. 30, Jalan Baru, Kg. Klan Halt 
+Kiosk D'Sungai Batu Malim	2jia	1eg5	f	2vu0f7amv6	3
+Taman Raub Utama	2jio	1ein	a	1pdwdkiml8	3
+Rock Mountain	2jn9	1m9v	a	fbi34ot5aj	11	Lot PT6900(A), Kampung Sungai Ruan
+Bukit Changkat Asa Tanjung Malim Perak	2jne	mzw	a	kwrwq5j80g	i	Tanjung Malim PERAK
+Nasi Vanggey Besout	2jpg	5ww	f	2457m2kuzh	z	163, jalan seroja
+Azmi Steam Tempoyak	2jq6	1etb	f	3p62yakl29	3	lot 1001
+Raub Fresh Fruits	2jr1	1eho	f	3jdx2zy7wh	3	9, Jalan Tan Tiong
+Taman Melati, Raub	2jre	1f1f	a	1egex44svj	3
+Restoran Najath	2jrf	1eso	f	1y4d90mgec	3	Unnamed Road
+Happy Chicken	2jrp	1ehv	f	cdpd1zg1c4	3	Jalan Dato' Abdullah
+Ah Fatt Restoran	2jrs	1ei5	f	cnkmtqezc5	3	No. 12, Lorong Tun Razak, 27600 Ra
+Rui Kee Kopitiam 瑞记茶室	2jsw	1eka	c		3	33 Jalan Tan Tiong
+M&J Cafe	2jt4	1eme	c	35wd0a9yyo	3	43 pusat perniagaan raub
+乐轩酒家	2jt6	1erb	f	2jetm8xhkx	3	LOT 4350 （GRN 41773), MUKIM TERAS 
+師傅茶餐廳 Master Kopitiam	2jt9	1emx	c	avipqldoil	3	MY Pahang Raub 47 pusat perniagaan
+Restoran Kaksu Nasi Ulam dan Masakan Panas Raub	2jtd	1emz	f	3sx040pv4k	3	Jalan Tras Kopitiam, Pt25497
+Sabaidee Raub	2jtd	1emz	f	1196s23l43	3	106-A KEDAI KOPI KWONG HENG SEMPAL
+Sweet corner dessert & coffee house	2jts	1eny	c	11rcodgon1	3	100,lorong purtra raub 2,pusat per
+Raub SYC Hainan Kopitiam	2jts	1enx	c	2oni6ev964	3	NO 30, pusat perniagaan
+No 30 pusat Perniagaan raub 正宗海南茶室	2jtt	1eny	c	iyxjjx3x46	3	No 30 pusat perniagaan raub..正宗海南茶
+Sushi King Raub	2ju3	1epd	f	26lgm5hyoh	3	No. 6, Pusat Perniagaan Raub, Jala
+Laman Venture Restaurant	2ju9	1epj	f	5ndlhxtb3y	3	193. Jalan Putra Raub, Pusat Perni
+Raub Garden	2ju9	1epj	c	1svksdplhu	3	193, Jalan Putra Raub, Pusat Perni
+Hadji Aiskrim Raub	2jue	1enw	c	zx6f68c28	3	No. 4, Bangunan LKNP\nJALAN TENGKU
+Domino's	2juf	1epj	f	k5m2vxet0v	3	5, Jalan Tras
+Anok Chorey	2juh	1eo3	f	2ga1wu4703	3	Jalan Tan Tiong
+KopiLoc Cafe	2juh	1em1	c	2o574h6xv3	3	29 Pusat Perniagaan
+TapauKidz	2jui	1efc	f	41xqy5gczh	3	No 6 Gerai MDR
+Awiera Tomyam	2juq	1epi	f	1z19s8wv4o	3	1906, Lebuhraya Kuala Lumpur - Gua
+East Coast Coffee House	2juu	1emk	c	eg5h5lrjdj	3	No 27, Pusat Perniagaan
+Warung Chef	2juv	1epn	f		3	No 3 Bangunan Kedai Sebelah IPD
+KFC RAUB 2	2jux	1epd	f		f	No.1, Pusat Perniagaan Raub, 27600
+矮仔炒粿条	2jvn	1eqp	f		8	Street Side Stall
+Ai Zhai Chao Guey Tiao	2jvx	1eqs	f		3	Jalan Tun Razak
+Ratha Curry Fish Head	2jvx	1eps	f	19nrmf71px	3	2, Jalan Tun Razak
+Ratha Baru Restaurant	2jvy	1eps	f	13yxep4nrg	3	82, Jalan Tun Razak, 26700, Raub, 
+Secret Recipe Raub	2jwd	1epy	c	1h6aordbnb	3	75 Jalan Tun Razak, Sepang
+118 Coffee House财有壹壹发茶餐室	2jwg	1e0z	c	10ilryo9ra	3	117-118 Ground Floor Bandar Raub P
+永记面包饼家	2jwi	1epq	c	12aqbyjk65	3	72,Jalan Tun Razak
+Restoran Ah Fatt	2jwj	1ern	f	1p96nvgolz	3	No. 12, Jalan Tun Razak
+Raub Town	2jwo	1eou	a	1ztzae0z1j	3
+阿发酒家	2jwp	1erb	f	1qfhrojmy0	3
+Alya tomyam	2jwr	1enh	f		8	Jalan Dato Abdullah
+FR Rose Kitchen	2jx2	1en3	f		3	PT 6293, Jalan Dato Abdullah, BAND
+Kim Fah Biscuit & New Tea House	2jx4	1enl	c	2tbbc8th02	3	40 Jalan Dato' Abdullah
+Rm Malaya Value Mart	2jx4	1epm	f	4xwj5kzfbp	3
+Malaya Kopitiam	2jx9	1epw	c		7	Jalan Bibby
+錦華餅家	2jxc	1enm	c	2zknkutz3z	3	馬來西亞, Jalan Dato Abdullah
+Kedai Kopi Danish Lee	2jxe	1er4	c	4ctojgh0np	3	21C , JALAN TUN RAZAK, 27600
+Raub Papa Cafe	2jxe	1er4	c	zy1liki49	3	9,jalan tun razak
+亚發海鲜酒家	2jxg	1er1	f	d6uaksht4t	3	12,Lorong Tun Razak,27600 Raub ，Pa
+Ah Tok Restaurant	2jxi	1en4	f		3	Jalan Dato Abdullah
+IchiZen Japanese Restaurant	2jxn	1ei7	f	b43lvmqvon	3	No. 9
+三分甜 Little Sweet	2jxp	1eia	c	zrvpiq8fx	3
+七号茶室 7even Kopitiam	2jxr	1eh2	c	zxwvrkmv7	w	13 Jalan Bukit Idaman 6
+Lemon tree bistro & cafe	2jxr	1ehc	c	4lm0vv5w7p	3	MY Pahang Raub DATARAN BUKIT IDAMA
+Pahang Raub Tong Nam Bee	2jxt	1epy	f	18v0vwj5n7	3	55, Jalan Tun Razak
+劳勿东南美茶室	2jxu	1eq1	c	13s907usgz	3	No, 55, Jalan Tun Razak, 27600, Ra
+Katok Mookata	2jxw	1ehb	f	n96rnhh8op	3	K9,k10,k11,k12, dat bukit idaman, 
+MK Dessert House	2jy3	1ej0	f	10nfmm68ud	3	Dataran Bukit Idaman
+Your Girl Yogurt Cafe	2jy8	1eiq	c	1272bpul0p	3
+Cendol Gemuk	2jy9	1eik	f	f7dlpkrn8e	3	No.7. Dataran Bukit Idaman
+OldTown White Coffee Raub	2jye	1ejg	c	11dvjugbq1	3	Jalan Pasar
+劳勿糖水巷	2jyg	1eic	c	zoox6n2q5	3	BESIDE DEWAN MCA, LORONG TUN RAZAK
+ORENS bakery house	2jyi	1enj	c		3	23 Jalan Dato' Abdullah
+Pin Cha	2jyk	1er6	c	10fm9nd8lj	3	Dewan MCA, Jalan Tun Razak
+Restoran D'Sungai	2jyk	1en1	f	f5fmgmcri4	3
+JJ Tom Yam	2jyl	1ei0	f	69onfgitfp	3	K13
+BOTH KAFE	2jyn	1ejl	c	3i9i52dv7z	3	No 133, Perniagaan Putra Raub
+Tapak Lepak Junior	2jyw	1eji	c	110ivcnw6s	3	K20, Dataran Bukit Idaman, Jalan P
+客廣坊	2jyw	1epv	f	11dd2n3msp	3	35, Jalan Tun Razak
+Yim Kopi	2jyx	1eqd	c	152ckthht2	3	HADAPAN, 43, Lorong Tun Razak
+Restoran Ratu Rasa	2jyy	1en1	f	1wx42onkew	3	38, Bangunan UMNO, Jalan Dato' Abd
+墨易轩	2jz0	1ehk	a	11mh2csqt3	3	26A, Dataran Bukit Idaman, Jalan P
+Section Head CafÉ	2jzi	1ena	c	glpu5i2e4o	3	40, Pusat Perniagaan 27600
+TastyCream	2jzr	1end	c	gxz2730xds	3	18, Jalan Dato Abdullah
+Raub Pasar	2jzr	1emt	f	26x4gzifya	3
+Kedai Kopi Sun Yuen Cheong	2k04	1epr	c	326zeeesoq	3	25, Jalan Tun Razak
+Zuraini Cake	2k05	1el8	c	zyem8vndh	3	2, Jalan Pasar
+新源昌海南咖啡	2k06	1epp	c	5ygex79rp5	3	25 Jalan Tun Razak 27600 Raub Paha
+Arked Mara Raub	2k0x	1emh	f	4a8hq6fqnz	3	Jalan Dato' Abdullah
+Restoran Nasi Kandar Raub	2k14	1en2	f		3	Jalan Dato' Abdullah
+Restoran Habib Maju	2k15	1en4	f	agvocoikwb	3	Jalan Dato Abdullah
+Taman Sentosa Indah	2k18	1e74	a	121bwhispq	3
+劳勿亚督中西餐馆 - Restoran Ah Tok	2k1c	1en6	f	zz7d78ub0	3	PT 6291, Jalan Dato' Abdullah
+Restoran Damodaran	2k1e	1ena	f	agvocoikwb	3	7, Jalan Dato Abdullah
+Raub Durian Fruity Orchard - 劳勿丰收果园	2k1i	1eo3	a	1vu5f8ybgx	3	Raub pahang
+新巴力姐妹猪肠粉	2k26	1en1	f	12lsa5syt2	3	Kampung Baharu Sempalit Hilir, 276
+剪吧 Flawless Hair Studio	2k2f	1enn	a	ziici3bop	3	25 dataran bukit idaman
+HYE Coffee	2k2k	1end	c	128lec01h6	3	NO93A PUTRA RAUB
+Together Cafe Raub	2k2k	1end	c	zq13fld7f	3	190 Pusat Putra Raub
+Putra Burger	2k2k	1en6	f	1b5k9u37wi	3	Bus Station
+Restoran Hanis Husna	2k2p	1enu	f	1lpxbe10bf	3
+Restoran Abe Nik	2k2r	1enx	f	112jlb26bp	3	NO 8 BANGUNAN LKNP,, JALAN TENGKU 
+Pekan Sehari Raub	2k2s	1eoe	f	1npj4g6har	3	Jalan Padang
+Restoran New Tea House	2k3c	1enc	f	ki5fr535s9	3	40 Jalan Dato' Abdullah
+Taman Kenanga , Raub , Pahang	2k3v	1eoq	a	jgf93z5y6k	3
+乐轩酒楼	2k3v	1eoq	f	7m5txv1zze	1c
+劳勿亚发海鲜饭店	2k3v	1eoq	f	l8gtaw6i4y	3
+Raub Night Bazaar	2k48	1eoq	f	1sxzzztxt6	3	Dataran
+Restoran Sri Malinja	2k4n	1eqa	f	2dp93m4xb4	3	No 1, Gerai MUIP, Restoran Sri Mal
+Perpustakaan Awam Daerah Raub	2k4r	1ei9	a	12sv5tuskq	3	Jalan Dato Abdullah
+kedai makan Duan Murtabak selera orang pahang	2k4s	1eql	f	7f3gae6dwc	3
+Plaza Serbaguna Dataran Raub	2k54	1eo8	a	nnn9716hx1	3
+Food Court Sebelah Masjid	2k55	1eqi	f	5458z6g2gq	3
+Mandarin Hill Kopitiam 东山茶室	2k5c	1ejk	c	1rvilhvxix	3	2 Bangunan, Kelab Raub, Jalan Dato
+Warung Mee Udang dan Nasi Dagang Kak Zee	2k5g	1er0	f	36p9snuvwx	3
+Restoran Kaksu Nasi Ulam dan Masakan Panas Raub	2k5l	1ep3	f	3sx040pv4k	3	Jalan Tras Kopitiam, Pt25497
+Restoran Mualaf	2k5n	1eoj	f		3	Dataran Raub
+Masakan kampung Raub pahang	2k5o	1ep5	f	3wlc92coyj	3	No 1, bazaar wakaf Rakyat masjid t
+Moonlight Grill & Tavern House	2k5q	1ejj	f	1s0iawc6it	3	No 3 , Bangunan, Kelab Raub, Jalan
+Soup Station Raub	2k5v	1epa	f	1o480urn2d	3	No 5,Bazar Wakaf MUIP (dalam kawas
+Teh Halia Raub	2k60	1eoa	f	152t497p6n	3
+Warung tepi masjid	2k6a	1ero	f	3ylw85a2np	3
+Nasi Kukus Ayam Berempah Nairah	2k7a	1eim	f	1jan36se1u	3	No 5
+Kedai Kopi 1Malaysia Kudus	2k85	1efi	c	522ibi3w3l	7	Bawah Pokok Jati Depan JKR
+Restauran Mai Shah D'Sempalit	2k8d	1fkp	f		3	Kampung Melayu Sempalit
+Haslam Cafe Bawah Pokok	2k8e	1eg5	c	3ovqiyc4o7	3	Bawah Pokok (Depan Pejabat RISDA R
+天下	2k8v	1eyc	f	5ectmfvatm	3
+Old place	2k9b	1exv	f	10tbdecunv	3	Jalan Lipis
+Warung AIR Kelapa Pandan	2k9d	1evm	f	ij971msr5z	3	Kg Gali Hilir
+Laman Venture Restaurant	2k9i	1eog	f	5ndlhxtb3y	3	193. Jalan Putra Raub, Pusat Perni
+Marrybrown	2k9m	1enf	f	5bzqxhp5km	3	Jalan Tengku Abdul Samad
+Restoran Taman Ria	2ka9	1eyt	f	jiac6werhv	3	5174, Jalan Lipis
+Stor Woksyop Jkr Raub	2kaq	1edz	f	2bs8mtkuby	3
+TEN TEN Raub	2kar	1el2	a	10995ad7at	3	47 Jalan Perdagangan 4
+Kitea.Cafe Raub	2kat	1ena	c	157tyl820d	3	47 Jalan Perdagangan 4
+RAUB Station	2kb5	1em1	f	3pknocfjm6	3	TAMAN TASEK JALAN BUKIT KOMAN
+劳勿小食中心	2kb9	1ezs	f	1fzfm3f0s7	3
+Coffee Xpress Raub	2kbb	1eyh	c	2ho9gitbt3	3	112, Jalan Lipis
+Restaurant Sin Choy Lee	2kbb	1eyg	f	2ty33gin4o	3	112, Jalan Lipis
+Kedai Kopi 663	2kbd	1eyz	c	10lu146t8f	7	109, Jalan Lipis
+Roti Canai Station	2kbe	1elk	f	egjipp1gma	3	pusat perdagangan 27600
+新才利	2kbg	1eyu	f	1nnm0u02xo	3
+Bandar Raub Perdana	2kbr	1eyw	a	beo9jz5zih	3
+McCafé	2kbs	1f0d	c		f	Lot 10, Jalan Lipis, 27600, Pahang
+McDonald's	2kbs	1f0d	f		f	Lot 10, Jalan Lipis, 27600, Pahang
+KC hotpot 朝天火锅	2kce	1f69	f	zpcq457kw	7	Raub
+金陵海鲜酒家	2kch	1f6t	f	a2y7zpa6ld	3
+Restaurant Kim Leng	2kco	1f6c	f	408ci843tb	7
+Pizza Hut	2kcy	1f4z	f	dp5z5ljg2j	3	54, Lebuhraya Kuala Lumpur - Gua M
+99美食中心（Raub）	2kd8	1f46	f	35wfru53ew	3	Lot 6619-C , Bandar Raub Perdana
+田由强烧腊-田记	2kd8	1f46	f	112axs4cee	3	118, Bandar Raub Perdana
+118 Coffee House	2kd9	1f65	c	11ofoey2zt	3
+Pustaka Pertama	2kdw	1f3n	f	12s48sfcga	3	13, Jalan Lipis
+Restoran Labak	2ke0	1f2l	f	401wve8cx3	3	Depan BSN
+Restoran Raub Perdana Cafe Tomyam Corner	2ke1	1f4j	c	90ora8clv3	3	27600, Unnamed Rd
+佈记面档 Kedai Mee	2kem	1enz	f	2h2oc1vsrh	3
+红茶馆raub	2kev	1f5l	c	cfc76cwygy	3
+银城健康素食馆	2kf5	1f89	f	33qjs38jrd	3
+Hong Cafe	2kf6	1f5m	c	1mv0vd2ck8	3	22, Lebuhraya Kuala Lumpur - Gua M
+Poh Kee Mee Stall	2kfb	1ep9	f		3	Jalan Tengku Abdul Samad
+Raub Bukit Koman Food Court	2kfh	1epv	f	12gk69zix7	3
+Raub New Hawker Center	2kfi	1epg	f	bbeyz8jjfk	3
+Raub Kopitiam	2kfm	1f8p	c	1nhbdij5bt	3	no.44 bandar perdana. 27600
+Restoran Selera Kampung	2kfn	1f8e	f	8exc550cmc	7	46, Jalan Lipis
+布記乾撈面	2kfr	1epy	f	3bfknbc1x8	3
+Kedai Mee Poh Kee	2kfs	1epr	f	1inm14kdvh	3
+KFC	2kfx	1f76	f	aa1jx2xefd	7	No. 32, Bandar Perdana Raub
+99 Food Court	2kfy	1f9t	f		3	LOT 6619-C , BANDAR RAUB PERDANA
+Yuan Taste Restaurant	2kg4	1f7d	f		3	No.36, Bandar Raub Perdana
+Pekan Raub, Pahang	2kgm	1f8h	a	4oez05dwpa	3
+Restoran Ehsan	2kh4	1f8j	f	2d7a9zn9kp	3	29 Jalan Tun Ismail
+Restoran Shah Basheer	2kh7	1f8h	f	zvbgka9gu	3	27600, Unnamed Road
+Snowtime Dessert Cafe	2khx	1fa2	c	10ncd2zz3p	3	Jalan Lipis
+Restoran Anjung Seri Santai	2khx	1f8d	f	5qacfco8we	3	Lot 1008, Jalan Lipis
+尊园海鲜饭店	2ki1	1fre	f	zlxuy5ffz	7	174, Kampung Sempalit
+Stall Jambu Jebat	2kid	1fdj	c		3	Simpang Trafic Light
+Thailand Tom Yam	2kie	1frm	f	75ce5wbixo	7	Sempalit
+Restaurant Xiao Hei	2kih	1fpe	f	44slebvclx	7	149, Lorong 21
+Fong Kwee Restaurant	2kj6	1g75	f	2nju93elo7	7
+矮脚茶室	2kje	1fpx	c	2ydfwlg6k0	7	No.199, Jalan 2
+房贵茶室	2kjf	1g7c	f	3pu1vys37o	7
+明辉咖啡室	2kjs	1fqd	c	2fbdbqoj1l	7
+Sempalit Cafe	2kjt	1fq9	c	34odzst3v0	7	199, Kampung Sempalit
+吉祥素食馆	2kjx	1fje	f	htus7q1opg	7
+Warung Number 1	2kk5	1ffo	f	1y70illj2t	3	Kampung Baharu Sempalit Hilir
+Gerai sri kallang raub	2kkb	1fgp	f	3l2zod55gs	8	Simpang kallang
+Boy Cafe	2kkc	1fl8	c	1lfcwtzrg0	7	92, Jalan 1
+Restoran Vegetarian	2kkt	1fp4	f	742fvs5qph	7	No.90 B
+新巴力姐妹猪肠粉	2kkw	1fp7	f	12lsa5syt2	3	Kampung Baharu Sempalit Hilir, 276
+光兴茶室	2kl7	1foq	c	elmz0wm67h	7
+Medan Selera London	2kla	1fgv	f	97pikayun8	3	27600 Lot 11361, Mukim Gali Semapa
+All About Cakes	2klc	1fgs	c	11rul9a7v1	3	28 Dataran Bukit Idaman Jalan Pasa
+Nasi Ayam Bagus	2klc	1fgs	f	2hc4qci4y9	3	Tiga Tiga Food Avenue LSH33 Sentul
+Perpustakaan Tun Abdul Razak Kampus Raub	2klc	1fgs	a	4uqdbsyqa5	7
+R N R Dong	2klc	1fgs	f	1014374732	3	Hentian R & R Dong, Kg. Kuala Gali
+Simpang Kalang, Raub	2klc	1fgs	a	1kjlld0apj	3
+乡村咖啡店	2klh	1g35	c	nyj6af7e2u	3	T-55 , Kampung Sempalit , 27600 Ra
+Alan Cafe 亚伦中西餐馆	2kln	1g7t	c	11qefapf2t	3	1, Taman Emas Sempalit,
+伦敦小食中心	2klq	1ffx	f	jsury0p0uh	7
+泳利茶室	2klx	1fir	f	20z6sxrmtf	3
+Kedai Makan Yuki	2kly	1fny	f	j5fs1jrdjc	7
+友记烧腊饭店	2kly	1fny	f	1ep0cebl05	7
+Yoon Lee Bak Kut Teh	2km1	1fj6	f	1ufczwmd1n	3
+MiKai Hainan Chicken Rice	2km5	1fgf	f		3	Medan Selera London
+London Foodcourt	2km7	1fge	c	2xee25ged7	3
+Kedai Makanan and Minuman Fortune Life	2kmq	1fv6	f	2dgbxa8dy3	7
+163旺旺玉小炒	2kmu	1fug	f	cf4xjdhwyy	3	NO 199 KG SEMPALIT
+Kunci mamak	2kn4	1fkd	f	1gs1mzm4sc	7
+Kim Leng Kopitiam	2kn4	1ftn	c	1nfyxk0knr	7	Kampung Baharu Sempalit Hilir
+Masakan kampung Raub pahang	2kn8	1e1t	f	3wlc92coyj	3	No 1, bazaar wakaf Rakyat masjid t
+Restaurant Kim Leng	2knb	1ftb	f	408ci843tb	7
+新巴力聚宝楼餐室	2knx	1fna	f	ifzh3d1gbh	3	新巴力新村
+阿龙茶室	2kp0	1frs	c	33u1xz6vj7	3
+Kafe Ah Loong Pork Noodles	2kph	1frv	c	edjfxp85cn	7
+家乡美食	2kpx	1g23	f	5j0mcgfdj3	7
+Taman Tasik Raub	2kqt	1elp	a	137lvoolnt	3
+Awiera Tomyam	2kv8	1e0d	f	2wzlatziaz	3	Awiera Tomyam Pusat Perniagaan Rau
+Gerai Norfian's	2kva	1dzp	f	3crmmv6eb7	7
+D'Honey Corner	2kvs	1fd8	f	11ke8c4stz	3	Simpang Kallang
+Ayam Penyet 202	2kvz	1egy	f	11e0gl1d3b	3	Jalan Tengku Abdul Samad
+鸿顺美食中心	2kwz	1fr8	f	csn3sxuti4	3	sepalit mukim gali
+Ikiyo Cafe Raub	2kx0	1fr6	c	zlcbd3ia8	3	LOT 3 TF VALUE MART RAUB
+JJ Tomyam	2kx0	1fr6	f	6frzm5qh6v	3	26, Dataran Bukit Idaman
+Kdai palan	2kxd	1egd	f	1a8m3kb6rn	7	Medan selera
+KOH Authentic Durian Taste	2ky7	1l61	f	5cketj47ty	7	NO:406$407,Jalan Besar,Kampung Sun
+Nasi Ayam Bagus	2l1a	1g4n	f	2hc4qci4y9	3	Tiga Tiga Food Avenue LSH33 Sentul
+Lubuk Semak. Ulu Dong	2l1b	1g47	a	2yml1z5fq2	3
+Taman Muhibbah	2l30	1e3h	a	11ev1notc4	3	jalan cheroh
+Tealive	2l3a	1eiu	c	zsxyhnsik	3	118, Lorong Putra Raub 2
+Laman Venture Restaurant (Raub Garden Cafe)	2l50	1eim	c		3	193, Jalan Putra Raub
+Taman Simpang Kalang	2l78	1fd7	a	dee0wt1fyw	3	Taman Simpang Kallang, Raub, Pahan
+十號茶樓 10Kopitiam Raub	2l7e	1eg9	c		3	NO33, LORONG PUTRA RAUB 1, PUSAT P
+Nasi Budget Letops Raub	2l9i	1fdk	f	2ff9ghm4wa	3	26 Jalan Lestari Utama Taman Amali
+Taman Bandar	2l9w	1eg8	a	21a30w8e01	7
+双溪兰	2la7	1l1l	c	101tlbh1u3	7	Sungai Ruan
+Móh KODE	2lb5	1fbs	c	f07fmhws9r	3	No.11 Kedai Pekan Benta
+黄漢记酒家	2lbr	1dwa	f	3tazgyagpu	3	159, C5
+Wong Hon Kee	2lbt	1dw9	f	1ltl1fmj9s	3	Jalan Cheroh
+阿娥面挡	2lbw	1dw9	f	4ttmfru7xm	3	324-A, Jln Cheroh - Batu Malim
+阿娥面档 Madam Wong Noodle Stall	2lce	1dw1	f		3	Sg Lui
+yoshiiyogurt	2lcy	1fam	c	14dbfbpok8	7	Simpang Empat, Taman, Jalan Simpan
+118 Coffee House财有壹壹发茶餐室	2ld7	1f6s	c	10ilryo9ra	3	117-118 Ground Floor Bandar Raub P
+Atuxgali Burgers & Drinks	2ld7	1f6s	c	142vk1qwnv	3	Masjid Tengku Abu Bakar
+Damo Kari Ayam Sempalit	2ld7	1f6s	f	10vmnd7t1g	7	No.189 Kampung Baru Sempalit
+KFC	2ld7	1f76	f	aa1jx2xefd	7	No. 32, Bandar Perdana Raub
+Kitea.Cafe Raub	2ld7	1f6s	c	157tyl820d	3	47 Jalan Perdagangan 4
+Taman Kemajuan, Raub	2ld7	1f6s	a	3sgm3aacz5	7	Raub
+Warung char kueh tiaw along pelita	2ld7	1f6s	f	zmb9snjc2	7
+三分甜 Little Sweet	2ld7	1f6s	c	zrvpiq8fx	3
+Taman Medan Indah Sg. Lui美景花园	2ld9	1dny	f	1131b4nqc4	3
+Restoran Sun Keng San 新景山茶室	2ld9	1l2q	c	10bz84x6wb	7
+阿贵茶餐室	2lea	1l3g	f	2njlcuwj6c	7	Unnamed Road
+Char Kuey Teow, Taman Amalina Lestari	2lef	1fpk	f	8rdz3w82sp	3	Taman Amalina Lestari
+M'dan Ayam Goreng	2leh	1fp7	f	gqefqq18ev	7	NO44, Jalan Leatari 1
+双溪兰西餐厅	2lej	1l2h	c	50hm936p88	7
+Ikan Bakar Sri Tanjong 2	2lek	1fot	f	8quarsyauc	3	43, Jalan Lestari 17
+Gerai No.1 - Marhaini Mat Enda	2leo	1f7b	f		3	Gerai No.1
+Rumah Kueh Raub	2ler	1fq6	f	zl7cdwjbh	3	no 47
+唐朝 Dynasty Bistro	2lew	1hec	f	10bwftmufy	3	27 , kawasan perindustri ringan km
+Richiamo Raub	2lew	1for	c		3	No 38&39
+Restoran kak siti	2lew	1fiz	f	6fxhr8k81v	3
+Planet Cendol	2lf4	1fl0	f	15om93m4s8	3
+Along nasi lemak	2lfj	1ecx	f	2kbv5aqh72	7
+Warung roti canai sebelah kedai satay pak harun	2lfj	1ecl	f		3	Dekat Hospital
+Koh Cacao Farm Enterpise	2lfn	1ky6	a	hly8m85ijs	7	5,Taman Bunga Matahari,Sungai Ruan
+双溪兰	2lfr	1kzf	c	101tlbh1u3	7	Sungai Ruan
+Pak Harun Satay 哈伦伯沙爹	2lfr	1ecp	f	816vf7ql66	3
+Sg Ruan	2lfw	1kx4	f	222lep1048	7	no8a,jalan besar sungai ruan
+Luna by Nana	2lg1	1ech	a	10uynykqm7	3	300, C153
+Taman Melewar	2lg7	1ktz	a	l5ytzaliju	7
+Selera Muhibbah	2lg8	1ece	f	4sp60hm6db	3	Jalan Tengku Abdul Samad
+Restoran How Sei Kai	2lge	1duv	f	28wl90ut9s	3	159, C5
+Hari Coner	2lgn	1f7r	f	10cd0nof01	7	359, Taman Kemajuan
+Nasi Kukus Ayam Dara	2lgq	1e8i	f	1ol541nhy9	3
+Sinn Loong Foodstuff Traders 勝榮食品行	2lhe	1erk	f	kn0y24nqyb	7	PT7451, Simpang Kallang
+Gerai Sri Kallang	2lhm	1eyt	f	3l2zod55gs	7	Simpang Kallang
+Sungai Ruan Chicken Wing	2lhq	1kz0	f	1dm9jt7733	7	sungai ruan new village Dataran Su
+De' Sate Sungai Lui	2lht	1du7	f	3q3f6od4df	3
+De'sate Sg. Lui	2lht	1du7	c	3q3f6od4df	3	Sungai Lui, Raub Pahang
+Bulatan Bukit Koman	2lht	1e9o	f	4ajvqvb5nu	3
+Kilang Kacang Sinn Loong	2lhw	1ewm	f	19nekepztn	7	Jalan Simpang Kallang
+Asam Pedas Hulu Bernam- Lubuk Selero	2lhx	mk3	f	10zlk8q9qq	i	1 Jalan Bernam 9/1
+Lepak Kundo	2li3	1eys	f	149s5dajc9	7
+My Cafe 忆时光	2li5	1hd1	c	22ulsiyud5	7	57 Jalan Lipis
+NBBK Char Kuey Teow	2li7	1eaz	f	gue2mfr4hk	3
+Cendol Gemuk	2lic	1ebl	c	1t799eeeyu	7	Bukit Koman
+Along Burgers & Western	2lih	1ebz	f	65083fextd	3	No. 37, Taman Muhibbah Bukit Koman
+大發饮食 Grand Huat Group	2lip	1l0n	f	12ltczdvwj	7	No 1 ,Taman mawar impian, sungai r
+超·日式料理	2liu	1l0f	f	2utf3dqeno	7	Jln Puteri
+Western Food, Bukit Koman	2ljj	1ech	f	2hsokyo26i	3
+双溪兰巴刹	2lk4	1kxd	f	228lywfsq4	7	Sg.ruan
+双溪兰东昇海鲜楼	2llf	1kxl	f	105ya7q44p	7
+你锺意茶餐室	2lnd	1kxj	f	2508mq8p0h	7	10，Taman Mawar Sungai Ruan
+Hadji Aiskrim Raub	2lnw	1ff3	c	zx6f68c28	3	No. 4, Bangunan LKNP\nJALAN TENGKU
+初堂	2lo5	1kup	f	zvg6sl2do	7	4,JALAN BESAR SUNGAI RUAN
+Hakkabit Hotpot & BBQ	2lql	1dr5	f	zit70jzux	3	9170, Jln Cheroh - Batu Malim
+劳勿著名客家传统茶粿	2lqu	1ed3	f	5x5f2xoeuj	7	4, Jalan Besar,
+大众海鲜饭店	2lqw	1ksa	f	1rkdey8o2p	7
+Warung F & F	2lsh	1dpr	f	4u0840qx6w	3
+Restoran Rabung	2lwu	1doy	f	12tw5uazk3	3	Ground Floor, No.3, Lorong Taman M
+田由强烧腊-田记	2lxd	1e7l	f	112axs4cee	3	118, Bandar Raub Perdana
+Kedai Makanan Teng Yu Keong 田由强饭店(田记)	2lxg	1e7t	f	15la8zn4qq	7	Jalan Bukit Komen
+永泰饼家 Chop Yoon Thye (奀麻仔茶粿)	2lxp	1e8t	c	15lutghs62	7	Jalan Bukit Komen
+武吉公满蔡豆腐批发商	2lxx	1eee	f	15kyz74eq7	l	121 Jalan Bukit
+Dewan Taman Mutiara	2m0r	1dpo	a		8	Jalan Taman Mutiara
+Akma Absyah Tomyam Gerai Siam	2m10	1dpz	f	6r7kq8byc4	7	Taman Mutiara
+Air Terjun Sg Bil Tg Malim Perak	2m37	mt1	a	1ojbg6dqps	0
+Air Terjun Sg Bil Tg Malim Perak	2m3k	mhb	a	1ojbg6dqps	0
+我是吃奀麻仔（永泰）茶果长大的！！	2m3n	1e92	c	193ykt74n2	3	no11,bukit koman
+Laman Rindu Campsite	2m3w	n7y	a		u	Kampung Sungai Bil
+Hasimah Yoon RNR Tol Lama Slim River	2m54	gkl	f	5c8e0b32q1	0	Jalan toll lama
+Taman Mutiara Raub Pahang	2m5b	1dt5	a	12rr4oz0f0	3
+劳勿亚发海鲜饭店	2m6e	1dsi	f	l8gtaw6i4y	3
+Kedai Bawah Kelapa Sawit	2m88	1knk	c	1ydogzlpwf	f
+Pasar lyn Ibrahim	2m8c	fhl	f	14jjdby5wo	0	114 Jalan Kampung Perhentian
+Warong Sarapan Pagi	2m9g	1dgy	f		3	9290, Lorong Sempam Baru 7, Kampun
+Gerai Mee Kari	2mb4	1dkl	f	575dm1fghx	f	Kg Sempam Baru
+Mee Udang Kg Sempam	2mdd	1dim	f	sar893kjf4	1a
+Double Happiness Restaurant	2mdn	fj0	f		u	No 1 Jalan Meranti Yang Ming
+Gopeng Agrotech	2mel	1i96	c	5nju30u5ht	7	Gopeng Agrotech Jalan pintu padang
+Taman Kenanga , Raub , Pahang	2mfo	1hjk	a	jgf93z5y6k	3
+Nasi Ayam Bonda SK	2mi7	1hvp	f	136p3qwigz	7
+Taman Tasik YDP	2mic	g74	a	27v7z54ltq	0	Taman Tasik Ydp
+TR TomYam House	2mir	g9k	f	2koxp09n9f	0	109 Persiaran Slim Permai 4
+Ana Balun	2mj7	g9e	f	11o65v8svl	0	10, Persiaran Slim Permai 1
+Door Field Village	2mjf	1hf1	a	1r6nm24jcg	3
+Warung Man Burger	2mju	g8q	f	g6phls0hgj	0	Lot 01, Psn, Persiaran Slim Permai
+Restoran Al Hakeem Maju	2mlt	1hdh	f	300mcb3wrm	3
+Penang Char Kuey Teow Abang J	2mlw	1he6	f	3zpnagvpqb	3	99speedmart, Depan
+Kak Ton Tomyam	2mn3	1hez	f	5k01yhs589	3	Federal Rte 8
+Kedai Makan Pak Ngah Pian & Tok Abas	2mnd	1hen	f		3	Taman Kurnia Jaya
+Restoran Pak Ngah & Mak Ngah	2mnd	1hen	f	lcm1zjravc	3	Depan Sekolah Menengah Sains Tengk
+Balun Cafe	2mng	gak	c	11j0he84t2	0	Jln Kampung Balun
+Musse Cafe	2mo0	ft8	c	kq8wugjrwq	0	Persiaran Wisma
+Restoran Along	2mob	1hfc	f	fjl5mbfez8	3
+Restoran Gerbang Malam	2mp9	1hg1	f	2ua7qbw1l5	3	Lebuhraya Kuala Lumpur - Gua Musan
+Kilang Roti Mokhtar	2mtb	fvz	c	1u7mfr56yl	0	1, Kampung Masjid Lama
+Pasar Malam Slim River	2mtk	fsv	f	4uo92os33t	0
+Restoran Sahasfiza	2mtl	ftb	f	11vbonn65n	0
+Pasar Tani Slim River	2mug	fr5	f	321wf2nk8u	0
+Restoran Kurnia	2mv4	fr2	f	en99qtkeoi	0	619, Jalan Ahmad Boestaman
+Gerai Noor Satay	2mwc	fpn	f	1q5hkdkycd	0	624, Jalan Ahmad Boestaman
+Medan Selera Slim River	2mwl	fp7	c	3vp2ftcyoq	0
+Arked Mara,Slim River	2mwo	fp8	a	499dguhack	0	6 Jalan Ahmad Boestamam
+Three CT Cake	2mwx	fri	c	254ccexvu6	0	101 bangunan mara, Lrg Stesen
+Nor Satay	2mx8	fpt	f	5kyj6j42dz	0	slim river
+tasik Balun	2mya	hmb	a	ji8o4feg6g	f	Lake
+珍姐小食店 Kakak Chan	2myb	flp	f	jeu9fsmx5t	0	18, Jalan Kampung Baru
+面佬餐厅 Restaurant Uncle Mee	2n1d	fl9	f	zsnb4ftev	0	100,Jalan Sekolah,Kg Baru
+Taman Desamas Raub	2n1u	1hrs	a	dn7tcp5ckx	x
+Taman Pergola Tanjong Malim	2n1v	fop	a	j54kg3rac9	0
+Restoran JX	2n24	fjx	f	3j7bexkiqo	0
+Taman Rekreasi, Slim River	2n29	fof	a	7djfookfys	0	Off Jalan Mahkamah
+Restoran Pak Engku	2n53	1hkq	f	7x8ogdbonx	j	Federal Rte 8
+Golok SB	2n5x	ffj	a	i3n4raltrz	u	No 3 jalan S felda sungai behrang
+Star Gaming Coffee	2n5x	ffj	c	1046e4mf5p	0	63A-A, Jalan Perdana 3, Pusat Pern
+Risda Eco Park, Ulu Slim	2n5x	ffj	a	ex2jtah0gp	0
+Kafetaria Mualim	2n62	fpq	c		u	106, Jalan Mahkamah, Taman Indah
+Restoran mohamed yusoof	2n6i	fig	f	2kflzqy5fp	0	No 135,kampung baru slim river, Ja
+Restoran KC Teh Wong	2n70	fi4	f	1206dj1hv5	0	133, Jalan Kampung Baru
+Nor Satay	2n7f	fkg	f	5kyj6j42dz	0	slim river
+TR TomYam House	2n7f	fkg	f	2koxp09n9f	0	109 Persiaran Slim Permai 4
+White Rain House	2n8a	fek	c		u	195
+Restoran Sri Baba Bakala	2nac	fh3	f		u	Federal Route 1
+ABC Gerai Kayu	2nbz	7wn	c		5	Felda Gunung Besout 2
+Campsite Tanjung Tuah	2ndf	lzj	a	33lsqv9q30	u	Lot 226, Chalet & Campsite Tanjung
+Aniya Kitchen	2ndo	7ng	f		5	Felda Gunung Besout 2
+Taman Amalina Perdana	2ndu	1cut	a	12nznii61e	3
+Restoran Selera Pantai Timur	2nf4	1hjz	f		3	Kg Gali Tengah
+Selera Tomyam Pantai Timur	2nfc	1hk2	f	bffm491s2g	j
+Restaurant Double Happiness 新双喜酒家	2nfv	fa7	f	14vp0c3sd1	0	1 Jalan Meranti
+Xiang Mei	2nfv	fa6	f	3c5kjnfkia	0
+福成酒家, Slim River	2ng1	faa	f	5y4mvv7ozu	0	17 Jalan Mahsuri
+Taman Seroja, Slim River	2ng7	f9u	a	h2fa4cpxet	0
+Nasi Ayam Penyet Auam Golek	2nge	fbc	f	1zt26rn2q8	0
+DeeMins Bakery	2ngi	7fu	c	12ezo6blso	5	3225 Felda Gunung Besout 03
+醉月楼酒家	2nk3	f8r	f	bgjv0pc1ku	0
+Shadow (pub&Karaoke)	2nm4	fc5	a		u	Bandar Baru (near 2020)
+The Mountain Cafe	2nn6	fc5	c	11c7euqw0s	0
+Restoran Senduk Patah	2nnr	f78	f	gyejwt7xnw	0	Jalan Lama
+Pasaraya Borong Sakan Slim River	2nnv	f6m	a	iqd5idg4lt	0	Jalan Mahsuri
+福成洒家	2noy	f5p	f	1ladbod2i5	0	25 Jalan Mahsuri
+Fook Seng Restaurant	2np7	f5w	f	6zk6lf7fts	0	25, Jalan Mahsuri
+Dzie Bakery Cafe	2nqf	f7u	c	g81wegzp2p	0
+Pak Awang Gearbox	2nqo	79r	f	22mn8gtc87	5	365, felda gunung besout 1
+KFC	2nqp	f7o	f	b7wcps3vad	0	No. 8 & 10, Jln Makmur Utama
+Taman Slim Jaya	2nqz	f1v	a	1ywpfptw7k	0
+Restoran Beriyani Maju Jaya	2nrz	f3p	f	2ojy6debqb	0
+Restoran Mr Tomyam Seafood	2nsb	f3e	f	a949s1la6y	0	44, 40, Jalan Limau Bali
+Boss Patin	2nst	fa7	f	10pb4olk2o	0	13, Persiaran Makmur
+Sweet Secret Bakery	2nsu	f92	c	711xqsy1qz	0	Jln Makmur Utama
+ADii Kopi	2nsz	79s	c	12qjotszxh	5	Felda Gunung Besout 1
+Nara Tomyam SR	2ntf	fa8	f	g2s5pku247	0	27 A, Persiaran Makmur
+Taman Seri Mas	2nth	ez6	a	57jo3ohvig	0	Taman Seri Mas
+TR Tomyam House	2nud	ey4	f	11aioptfq8	0	Lot 109A, Persiaran slim perdana 4
+Idola Steamboat & Grill	2nuq	eyv	f	256etfgh4u	0	No 103A-A, Jalan Perdana 4, Pusat 
+Taman Slim Makmur	2nvb	fh1	a	6p3vok3t5z	0
+Twin Star Reflexology & Massage Wellness Spa	2nvg	exc	a	69kosb26x7	0	89-A, Jalan perdana 5
+Secret Recipe	2nvu	f0o	c	3na687rzxe	0	93 Jalan Perdana 4
+KY Restoran	2nvv	f0t	f	48bhfxnlzp	0	Laundrybar Pusat Perniagaan Slim P
+Nasi Ayam Penyet Ambia	2nw4	ez9	f	2b4lpu2syr	0	82 Jalan Perdana 5
+Mixue	2nw4	ez2	c		u	80, Jalan Perdana 5
+Pasaraya RAKAN	2nwb	evs	c	12mkctdtjp	0	Laundrybar Pusat Perniagaan Slim P
+TZ Burger	2nx2	74q	f	1334mka9xi	5	No Comment
+Restoran Sahabat Ramai RMJ	2nxl	ewb	f	3av9mugki8	0	43A-A, Jalan Perdana 2
+Dewan semai bakti felda gunung besout 01	2nxu	6sv	a		5	Felda Gunung Besout 01
+Kidsdo PLT	2o0d	ewy	f	10ahpg62de	0	8-A, Jalan Perdana 7
+Warung Soto & Satay @ Felda Besout 1	2o11	6tz	f	1k9rb48dtr	5
+Medan Selera @ Felda Gunung Besout 1	2o1d	6u6	c	fyvaw5ii6l	5
+Kia Garden	2o1q	mkg	a		u	Kampung Orang Asli Jerawok, Slim V
+Cipai Cafe	2o1y	6u0	c	3hdjt1sz7n	5
+Coconut Shake Besout	2o32	730	c	54uq1xqo0r	5	no 103 felda gunung besout 01sungk
+Kedai Rojak Famous	2o6i	1hn4	f	231reyyie6	j
+Alimat Old Town @ Felda Besout 01	2oca	6ol	c	1fr5dclgxd	5
+Dusun Staycation Slim River	2ocq	ln1	a	6lzyok43q6	0	Dusun Staycation,
+Restorand Briyani maju jaya	2ocr	ln1	f	104nzppr9s	0	Slim, Perak, Malaysia
+Unggun Trolak	2ocr	ln1	a	13j37mlnia	0	jalan besout 5
+Tanjung Ikan Bakar	2od8	exn	f	11ay4afbsk	0	Restaurant Tanjung Ikan Bakar
+Jelu Agro Farm	2odu	1hle	a	2wo53kt1ju	3	Lot 2240 Kg Gali Tengah
+Kedai Kopi Slim Village	2oeb	ll2	c	j6etesii1r	0	Jalan Taylor
+Nasi Lemak Cik Nab	2ofd	ljy	f	105fn3dwt1	0	pekan slim village
+Restoran Habeeb	2ofg	lm4	f	1n9i2hdrgq	0	35800, Slim Village, 17, Jalan Tay
+Day's Toast 多士站	2osr	1bov	f	111bqegzuk	d	61A Jalan Lapangan Siber 2
+Restoran PitStop Sri Timur	2p0m	1hij	f	9bkl9xmoae	3
+R&R Elmina	2p3o	ete	c	ltv5dt1crr	0
+Kedai Makan Bob	2pet	1hi1	f	10gmwy35j7	j	Jalan Lipis
+Duan Murtabak Roti Canai Kari Kambing	2pk2	1hhi	f		h	96 Jalan Lipis
+Chalet & Campsite Tanjung Tuah	2q33	mus	a	zvs6ebtcg	o	kampung piong
+Cik Ani Corner	2qrh	1lmq	f		h	2007
+Chalet & Campsite Tanjung Tuah	2r71	n12	a	zvs6ebtcg	o	kampung piong
+Taman Perumahan Makmur Lechar Jaya	2rcf	1ivd	a	zhioauhog	3
+Restoran Ikan Patin, Pekan Dong, Raub Pahang	2rjc	1hpf	f	iybvoxxypz	h
+Kedai Mak Itam, Dong,Raub	2ru3	1hqu	f	la2stbvm96	h
+Kg Dong	2ru9	1hvc	a	4vxo7649ju	h	Kg Dong
+Warung Dong	2rub	1hqu	f	cixd6njb0s	h
+Kedai Kupi	2rv2	1hsc	f	403kwvl9k7	h	Unnamed Road
+Jeram SPA	2rv9	1hr0	a	1ecx2ddk7a	h	Bangunan MARA Dong Dong
+JPKK Kampung Lechar & Tanjung Putus	2rvq	1itq	f	2x0wj4qtcl	3	Batu 1,kampung lechar
+Jeram SPA	2rvr	1iz9	a	1ecx2ddk7a	h	Bangunan MARA Dong
+Tapak Pasar Rabu,Dong,Raub	2rvr	1hqe	f	1cc6c33c3n	h
+Wak Corner	2rwr	1hr1	f		3	Pekan Dong
+D Kuinin Cafe	2s2z	mx4	c	75orrra6pt	0
+Taman Bintang Cheroh（Yu-Yee）	2s3j	1bky	a	25t3ojlte2	v
+Taman Lechar Makmur	2s4y	1i67	a	2h4x8tmh4r	h
+Warung Mak Chu	2sbt	1hnb	f	h6s70qyjaa	h	Depan Balai Polis Dong
+Ah Wei Noodle House	2sgn	1bhn	f	37k6jjaxsw	v
+Sala Thai	2siy	1blu	f	5errf6fse9	v	Laman Pesona
+Pesona Restaurant	2sjd	1bls	f	10a3bim0rr	v	Raub, Pahang, Malaysia
+喜家火锅 Hejia Steamboat	2sjq	1bmm	f	12a25i9621	v	Laman Pesona Resort & Spa
+Laman Pesona Swimming Pool	2skn	1bm6	a	2pi8ys23jm	v
+Restoran Sentosa	2skz	1bep	f	ka6zxy1a5p	v	Kampung Baru
+快乐餐馆	2sli	1bem	f	1uwrduo37u	v	290,Kampung Baru Cheroh
+Kedai Kopi Kin Mee	2sm3	1bcg	c		3	166 Jalan Cheroh - Batu Malim
+Masjid Kg. Melayu Cheroh	2sn2	1b74	a		3	Jalan Raub
+Restoran M & A Maju	2sne	1bch	f		3	169 Jalan Cheroh - Batu Malim
+Warung D Kampung Cheroh	2sud	1b95	f	znz98m4ku	v	No 22 Kampung Melayu, Jalan Cheroh
+Hentian Rehat & Rawat Dong	2sy6	1hm9	a	4fhrtrgj5z	q
+Hentian Rehat & Rawat Kuala Gali Raub	2sym	1hnc	f	cts5k3ji78	f
+Roti Canai Terbang Trolak Selatan	2szo	e3b	f	1tojsrpln5	5
+Keropok Lekor Raub	2t4w	1hm4	f	6q9iemmwf5	h	Selera mama
+Ayam Cheese Leleh Trolak	2tov	elm	f	b4pz6rolbu	5	372, Jalan Tauhid
+Taman Rekreasi, Slim River	2tp5	ee9	a	7djfookfys	0	Off Jalan Mahkamah
+Felda Trolak Selatan	2tpy	e7q	a	46oot91vfv	5
+Lepak Dan Rehat	2tti	eee	c	3if80dsyd5	5
+Simpang Trolak	2u0w	bib	f	50ari5kstt	5	trolak
+Gadafi Tomyam	2u2p	b9f	f	1nsdarcdnh	5	Simpang Felda Trolak Utara
+Medan Selera Feldajaya Trolak	2ukz	b8j	f	3gbgmddhx1	5
+Anjung Restoran & Katering	2uxl	b1r	f	35jx5m7d8p	5	Institute Latihan Felda
+Warung ArifNoor Corner	2vej	bri	f	1139iu7sc2	5	WARUNG ARIFNOOR CORNER DEPAN KILAN
+Sungai Taman Selesa Felda Trolak Timur	2veu	ge6	a	1c5uo3kgw0	5	Felda Trolak Timur
+Warung Remy D’Rimba	2vm3	apq	f		5	Felda Residence Trolak
+Hub Mamasab Felda Trolak Sungkai	2vrf	cms	c	10auds5cz5	5	NO 43 JALAN MASJID,FELDA TROLAK UT
+Sungai Taman Selesa Felda Trolak Timur	2vst	gwb	a	1c5uo3kgw0	5	Felda Trolak Timur
+Putu Perak Kelapa Pandan	2vy7	c9l	f	5szky47g2b	5	302 Jalan FELDA Trolak Utara
+Hub Mamasab Felda Trolak Sungkai	2w2s	c0v	c	10auds5cz5	5	NO 43 JALAN MASJID,FELDA TROLAK UT
+Sungai Taman Selesa Felda Trolak Timur	2w2s	c0v	a	1c5uo3kgw0	5	Felda Trolak Timur
+Hub Mamasab Felda Trolak Sungkai	2wbq	cn1	c	10auds5cz5	5	NO 43 JALAN MASJID,FELDA TROLAK UT
+Warung Impian Raub	2wir	1hpt	f	103qram05s	8	Kampung Kuala Dong Dong
+Dusun PakNgah Samat	2wqs	1ijm	a	11rgrst81x	r	kampung paya Terap, Perik ,Mukim K
+Warong Azmi Sate Kg Rukam	2wsb	1hro	f		3	Kg Rukam Sega Raub
+Kampung Peruang, Benta, Kuala Lipis	2xb8	1lc1	f	19vxy1j3er	1d	benta
+Pasar Malam Night Market 2019	2xd1	19aj	f	121xup7hw6	q	Jalan Raub-Sungai Koyan
+Nasi Lemak Rokam	2xqf	1hyl	f	35ygyrjvor	1e
+Kenangan Coffee	2y1i	-bop	c		a	27 (Ground Floor)
+Kiosk D'sungai	2yc8	18y4	c		3	Tepi Sungai Batu Malim
+Prod Dept Central Medicare	2yfk	-6o9	a	34gt6lfowx	a	Chgkt Jong
+Mak Onah Nasi Lemak Rokam	2yiu	1i9w	f	zqegqh762	3	Batu 24, Kampung Jeruas, Sega
+Taman Desa Mulia,Teluk Intan	2yiv	-f42	a	3o6z9mvhwa	a
+Gerai Roti Canai Sungkai	2yk6	99p	c	j3001pkas0	5	Simpang Hot Springs
+Restoran Shakir	2ymf	95t	f	40m8000wod	5
+Taman Desa Mulia,Teluk Intan	2ynw	-faa	a	3o6z9mvhwa	a
+Nasi Ayam Salai Al-Jadid	2ynz	94x	f	103bbnr8ki	5
+Warong Mak Ummi	2yox	94t	f	zw8bsvzlj	5	68, Jalan Tiga
+Kampung Tersusun Padang Tembak	2yq5	-cx5	a	2vag2zeqtx	a	Jalan Padang Tembak
+Kedai Kopi Qiqi Kopitiam	2yth	-exy	c	114xuiatrv	a	Lorong 2
+Taman Bersatu, Teluk Intan	2yuh	-ev8	a	2ksz345kpx	a	Taman Bersatu 2
+Taman Desa Bakti, Teluk Intan	2yup	-f71	a	1wlwlbjtd1	a	1 Jalan Bakti
+Taman Kota Muhibbah	2yvd	-eah	a	31hea1cn58	a	Lorong 4
+Kopi Mampir	2yve	-btm	c	11l9iez9vl	a	Lot 4690 batu3 kampung selabak
+Taman Desa Bakti, Teluk Intan	2ywk	-f9j	a	1wlwlbjtd1	a	1 Jalan Bakti
+Restoran Anson Ikan Bakar	2yxq	-eue	f		a	Batu 8
+Nasi Ayam Salai Al-Jadid	2yy8	8xl	f	103bbnr8ki	5
+Gerai Pak Yus Charkoytiaw	2z0j	-eu2	f	129p6ervcv	a	Kampung Cerah Padang Tembak Dalam
+美艺素小食	2z0x	-esg	f	zr7u4duo3	a	No.320 Laluan Intan 5 Taman Intan 
+Warung Mat Dan Pokok Pelam	2z3t	-eid	f	kydxaqjvhj	a	Taman Intan Mas
+Matdan western	2z42	-eim	f	3h567kukov	a	Unnamed Road
+D'Lereng Bukit Corner	2z4o	dcl	f	hzc0hzh6te	5	Jalan hotspring Felda Sungai Klah
+Nasi Lemak Bonda Zah	2z4p	-d0m	f	6u2egne2ei	a	Kampung Padang Tembak
+Selabak Corner	2z51	-bwr	f	84j0b48ql1	a	No, 57
+Chickjun Cafe	2z5b	-cpw	c	11wdapdqz7	a	No.10, Deret, Kedai Masjidut Taqwa
+Taman Intan Mas 3	2z5m	-ee5	a	1kzasfeot3	a	78 Lorong 4
+Gerai Pak Yus Charkoytiaw	2z5y	-dj1	f	129p6ervcv	a	Kampung Cerah Padang Tembak Dalam
+Baiti Jannati, Taman Intan Baiduri, Teluk Intan	2z60	-e8i	a	3jhwkj39ee	a	Lorong Baiduri 1
+Dinopium Hill Campground	2z7p	15g1	a	30ar6iwlnd	s	Kampung Ulu Sungai
+Zuha Tomyam, Kg Langkap, Bidor	2z7p	-5fv	f	51l9oncn9v	12	Jalan Bidor
+Cendol Laksa	2z7q	-csr	f	g4h7cnmcy7	a	36000, Jalan Padang Tembak
+Warung Makanan & Minuman Nor Jahiroh	2z9p	-d0m	f	3hlz32df48	a
+Mat Frozen	2zal	-d2u	f	46hkipupjp	a	52, Jalan Padang Tembak
+聚福海鲜饭店	2zc1	-eup	f	1qe64i9bd3	a	I don't know
+Tmn melati t.intan	2zcr	-dz7	a	284s5vbgi5	a
+Mee Kari King	2zcx	-dsw	f	fw9xq4yify	a	23 Jalan Perkasa 1
+Nasi Bamboo Sungai Klah	2zd7	8pj	f	at3vi31e1w	5	No 149 Kampung Buloh Telor
+Restoran Gulai Kawah Umbut Pisang	2zd8	8pj	f	2xytsn8cua	5	33G, Jalan Sentral Sungkai 2
+Intan Casket Teluk Intan Funeral Services	2zd8	-aww	a	1rfztenp13	a	Lot V-4, Bt. 4, Medan Retna, Jln. 
+Kedai makanan & minuman yap e san (123饮食中心）	2zdn	-ewu	f	1le5qgqta7	a	1 Lorong 1
+RNR 38 Sungkai	2zdo	96y	f	71rpn5nkri	f	R&R
+Nasi Bamboo Motivasi	2zdq	8pg	f	12uzz7utrx	5	Kampung Buloh Telor, 35600 Sungkai
+Restoran S.Sayang	2zds	-dm2	f		a	Jalan Padang Tembak
+Restoran Zhia Xiang	2ze0	-ewq	f	6cuux5p1hz	a	Lorong 1
+TEN TEN Teluk Intan	2zfl	-dh4	a	129vop6esn	a	No 8-12, Lorong Satu, Jalan Changk
+Nasi Lemak T.C	2zfr	-dbj	f		a	Jalan Padang Tembak, 36000 Teluk I
+Taman Perkasa	2zge	-dvq	a	1z81tdmfx2	a
+Tapah R&R	2zgm	8x8	f	27okpscqqi	5	rnr
+Padang Tembak	2zgq	-dj0	c	3j3al5w5rw	a	Jalan Padang Tembak
+Restoran Soto Sri Sayang	2zgr	-de2	f	4btwokya96	a	Jalan Padang Tembak
+Stadium Mini SMK Seri Kandi	2zgt	-deo	a	103lanizgk	a	Jalan Padang Tembak
+burgerBOSS	2zhh	-dfn	c	13de0yucz9	a	Lorong 1
+Flora Cafe	2zht	-b72	c		a	Angsoka Hotel 24 Jalan Changkat Jo
+Alisa Homestay	2zhy	8uy	a		5	16 Jalan Mewah 3
+Diyana tomyam	2zip	-dif	f	1pp2smet4z	a	Jalan Padang Tembak
+Gerai Pak Yus Charkoytiaw	2ziq	-dik	f	129p6ervcv	a	Kampung Cerah Padang Tembak Dalam
+Taman Sri Idaman	2zir	-dqk	a	220rda0u03	a	Lorong 4
+Bazar Ramadhan Kg Selabak	2zkj	-dm2	f		a	Simpang 3 Kg Selabak
+Taman Rekreasi Air Panas	2zlv	exs	a	24gxvw4kc9	f	Sg Klah
+Little Teow Chew Kopitiam	2zma	-ezj	c	ztssgck3s	a	79, jalan industri 1
+Swee Kong Kopitiam	2zmj	-ezs	c	11guao5o5d	a
+Mini Stadium Smk Seri Kandi	2zmm	-bzb	a	3ejvs6rpsz	a	Jalan Padang Tembak
+818 Kopitiam	2zms	-ezt	c	2kc0m1f9ua	a	Jjalan Sultan Abdullah
+Sungai Klah Hot Springs	2zn1	ewz	a	1n0uninvb3	5
+安顺茶坊	2znf	-f0h	c	2m30g3mc7i	a	88 Jalan Industri 1
+Padang Tembak, Teluk Intan	2zno	-dzg	a	1pom24vbg0	a
+Indigo Hill Mountain	2zny	xgr	a	101shw3qmn	f	Raub, Tras, 都赖
+星旺美食園	2zo1	-f0c	f	4wxarmyvt6	a
+Pasar Malam Padang Tembak	2zo6	-e2t	f		a	Jalan Padang Tembak, Rumah Awam Pa
+Rumbia Cafe	2zoo	exu	c	abybot3lv8	5
+Restoran Upmah Farzana Corner	2zp4	8ck	f	8c2ki2hrsx	5	21, A187
+Senja Cafe by Vission Lady - Sungkai	2zpf	8f9	c	a7jxkmk1h0	5	No 1, Bazar Mara, Jalan Sekolah
+Mamak Upmah	2zpi	8cj	f		5	No. 5
+Meranti Coffee House	2zpi	erk	c	14k94fkinp	5	Felda Hot Spring
+Kok Thye Restaurant	2zpl	-edo	f	4174kg1w2p	a
+Restoran Sun Kee	2zrb	8jn	f	a3iypm8qgx	5
+Nasi lemak uncle	2zrd	8c5	f	5afueisezd	5	Jalan Pekan Lama
+全记	2zrg	8f2	f	j66oyd93ww	5	Sungkai, Perak
+Mutiara Seafood	2zrg	-evf	f	gkvukmsf5h	a	Jalan Maharajalela
+新记盐焗鸡	2zrh	8jd	f	3yvb5lxug2	5	C45, Kampong Baru
+Yik Nei Seik	2zro	8e8	f		5	No 2, Jalan Pasar Lama
+Sungkai Chinese Glutton Square	2zrp	8fx	f	2y24t10rik	5	21, A187
+Sungkai新记茶室	2zrr	8hk	c	3evlqm2r3d	5
+团聚酒楼	2zs0	8f2	f	lifv2zgcsk	5
+聚园茶餐厅 Choi Yuen Kedai Makanan	2zs2	8f5	f	2z718dwi5j	5	21, A187
+Sungkai-宋溪新村纯手工板面	2zs5	8ez	f	12ak736dld	5	JALAN KELAB,SUNGKAI
+Medan Selera Padang Tembak	2zs5	-e32	f	4snbv1pq2x	a	Lorong Bulan
+kedai kek nur muslim	2zsw	8m0	c	22ips6x2z2	5	Sungkai, Perak, Malaysia
+Bazaar Nanas Kampung Selabak	2zt0	-bs2	f	34lnh2d7hn	a	Jalan Padang Tembak
+KOK 88 茶餐室	2zt8	8kc	f	zkls6j68w	5	NO.4 JALAN KELAB
+Cendol Tingkap Trolak	2ztf	8lu	f	12p6qupd5e	5	cendol tingkap trolak
+Ladang Narborough, Sungkai	2ztf	8lu	a	21qk1ax0v6	5
+Animal Village	2ztn	etm	a	10dg1zdc0k	5	Hot Springs Sg Klah, Jalan Hot Spr
+Nasi Lemak Kampung	2ztz	8k1	f	2i9vjc2q08	5
+1188 Kopitiam	2zua	8c4	c	g0f9lic1u3	5
+Kampung Perlok Lama	2zum	cyr	f	1g44lm4y01	5	Lot 2062 Kg Perlok Lama
+Hk Bathmasree Tea Stall	2zuw	8bv	f		5	LOT PT 681, NO. 3,
+Cendol & Rojak Wilayah Trolak	2zv2	8cb	f	1t7kcinqgj	5
+Restoran Kambing Kambing	2zvd	-brn	f	11hlw1xyn1	a	Unnamed Road
+Taman Orkid 2, Batu 12, Teluk Intan	2zvj	-2qf	a	e0qir4vmyo	12
+Kedai Nasi Lemak Yusuff Jr Corner	2zwa	8jz	f	go6cszv0qw	5	Petronas, No 1, Tepi, Jln Besar
+Taman syarikat melayu,sungkai	2zxk	8gc	a	1se8ag8uc8	5	Sungkai
+Mus Tomyam	2zxk	8jq	f	1ujuqdij8r	5
+Kampung Perlok Lama	2zxm	cqt	f	1g44lm4y01	5	Lot 2062 Kg Perlok Lama
+Taman Okid Jaya,Sungkai	2zxv	8p3	a	378qd9f9xy	5
+Kedai Makan Depan Balai Polis Sungkai	2zy5	8d5	f		5	Jalan Besar
+A.Ajmal Restaurant	2zys	-eu5	f	1x5c9e8fdr	a
+Anson Sport Centre	2zyw	-esy	a	2rquacyt9y	a
+Ahma Kopi	2zyy	-esw	c	126yfro44z	a	Jalan Maharajalela
+Cendol Sungkai	2zzc	8ik	f	5bwu3r3pkk	5	38, Taman Syarikat Melayu
+Taman Seri Setia, Teluk Intan	300r	-dxp	a	23am7ksr7o	a	376 Jalan Meranti

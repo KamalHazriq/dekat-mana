@@ -3,11 +3,14 @@ import { fold, hasLocation, type Place } from '../lib/places'
 import { breaks, isEveryday, squashWords, wordsOf as spoken, type Word } from '../lib/words'
 import type { Candidate } from './backend'
 import { searchOpenStreetMap } from './osm'
+import { SQUARES } from './squares'
 
 /**
- * A copy of the open Overture directory for the Klang Valley, kept with the
- * app. Searching it needs no key and sends nothing anywhere, so it can answer
- * on every letter typed. It is fetched the first time it is needed.
+ * A copy of the open Overture directory for Malaysia, kept with the app.
+ * Searching it needs no key and sends nothing anywhere, so it can answer on
+ * every letter typed. The Klang Valley is fetched the first time it is needed,
+ * and the rest a square of one degree at a time, where somebody is or looks.
+ * Everything fetched goes into one book, which only grows: a line keeps its number.
  */
 interface Directory {
   names: string[]
@@ -27,52 +30,88 @@ const square = (lat: number, lng: number) => Math.floor(lat / SIDE) * 100_000 + 
 /** Base 36 numbers longer than 10 digits do not fit in a plain number. */
 const big36 = (s: string) => [...s].reduce((t, c) => t * 36n + BigInt(parseInt(c, 36)), 0n).toString()
 
-export function loadDirectory(): Promise<Directory> {
+/** The book with the Klang Valley, and with what there is around each of these points. */
+export async function loadDirectory(...around: (Point | null | undefined)[]): Promise<Directory> {
   loading ??= fetch(FILE)
     .then((r) => {
       if (!r.ok) throw new Error(`directory ${r.status}`)
       return r.text()
     })
-    .then(readGently)
+    .then((t) => readGently(t))
     .catch((e) => {
       loading = null
       throw e
     })
-  return loading
+  const d = await loading
+  await Promise.all([...new Set(around.flatMap((p) => (p ? squaresBy(p) : [])))].map((k) => addSquare(d, k)))
+  return d
+}
+
+/** How far around a point the directory has to reach, in degrees: about 33 km. */
+const REACH = 0.3
+/** The files to have for a point: its own square of one degree, and those whose edge is near. */
+export function squaresBy(p: Point): string[] {
+  const out = new Set<string>()
+  for (const dy of [-REACH, 0, REACH]) for (const dx of [-REACH, 0, REACH]) out.add(`${Math.floor(p.lat + dy)}-${Math.floor(p.lng + dx)}`)
+  return [...out].filter((k) => SQUARES.has(k))
+}
+const fileOf = (k: string) => `./places/my/${k}.txt`
+const added = new WeakMap<Directory, Map<string, Promise<void>>>()
+/** Without a signal a square is left out, and asked for again the next time. What is there already still answers. */
+function addSquare(d: Directory, k: string): Promise<void> {
+  const have = added.get(d) ?? new Map<string, Promise<void>>()
+  added.set(d, have)
+  const there = have.get(k)
+  if (there) return there
+  const one = fetch(fileOf(k))
+    .then((r) => {
+      if (!r.ok) throw new Error(`directory ${r.status}`)
+      return r.text()
+    })
+    .then(async (text) => void (await readGently(text, d)))
+    .catch(() => void have.delete(k))
+  have.set(k, one)
+  return one
 }
 
 const plainOf = (name: string) => ` ${fold(name).replace(/[^\p{L}\p{N}]+/gu, ' ')}`
 
-function* reading(text: string): Generator<undefined, Directory> {
+const empty = (): Directory => ({ towns: [], rows: [], names: [], plain: [], squares: new Map() })
+
+/** Adds a file to a book. Two can be read at the same time, a little of each in turn. */
+function* reading(text: string, d: Directory): Generator<undefined, Directory> {
   const lines = text.split('\n')
-  const d: Directory = { towns: lines[0].split('\x1f'), rows: [], names: [], plain: [], squares: new Map() }
+  const before = d.towns.length
+  d.towns.push(...lines[0].split('\x1f'))
   for (let i = 1; i < lines.length; i++) {
     const row = lines[i].split('\t')
-    d.rows.push(row)
+    // A file numbers its own towns from nought.
+    if (before) row[5] = (n36(row[5] || '0') + before).toString(36)
+    const n = d.rows.push(row) - 1
     d.names.push(row[0])
     d.plain.push(plainOf(row[0]))
     if (row[4]) {
       const k = square(n36(row[1]), n36(row[2]))
       const there = d.squares.get(k)
-      if (there) there.push(i - 1)
-      else d.squares.set(k, [i - 1])
+      if (there) there.push(n)
+      else d.squares.set(k, [n])
     }
     if (i % 200 === 0) yield
   }
   return d
 }
 
-export function readDirectory(text: string): Directory {
-  for (const r = reading(text); ; ) {
+export function readDirectory(text: string, into = empty()): Directory {
+  for (const r = reading(text, into); ; ) {
     const step = r.next()
     if (step.done) return step.value
   }
 }
 
 /** Reading 78,000 lines at once would freeze a phone for a second, so it stops for breath in between, soon enough that no frame is missed. */
-async function readGently(text: string): Promise<Directory> {
+async function readGently(text: string, into = empty()): Promise<Directory> {
   let since = performance.now()
-  for (const r = reading(text); ; ) {
+  for (const r = reading(text, into); ; ) {
     const step = r.next()
     if (step.done) return step.value
     if (performance.now() - since > 5) {
@@ -87,7 +126,7 @@ const at = (r: string[]): Point => ({ lat: 2.6 + n36(r[1]) / 1e5, lng: 101.2 + n
 
 function candidate(d: Directory, i: number): Candidate {
   const r = d.rows[i]
-  const town = d.towns[n36(r[5] ?? '0')] ?? ''
+  const town = d.towns[n36(r[5] || '0')] ?? ''
   return {
     ...at(r), name: r[0], address: [...(r[6] ?? '').split(','), town].map((x) => x.trim()).filter(Boolean).join(', '), placeId: '', area: '', city: town, exact: true,
     category: KIND[r[3] as keyof typeof KIND] ?? 'food',
@@ -144,7 +183,7 @@ function findNearby(d: Directory, some: number[], words: string[], near: Point |
       const place = ` ${SHORT[said] ?? said} `
       // A few rows give a neighbourhood as their town. Only a real town is taken at its word.
       const called = new Set(towns.flatMap((t, k) => (t === place ? [k] : [])))
-      const town = called.size > 0 && d.rows.reduce((sum, r) => sum + (called.has(n36(r[5] ?? '0')) ? 1 : 0), 0) > 400
+      const town = called.size > 0 && d.rows.reduce((sum, r) => sum + (called.has(n36(r[5] || '0')) ? 1 : 0), 0) > 400
       const wanted = some.filter((i) => name.every((w) => holds(d.plain[i], w)))
       if (!wanted.length) continue
       const seen = new Map<string, number>()
@@ -170,7 +209,7 @@ function findNearby(d: Directory, some: number[], words: string[], near: Point |
         const r = d.rows[i]
         const p = at(r)
         const around = town ? 0 : crowd(cell(p))
-        const there = town ? towns[n36(r[5] ?? '0')]?.includes(place) : around >= Math.max(4, most * 0.2) || `${plainOf(r[6] ?? '')} `.includes(place)
+        const there = town ? towns[n36(r[5] || '0')]?.includes(place) : around >= Math.max(4, most * 0.2) || `${plainOf(r[6] ?? '')} `.includes(place)
         return there ? [{ i, score: 20 + (near ? Math.min(distance(near, p) / 1000, 60) : 10 - Math.min(around, 100) / 10) }] : []
       })
       if (hits.length) best = { hits, weight }
@@ -183,14 +222,41 @@ function findNearby(d: Directory, some: number[], words: string[], near: Point |
  * Fetches the directory once in a quiet moment, so a search with no signal has something to look in.
  * The service worker keeps it. Not done on a phone set to save data.
  */
-export async function keepDirectory() {
+export async function keepDirectory(near?: Point | null) {
   const link = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
-  if (loading || !navigator.onLine || link?.saveData || !navigator.serviceWorker?.controller || !('caches' in window)) return
-  if (!(await caches.match(FILE))) await fetch(FILE)
+  if (!navigator.onLine || link?.saveData || !navigator.serviceWorker?.controller || !('caches' in window)) return
+  for (const f of [FILE, ...(near ? squaresBy(near).map(fileOf) : [])]) if (!(await caches.match(f))) await fetch(f)
 }
 
-export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadDirectory(), query, near)
-export const searchWithArea = async (query: string, near: Point | null) => findIn(await loadDirectory(), query, near, 6, true)
+/** Every place within so many metres of a point, in no order. Its squares have to be in the book. */
+export function placesAround(d: Directory, p: Point, metres: number): Candidate[] {
+  const far = metres / 111_000
+  const out: Candidate[] = []
+  d.rows.forEach((r, i) => {
+    const q = at(r)
+    if (Math.abs(q.lat - p.lat) < far && Math.abs(q.lng - p.lng) < far && distance(p, q) <= metres) out.push(candidate(d, i))
+  })
+  return out
+}
+
+/** What the town around a point is called, or ''. From the places within about 5 km, so it needs no service to ask. */
+export async function townNear(p: Point): Promise<string> {
+  const d = await loadDirectory(p)
+  const votes = new Map<string, [name: string, n: number]>()
+  for (const r of d.rows) {
+    const q = at(r)
+    if (Math.abs(q.lat - p.lat) > 0.045 || Math.abs(q.lng - p.lng) > 0.045) continue
+    const name = (d.towns[n36(r[5] || '0')] ?? '').split(',')[0].trim()
+    if (!/^\p{Lu}\p{Ll}/u.test(name)) continue
+    const k = plainOf(name)
+    votes.set(k, [votes.get(k)?.[0] ?? name, (votes.get(k)?.[1] ?? 0) + 1])
+  }
+  const best = [...votes.values()].sort((a, b) => b[1] - a[1])[0]
+  return best && best[1] >= 5 ? best[0] : ''
+}
+
+export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadDirectory(near), query, near)
+export const searchWithArea = async (query: string, near: Point | null) => findIn(await loadDirectory(near), query, near, 6, true)
 /** What a person typed: sure answers first, then those that fit the name and the area. */
 export const withArea = async (sure: Candidate[], query: string, near: Point | null) => {
   const more = await searchWithArea(query, near).catch(() => [])
@@ -258,7 +324,7 @@ export function pageOf(d: Directory, p: Place): string {
 
 /** What the shop bot found on shops' own websites (scripts/shops.py), read the same way. */
 let shops: Promise<Directory> | null = null
-export const loadShops = () => (shops ??= fetch('./places/shops.txt').then((r) => (r.ok ? r.text() : '')).then(readGently).catch((e) => {
+export const loadShops = () => (shops ??= fetch('./places/shops.txt').then((r) => (r.ok ? r.text() : '')).then((t) => readGently(t)).catch((e) => {
   shops = null
   throw e
 }))
@@ -272,6 +338,8 @@ export function shopOf(d: Directory, p: Place): { picture: string; menu: string 
 /** For names written without spaces, such as #monographdining or @cowboysbarbecuengrill. Built the first time it is needed. */
 interface Index {
   of: Directory
+  /** How many lines are in it. The book can have grown since. */
+  upto: number
   /** Every row with a name, by its letters. */
   map: Map<string, number[]>
   /** The same by a shorter name: "ZUS Coffee - KIPMall" is a ZUS Coffee, and "Restoran Teng Fung" is called Teng Fung. */
@@ -290,9 +358,12 @@ const push = <K>(m: Map<K, number[]>, k: K, i: number) => {
 /** A name without its branch. */
 const baseOf = (name: string) => name.split(/\s+[-–|]\s+|\s*[,(@|]/)[0].trim()
 
+/** Goes on where the last one stopped. Two at the same time share the work, and no line is put in twice. */
 function* indexing(d: Directory): Generator<undefined, Index> {
-  const x: Index = { of: d, map: new Map(), short: new Map(), count: new Map(), first: new Map() }
-  for (let i = 0; i < d.names.length; i++) {
+  if (squashed?.of !== d) squashed = { of: d, upto: 0, map: new Map(), short: new Map(), count: new Map(), first: new Map() }
+  const x = squashed
+  while (x.upto < d.names.length) {
+    const i = x.upto++
     const name = d.names[i]
     const key = squash(name)
     push(x.map, key, i)
@@ -307,19 +378,19 @@ function* indexing(d: Directory): Generator<undefined, Index> {
   return x
 }
 function index(d: Directory): Index {
-  if (squashed?.of === d) return squashed
+  if (squashed?.of === d && squashed.upto === d.names.length) return squashed
   for (const r = indexing(d); ; ) {
     const step = r.next()
-    if (step.done) return (squashed = step.value)
+    if (step.done) return step.value
   }
 }
 /** The same in small steps, so that a phone keeps answering to a finger. For before several posts are read in a row. */
 export async function indexGently(d: Directory) {
-  if (squashed?.of === d) return
+  if (squashed?.of === d && squashed.upto === d.names.length) return
   let since = performance.now()
   for (const r = indexing(d); ; ) {
     const step = r.next()
-    if (step.done) return void (squashed = step.value)
+    if (step.done) return
     if (performance.now() - since > 5) {
       await new Promise((ok) => setTimeout(ok))
       since = performance.now()

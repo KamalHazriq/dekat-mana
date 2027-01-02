@@ -44,7 +44,7 @@ export function Elsewhere({ query, alone, places, backend, near, awayOf, onFound
     setFound(list)
     onFound(list)
   }
-  useEffect(() => void loadDirectory().catch(() => {}), [])
+  useEffect(() => void loadDirectory(near).catch(() => {}), [])
   /** Asks OpenStreetMap, or Google through the sheet. Their rules allow one search for a tap and none while typing, so nothing here runs by itself. */
   async function further(own = found) {
     if (!backend.lookup || asking) return

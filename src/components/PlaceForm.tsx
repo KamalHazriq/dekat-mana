@@ -104,7 +104,7 @@ export function AddSheet({
   const picked = d.picked ?? []
   const started = Boolean(d.name.trim() || d.link || d.spot || several.length)
 
-  useEffect(() => void loadDirectory().catch(() => {}), [])
+  useEffect(() => void loadDirectory(near).catch(() => {}), [])
   useEffect(() => () => void (cover && URL.revokeObjectURL(cover.src)), [cover])
 
   // The directory is on the phone, so it can answer while the name is being typed.

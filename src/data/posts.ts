@@ -53,7 +53,7 @@ async function readMaps(link: string, backend: Backend, near: Point | null): Pro
   const category = guessCategory(name) ?? around?.category ?? null
   // A place that was looked up by its name has to have that name, and be the only one with it.
   const sure = Boolean(name && spot?.exact && sameName(spot.name.split(',')[0], name))
-  const d = sure && !pinned ? await loadDirectory().catch(() => null) : null
+  const d = sure && !pinned ? await loadDirectory(near, spot).catch(() => null) : null
   // Without its own pin the link may only say where the map stood. The directory has to agree, and then its spot is the better one.
   const known = d && placeOf(d, name, null, near)
   const agreed = known?.how === 'only' && known.spot && spot && distance(known.spot, spot) < 300 ? known.spot : null

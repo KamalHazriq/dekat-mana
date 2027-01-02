@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BackendError, type Backend } from '../data/backend'
 import { earlierFinds, keepLook, keptLooks, locateFinds, lookFor, toFind, TOPICS, type Find, type Look, type RawFind, type Topic } from '../data/finds'
 import { load, save } from '../lib/device'
+import { starterFor } from '../data/nearby'
 import type { Point } from '../lib/geo'
 import { isOver } from '../lib/visits'
 
@@ -24,6 +25,8 @@ export function useTrending(backend: Backend, near: Point | null, open: boolean,
   const [busy, setBusy] = useState<Topic[]>([])
   const [problem, setProblem] = useState<Partial<Record<Topic, string>>>({})
   const [passed, setPassed] = useState<string[]>(() => load('passed', []))
+  /** Where they are, to about a kilometre, so that a step to the side does not deal the list again. */
+  const around = useMemo<Point | null>(() => near && { lat: near.lat, lng: near.lng }, [near?.lat.toFixed(2), near?.lng.toFixed(2)])
   const at = useRef(near)
   at.current = near
 
@@ -73,7 +76,7 @@ export function useTrending(backend: Backend, near: Point | null, open: boolean,
   const shelf = useMemo(() => {
     const out = {} as Record<Topic, { look: Look | undefined; mine: boolean; finds: Find[] }>
     for (const t of TOPICS) {
-      const first = starter.find((l) => l.topic === t)
+      const first = starterFor(starter, t, around)
       const mine = looks[t]
       const look = mine ?? first
       const before = mine ? earlierFinds(mine, [{ ...mine, places: [] }, first]) : []
@@ -81,7 +84,7 @@ export function useTrending(backend: Backend, near: Point | null, open: boolean,
       out[t] = { look, mine: Boolean(mine), finds: [...(look?.places ?? []).filter(on).map((p) => toFind(p, t)), ...before.filter(on).map((p) => toFind(p, t, true))] }
     }
     return out
-  }, [looks, starter])
+  }, [looks, starter, around])
 
   function pass(ids: string[]) {
     const next = [...new Set([...passed, ...ids])].slice(-300)

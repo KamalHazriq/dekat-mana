@@ -1,0 +1,23 @@
+Lahad DatuBandar Sahabat
+Felda Residence Sahabat	5b0q	12bim	a	1qgz8q1yte	0	PETI SURAT NO 2 PEJABAT POS CENDER
+Sistur burger/rotijohn Dk	5b3d	129nq	f	12dp9jjr0h	0	Dataran desa kencana
+Restoran Khadeeja	5bgr	12anv	f	2kliowu9p1	1	Desa Kencana
+Restoran Long Mas	5bgr	12asd	f	2ret1nlfkz	2
+Kedai Roti Siew Seng	5gyu	1261p	f	2mb9thbpyl	0
+Restoran Puri Permata	5gyu	12605	f	34dzvbjv43	0
+Restoran Yassin	5gzt	1261b	f	lhxr1r4k84	0
+Kg Cenderawasih	5gzx	1264g	c	5a4domm0jm	0
+Pasar Felda Sahabat Cenderwasih	5h03	1264b	a	1o3ly8pavv	0	Lahad Datu
+KFC	5h03	1264b	f	108ouhijr5	0	No. 2 & 3 (Corner), Block A, Banda
+Restoran Mad Noor	5h03	1264b	f	g2rck8c4vs	0	Bandar Cenderawasih, Felda Sahabat
+Sistur burger/rotijohn Dk	5h03	1264b	f	12dp9jjr0h	0	Dataran desa kencana
+Restoran Sahabat Chicken Rice	5h04	1264a	f	1tw6al58uw	0
+Bangingod	5h0b	1262u	a	2z5khv7r31	0	Jalan Lahad Datu-Tungku
+Pantai Kg Tanjung Labian	5htf	12nfk	a	12pyclm8h0	0
+Pantai Tanduau,Sungai Merah	5ini	12lea	a	j1ad8a0hej	1	Pantai tanduau
+Demaga Tanjung Labian	5j8k	12nns	a	2nlit5lnke	1	Labian
+Pantai Kg Sungai Bilis	5j8q	12ogm	a	26k445p71f	0	Kg.Sungai Bilis
+Pantai Kg Sungai Bilis	5jyk	12of0	a	26k445p71f	0	Kg.Sungai Bilis
+Pantai Kg Sungai Bilis	5ki2	12odc	a	26k445p71f	0	Kg.Sungai Bilis
+Dent Heavent	5p2w	12n1r	a	2lpkk7vo94	0	Kg Tagupi
+Dent Heavent	5pk1	12ogq	a	2lpkk7vo94	0	Kg Tagupi

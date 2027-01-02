@@ -1,0 +1,70 @@
+Gual PeriokRantau PanjangPasir MasKota Bharu
+Restoran Nasi Kuning Khoumok	7ajo	1phf	f	l65dzw0u16	1
+Kedai Kuning Gual Tinggi	7ak7	1pph	f	2luk20kxw2	1	Taman Bakti gualtinggi
+Restoran Furqan Rantau Panjang Kelantan	7akb	1pca	f	266d0fci6p	1
+Restoran Layer Corner	7akp	1nsa	f	i5zdxdy1lz	4
+Warong Royal Aina	7al4	1ppk	f	1se5qw6vhc	1
+Kedai Mee Celup Kakyah	7alq	1nrz	f	l0j8awvgvk	4
+Kedai Kopi Abang Daud	7ax3	1olb	c	2gn0no7htm	1
+Kedai Mee Kg.Bagus	7b1w	1ns4	f	3zonxumghe	4
+Waniey Bakery	7b4t	1oia	c	244efm8skg	1	Blok A-1 tingkat bawah Lot PT 855/
+Nasi Ayam Kampung Mok Yoh	7b4t	1ns6	f	1ro8u430mt	1
+Kedai Mee Celup Gate Kastam Kubang Rambutan	7b67	1nfk	f	bd0r89ecn7	1
+Warong Pok Teh Roji	7b81	1odc	f	gquonibww7	1
+Bibi's Banggol Kulim	7b82	1oi6	f		1	Cabang 4 Banggol Kulim
+Ciknah Nasi Sup & Daging Bakar	7b84	1oaq	f	10fs4a6e85	1	Kg Banggol Kulim
+D'Rezeki Nasi Ulam	7b8o	1o8l	f	8qcw0xv2tr	1	Jalan Banggol Kulim
+Rantau Panjang,Sungai Golok	7bam	1og8	a	2uwazi1phx	1
+Kedai Roti Canai Ayu	7bbb	1noh	f	d9tmj8brg1	3	Tepi klinik kesihatan RP
+VJ Toys Marketing Rantau Panjang	7be6	1noz	f	15a4zfycbn	1	No 350 Jalan Lubok Setol
+MimiesLicious - 'Masakan Tomyam & Sup'	7bex	1of2	f	11z16g250b	1
+Akmal 5 Restaurant	7bgc	1oei	f	2xjt0wau9w	1	Kampung
+Sek Men Rantau Panjang	7bhi	1nq1	c	4g0wtddfbu	1
+AR Restoran	7bie	1nnc	f	96qmxsibim	1	619, Jalan Lubok Stol
+Restoran Sri Beijing	7bjc	1ocg	f	2wtgovxwx7	1
+Restoran Bunga Raya	7bls	1o93	f	12pty0ezjx	1	Lebuhraya Rantau Panjang
+Kakna Mee Celup	7bm9	1nvy	a	12y3y9q2r6	1	KAKNA MEE CELUP,MEDAN SELERA 05,RA
+Nasi Berlauk Kak Ha Depan Kubur	7bme	1nma	f	3gfycsuvvl	1	196
+Kg Tasek Bendang Guncil	7bmq	1p6h	a	14f3ls07fb	2
+Kak Da Kway Chap	7bmr	1nq4	f	m83mtfvsmi	1
+Mee Celup	7bn3	1nnj	f	gdkppy3g0p	1	418, Jln Sekolah Cina
+Dee Somtam	7bnc	1nnl	f	12ja66knsv	1	Jln Sekolah Cina
+Burgerริมคลองท่าชมพู่	7bnq	1nhe	f	38xj6t9jk2	1	ริมคลองท่าชมพู่
+Rina Tomyam Rantau Panjang	7bny	1o8m	f	lo6zedun6s	1
+Waniey Bakery	7bo1	1nwg	c	244efm8skg	1	Blok A-1 tingkat bawah Lot PT 855/
+Restoran kak E	7bo8	1o7j	f	35wrklomgu	1
+Eskepal King	7boc	1nwk	f	2tl3tjtuuv	1	Jln Alternatif ke Pusat Bandar
+Fruit Bingyen	7bok	1nwa	c	2y78yik6li	1
+Bakso Berapi	7bok	1nwn	f	13qps4douc	1	Maqis Rantau Panjang\n
+D'Rumah Aiskrim	7bok	1nwn	c	1044xszt0k	1	Lot 93-A Jalan Sekolah Cina,
+Kak may Makanan laos	7bok	1nwn	f	11p6dulk78	1	Depan kubur Baru Gual tinggi
+Kedai nasi sup pak abu	7bok	1nwn	f	3dfmosg3mw	1	Jalan Pasir Mas Rantau Panjang
+RP Garden	7bok	1nwn	a	1214nnrh6n	1	Rantau Panjang, Kelantan, Malaysia
+Restoran Shazie	7bp1	1nqb	f	1pdtwnf6ck	1	Jalan Hulu Pasar
+Kedai Kak E (rantau Panjang )	7bp9	1o7i	f	4q09lu8r27	0	Rantau Panjang
+OKP Toys and Bike	7bpq	1nl4	f	15a4zfycbn	1	350, 196
+Yunas Restaurant	7bq6	1o68	f	1s3obaxe7n	1
+Pasar Rantau Panjang, Kelantan	7bqv	1nps	f	1ieu7wjvpj	1
+Kak Na Restaurant	7br4	1nps	f	11ks3zl38z	1	Kampung Rantau Panjang
+Lokcing Brambat Rantau Panjang	7br9	1nlo	f	12etm03ygc	1	Rantau Panjang, Kelantan, Malaysia
+Pengkalan Tok Awang	7br9	1ng9	f	243ft2qka9	1	Kalan Tok Awang
+Pekan Golok, Thailand	7brl	1no3	f	2lsyrde9dy	1
+Rantau Panjang Malaysia Golok Thailand	7brt	1nlb	a	6bm6lcr281	1
+Taman Rantau Jaya	7bru	1od7	a	hll7306p11	1	Rantau Panjang
+Cendol Abe Li	7bs0	1nyt	f	84bee0fapi	1	Kampung Rantau Panjang
+Rantau Panjang, Sungai Golok, Malaysia-Thailand	7bs0	1noq	a	4vpun115la	1
+Supo Langkawi Duty Free	7bs6	1nst	f	17by0kyiqe	1	609-612, Jalan Hulu Pasar
+Restoran Nasi Ayam	7bs8	1nmx	f		1	No 250, Jalan Merdeka, Rantau Panj
+Pekan Sg Kolok - Pekan Golok	7bs9	1nmv	a	ewo02odkca	1	Amphoe Sungai Kolok
+ZON BEBAS CUKAI Online	7bsa	1nrr	f	eaxxi9k4xr	1	Rantau Panjang, Rantau Panjang
+Ice Cream Baba	7bsq	1o2o	c	26t9vxhiuy	1	Rantau Panjang Duty Free
+Warung Bonda	7buh	1ns3	f	jn3wezpfoj	1
+Heng Seng Restaurant	7bwi	1npb	f		1	162H, Jalan Besar
+Golok Bridge	7bx5	1nxs	f	1wbmrc3m8u	1
+Sg Golok,thailand	7byq	1nsp	a	3zl9fk8o2t	1
+Abe Mat Lokcing R.pjg	7bzl	1nt2	f	184lcsc5ba	1
+Taman Rantau Jaya	7c05	1nvs	a	hll7306p11	1	Rantau Panjang
+Mee Cambo Ha	7c9r	1o42	f	1v8ru2dya3	1	692, Jalan Kedai Lama
+Grandara Hall Kota Bharu	7cec	1obc	a	1fap93am6k	1
+KG Kedap Rantau Panjang Kelantan	7ctr	1oob	f	2amsyg2lzd	1
+Mee Celup Che Poh	7d2c	1out	f	14y2jetv6v	0	Depan Masjid Raudhah

@@ -160,7 +160,7 @@ export async function fillFromTikTok(info: TikTokInfo, backend: Backend, knownAr
   const screen = (info.onScreen ?? []).join('\n')
   const text = [info.caption, screen].filter(Boolean).join('\n')
   const { ideas, hint } = nameIdeas(info, knownAreas)
-  const d = await loadDirectory().catch(() => null)
+  const d = await loadDirectory(near).catch(() => null)
   if (d) await indexGently(d)
   const trip = isTrip(text)
   const several = trip ? [] : placesListed(d, [info.caption, screen], near)

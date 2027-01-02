@@ -49,6 +49,8 @@ export interface Look {
   area: string
   at: number
   places: RawFind[]
+  /** For a list that comes with the app: the middle of where it is for. */
+  middle?: Point
   /** What earlier looks found, newest first. */
   before?: RawFind[]
 }

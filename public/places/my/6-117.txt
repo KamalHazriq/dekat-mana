@@ -1,0 +1,40 @@
+PitasBeluranKota Marudu
+Restoran Cahaya Ramadhan Botition	7edh	ylky	f	56lzgzdee3	1	Botition
+Restoran Cahaya Ramadhan Botition	7eiv	ylg7	f	56lzgzdee3	1	Botition
+Pekan Botition	7ek9	ylgu	a		1	Jalan Nangoh Paitan Kanibungan
+Restoran Sesama Kita	7els	ylij	f		1	Pekan Baru,
+SK Pantai Boring	8349	z71c	a	193irkui6d	1
+SK Pantai Boring	847b	z88z	a	193irkui6d	1
+Restoran Sri Paitan	84mn	yosr	f	13hpcyp90c	1	Kampung Kubambangan, Paitan, Jalan
+Ani Cafe Sebelah Petronas Paitan	84u9	ynyl	c		1	Jalan Petronas Paitan
+Pak Kopi Paitan	84ud	ynyg	c		1	Jalan Nangoh Paitan Kanibungan
+Ladang Mamahat, Paitan	8aw9	z2ef	a	2lqv4522bm	3	jln.Veteran
+Ladang Mamahat, Paitan	8b7b	z258	a	2lqv4522bm	3	jln.Veteran
+Kg.Pinapak, Pitas	8kfc	xx5m	f	24c8dsz7in	0
+Kg Pantai Pitas	8n2l	yedf	a	2r3oks1wyg	0	Kg. Pantai , Kanibongan
+Kg Pantai Pitas	8n8f	ye6z	a	2r3oks1wyg	0	Kg. Pantai , Kanibongan
+Restoran Jane	8ob7	ybrq	f	11hx6qe9jm	0	Kg sinukab
+Restaurant and Motel Kanibongan	8ojc	ybwu	f	13mu32f8f1	0	Jalan Kanibongan
+Kg.sulakolung	8pno	yb50	a	1pwtlh0ne1	0	Kg.sulakolung
+kg.manduring	8ptx	ybsd	f	15mw6gb3rv	0
+Restoran Sri Marnis	8ssc	xxk6	f		2	Jalan sedco
+SEDCO Pitas	8ssp	xxjh	f	2oubu4sr8k	0	Pekan Baru
+Pekan Pitas	8ssy	xxiu	a	2pu3bghj2d	0	Pitas
+Warung Kak Siti	8sw5	xxpm	f	2yzke7c09e	0
+Tapak Tamu Pitas	8sxl	xxqq	f	md7puyomsw	0	Unnamed Road
+Kedai Makan Kak Onang	8t0c	xxsd	f	jj8ttjsi3a	0
+Kafeteria Hospital Pitas	8t9r	xxee	c	5les27sd46	0	Hospital
+Tealive pitas	8tan	xxek	c		0	Sin Hin Town
+Uncle Bob Pitas	8tdy	xxsw	f		2	Jalan petronas
+Restoran Kembang Teguh	8u3p	xy1w	f	101nibw46b	0
+Ai-Cha Pitas	8u58	xy5l	c		2	Jalan SYARIKAT BUMI JAYA
+Mydin Maju Curry House	8u8x	xy6k	f	29ujt2pd6l	0
+Dataran Bengkoka,pitas	8u9g	xz0k	a	3lgynui77j	0
+PR Restaurant Pitas	8uaj	xz2m	f	47pbm18jaq	0	Sin Hin Town Pitas
+Pekan Pitas	8uaj	xz2m	a	2pu3bghj2d	0	Pitas
+Restoran Jane	8uaj	xz2m	f	125vyulb02	0
+PR Restaurant Pitas	8ubx	xybn	f	47pbm18jaq	0	Sin Hin Town Pitas
+Restoran Pitas Seafood	8uby	xyc1	f	1cn4246o05	0	Jalan Langkon Pitas
+231 food court	8uvh	y0rz	f	10u1s2i7p0	0	231 food court peti Mini pos 226,
+Kg. Gusung Senaja Pitas	8vgc	xyvs	f	371t23tno2	0
+Kg Telaga Pitas	935d	y0uf	f	1uq586vtpl	0
