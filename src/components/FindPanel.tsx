@@ -26,7 +26,7 @@ export function FindPanel({ find, origin, rough, drive, onSave, onVisit, onPass,
   onSay: (text: string) => void
   onClose: () => void
 }) {
-  const pic = useLook(find)
+  const pic = useLook(find, true)
   const located = hasLocation(find)
   const metres = located && origin ? distance(origin, find) : null
   const price = metres === null ? null : priceOf({ metres, rough, drive })

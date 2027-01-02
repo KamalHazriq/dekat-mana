@@ -1,10 +1,10 @@
 import { ArrowUp, Navigation, Send } from 'lucide-react'
 import { useContext, useEffect, useId, useMemo, useState } from 'react'
-import { fetchTable } from '../data/routes'
+import { fetchTable, formatDrive } from '../data/routes'
 import { Hours } from '../hooks/useHours'
 import { bestOrder, nextQuarter, sayStay, STAY, STAYS, walkThrough, type Ride } from '../lib/dayout'
 import { load, save } from '../lib/device'
-import { distance, walkMinutes, walks, type Point } from '../lib/geo'
+import { distance, formatDistance, walkMinutes, walks, type Point } from '../lib/geo'
 import { openAt, sayTime } from '../lib/hours'
 import { tripUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
@@ -60,7 +60,7 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   const [stays, setStays] = useState<Record<string, number>>(again?.stays ?? {})
   /** An order somebody chose by hand stays as it is. */
   const [own, setOwn] = useState<string[] | null>(again?.ids ?? null)
-  const [table, setTable] = useState<{ key: string; ride: Ride; guessed: boolean[][] } | null>(null)
+  const [table, setTable] = useState<{ key: string; ride: Ride; guessed: boolean[][]; cut: boolean[][] } | null>(null)
 
   const places = useMemo(() => ids.flatMap((id) => items.find((i) => i.place.ids[0] === id)?.place ?? []).filter(hasLocation), [ids, items])
   const key = places.map((p) => p.ids[0]).join()
@@ -68,14 +68,14 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
     if (!planning || !places.length) return
     let off = false
     const points = [origin, ...places]
-    void fetchTable(points).then(({ minutes, guessed }) => {
+    void fetchTable(points).then(({ minutes, guessed, cut }) => {
       const ride: Ride = (i, j, when) => {
         const d = distance(points[i], points[j])
         const drive = inTraffic(minutes[i][j] * 60, when) / 60
         // Around the corner is a walk, whatever the one-way streets say.
         return walks(d, false) ? Math.min(drive + 5, walkMinutes(d)) : drive
       }
-      if (!off) setTable({ key, ride, guessed })
+      if (!off) setTable({ key, ride, guessed, cut })
     })
     return () => {
       off = true
@@ -90,7 +90,13 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   const stops = ready && order ? walkThrough(order, ready, stay, begin, isOpen) : null
 
   /** The drives of this day that nobody worked out. The first point is where they start. */
-  const legs = (stops ?? []).map((s, n) => [n ? stops![n - 1].i + 1 : 0, s.i + 1]).filter(([i, j]) => !walks(distance(i ? places[i - 1] : origin, places[j - 1]), false))
+  const legs = (stops ?? []).map((s, n) => [n ? stops![n - 1].i + 1 : 0, s.i + 1]).filter(([i, j]) => !walks(distance(i ? places[i - 1] : origin, places[j - 1]), false) && !table?.cut[i][j])
+  /** The first stop that no road goes to. Nobody can say when they get there, or to any stop after it. */
+  const lost = (stops ?? []).findIndex((s, n) => {
+    const from = n ? stops![n - 1].i + 1 : 0
+    return table?.cut[from][s.i + 1] && !walks(distance(from ? places[from - 1] : origin, places[s.i]), false)
+  })
+  const sure = (n: number) => lost < 0 || n < lost
   const guesses = legs.filter(([i, j]) => table?.guessed[i][j]).length
 
   function pickDay(d: string) {
@@ -118,7 +124,7 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
   }
 
   const inOrder = order?.map((i) => places[i]) ?? []
-  const text = () => [`${sayDay(day, there()).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}`, ...(stops ?? []).map((s) => `${say(s.arrive)}  ${places[s.i].name}`)].join('\n')
+  const text = () => [`${sayDay(day, there()).replace(/^on /, '').replace(/^./, (c) => c.toUpperCase())}`, ...(stops ?? []).map((s, n) => (sure(n) ? `${say(s.arrive)}  ${places[s.i].name}` : places[s.i].name))].join('\n')
   function keep() {
     save('dayout', { day, time: from, ids: inOrder.map((p) => p.ids[0]), stays } satisfies Kept)
     onSave(inOrder, day)
@@ -146,15 +152,16 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
           {stops.map((s, n) => {
             const p = places[s.i]
             const id = p.ids[0]
+            const way = distance(n ? places[stops[n - 1].i] : origin, p)
             return (
               <li key={id} className="flex gap-3 border-b border-rule py-3.5 @max-[15rem]:flex-wrap @max-[15rem]:justify-between @max-[15rem]:gap-y-2">
                 <p className="tnum w-[4.75rem] shrink-0">
-                  <b className="block text-[1.25rem] leading-none font-extrabold">{say(s.arrive).replace(/ (am|pm)$/, '')}<span className="ml-1 text-[0.9375rem] font-bold">{say(s.arrive).match(/(am|pm)$/)?.[0]}</span></b>
-                  <span className="mt-1.5 block text-[0.875rem] leading-tight text-muted">{s.ride} min {walks(distance(n ? places[stops[n - 1].i] : origin, p), false) ? 'walk' : 'drive'}</span>
+                  {sure(n) && <b className="mb-1.5 block text-[1.25rem] leading-none font-extrabold">{say(s.arrive).replace(/ (am|pm)$/, '')}<span className="ml-1 text-[0.9375rem] font-bold">{say(s.arrive).match(/(am|pm)$/)?.[0]}</span></b>}
+                  <span className="block text-[0.875rem] leading-tight text-muted">{n === lost ? <>{formatDistance(way)}, <span className="whitespace-nowrap">no road</span></> : `${formatDrive({ seconds: s.ride * 60 })} ${walks(way, false) ? 'walk' : 'drive'}`}</span>
                 </p>
                 <div className="min-w-0 flex-1 [overflow-wrap:anywhere] @max-[15rem]:order-last @max-[15rem]:basis-full">
                   <button type="button" onClick={() => onOpen(p)} className="-my-1.5 block min-h-11 w-full py-1.5 text-left text-[1.1875rem] leading-tight font-bold active:opacity-60">{p.name}</button>
-                  {s.open === false && <p className="mt-0.5 leading-snug font-bold text-warn">Closed at that time</p>}
+                  {sure(n) && s.open === false && <p className="mt-0.5 leading-snug font-bold text-warn">Closed at that time</p>}
                   <span className="relative mt-1 -ml-1 inline-flex min-h-11 items-center px-1 text-muted underline decoration-current/40 decoration-2 underline-offset-4 has-focus-visible:outline-3 has-focus-visible:outline-me">
                     <span aria-hidden="true">Stay {sayStay(stay[s.i])}</span>
                     <select aria-label={`How long at ${p.name}`} value={stay[s.i]} onChange={(e) => setStays({ ...stays, [id]: Number(e.target.value) })} className="absolute inset-0 size-full cursor-pointer appearance-none bg-bg text-ink opacity-0">
@@ -168,7 +175,7 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
           })}
         </ol>
       )}
-      {stops && <p className="pt-3.5 text-muted">Done around {say(stops[stops.length - 1].leave)}. {guesses > 0 && guesses === legs.length ? 'Driving times are guesses from the distance.' : `Driving times are for the usual traffic at each hour.${guesses ? ' Some are guesses from the distance.' : ''}`}</p>}
+      {stops && <p className="pt-3.5 text-muted">{lost < 0 ? `Done around ${say(stops[stops.length - 1].leave)}.` : `No road goes from ${lost ? places[stops[lost - 1].i].name : 'the start'} to ${places[stops[lost].i].name}, so there are no times from there on.`} {!legs.length ? '' : guesses > 0 && guesses === legs.length ? 'Driving times are guesses from the distance.' : `Driving times are for the usual traffic at each hour.${guesses ? ' Some are guesses from the distance.' : ''}`}</p>}
       <div className="flex flex-wrap gap-x-2 pt-1">
         <Button look="quiet" className="-ml-4" disabled={!stops} onClick={() => void tell(text(), tripUrl(inOrder)).then((r) => r !== 'shared' && onSay(r === 'copied' ? 'Copied, ready to paste' : 'That could not be shared'))}><Send className="size-4.5" aria-hidden="true" /> Send it</Button>
         {own && <Button look="quiet" onClick={() => setOwn(null)}>Best order</Button>}

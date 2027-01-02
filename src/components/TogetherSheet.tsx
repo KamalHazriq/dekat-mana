@@ -11,7 +11,7 @@ import { tell } from '../lib/tell'
 import { isKind, KindPill } from './Chooser'
 import { Deck } from './Deck'
 import { DeckCard } from './DeckCard'
-import type { Option } from './DecideSheet'
+import { inReachOf, type Option } from './DecideSheet'
 import { there } from '../lib/visits'
 import { minutesAway, PlaceRow, type Away } from './PlaceCard'
 import { myName, NameField, useLink } from './SendSheet'
@@ -59,7 +59,7 @@ export function TogetherSheet({ options, round, awayOf, mineOf, onAhead, onOpen,
   const from = round?.parcel.from ?? ''
   const guest = round?.kind === 'ask'
 
-  const inReach = useMemo(() => options.filter((o) => isKind(o.place, kind) && (reach === 'any' || o.minutes <= Number(reach))), [options, kind, reach])
+  const inReach = useMemo(() => options.filter((o) => isKind(o.place, kind) && inReachOf(o, reach)), [options, kind, reach])
   const left = inReach.filter((o) => !seen.includes(o.place.ids[0]))
   // The cards came shuffled, and the answer reads like any other list: nearest first.
   const far = (p: Place) => { const a = awayOf(p); return a ? minutesAway(a) : Infinity }

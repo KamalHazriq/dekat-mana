@@ -41,7 +41,7 @@ import { isFind, rowOf, TOPICS, type Find, type Topic } from './data/finds'
 import { keepDirectory, townNear } from './data/directory'
 import { useDrops } from './data/drops'
 import { sortInbox } from './data/inbox'
-import { copyPicture, ownPhoto, usePicture } from './data/pictures'
+import { copyPicture, ownPhoto, picturesAround, usePicture } from './data/pictures'
 import { fetchDrives, fetchRoute, guessMinutes, hasNoRoad, knownDrive, wantsDrive, type Route } from './data/routes'
 import type { ListStore } from './data/store'
 import { BESIDE, useBeside } from './hooks/useBeside'
@@ -267,6 +267,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       off = true
     }
   }, [spotKey, tab === 'new'])
+  useEffect(() => picturesAround(origin), [spotKey])
   /** What the directory has around them is fetched in a quiet moment, and only kept, for searching with no signal. */
   useEffect(() => {
     if (!origin || mode === 'preview') return
@@ -515,7 +516,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const awayOf = (p: Place): Away | null => (origin && hasLocation(p) ? away(p, distance(origin, p)) : null)
   const options = (): Option[] => (origin ? nearestFirst(snap.places.filter(PASS.all), origin) : []).flatMap(({ place, metres }) => {
     const a = away(place, metres)
-    return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesAway(a) }]
+    return place.confidence === 'low' ? [] : [{ place, away: a, minutes: minutesAway(a), cut: !a.drive && !walks(metres, a.rough) && hasNoRoad(origin!, place) }]
   })
   function ahead(places: Place[]) {
     if (origin && places.length && navigator.onLine) void fetchDrives(origin, places.filter(hasLocation)).then(() => setTimes((n) => n + 1), () => {})
