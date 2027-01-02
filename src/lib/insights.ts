@@ -3,7 +3,7 @@ import { bearing, compassWord, distance, walkMinutes, walks, type Point } from '
 import { sayTime } from './hours'
 import { sortOf, type Sort } from './kinds'
 import { astray, hasLocation, type Place } from './places'
-import { trafficAt } from './traffic'
+import { paceOf, trafficAt, type Pace } from './traffic'
 import { parseDay, readDays, shortMonth } from './visits'
 
 /**
@@ -23,6 +23,8 @@ export interface Spot {
   road?: number
   /** Nobody has worked out the drive, so it is guessed from the distance. */
   guessed: boolean
+  /** How busy the roads are between here and there. Without it, as in the Klang Valley. */
+  pace?: Pace
 }
 
 /** `known` gives a drive that was worked out, `guess` the seconds for a distance. Both are for an empty road. */
@@ -31,7 +33,7 @@ export function spotsFrom(places: Place[], from: Point, rough: boolean, known: (
     const metres = distance(from, place)
     if (walks(metres, rough && metres < 500)) return { place, metres, bearing: bearing(from, place), clear: null, guessed: false }
     const drive = known(place)
-    return { place, metres, bearing: bearing(from, place), clear: drive?.clear ?? guess(metres), road: drive?.metres, guessed: !drive }
+    return { place, metres, bearing: bearing(from, place), clear: drive?.clear ?? guess(metres), road: drive?.metres, guessed: !drive, pace: paceOf(from, place) }
   })
 }
 
@@ -40,7 +42,7 @@ export const minutesTo = (s: Spot, when: Date): number => minutesAt([s], when)[0
 /** The same for all of them, in the same order. */
 export function minutesAt(spots: Spot[], when: Date): number[] {
   const slow = trafficAt(when)
-  return spots.map((s) => (s.clear === null ? walkMinutes(s.metres) : Math.max(1, Math.round(slow(s.clear) / 60))))
+  return spots.map((s) => (s.clear === null ? walkMinutes(s.metres) : Math.max(1, Math.round(slow(s.clear, s.pace) / 60))))
 }
 
 // ---------------------------------------------------------------- the day

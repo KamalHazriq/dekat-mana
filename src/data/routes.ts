@@ -1,6 +1,6 @@
 import { load, save } from '../lib/device'
 import { distance, type Point } from '../lib/geo'
-import { inTraffic } from '../lib/traffic'
+import { inTraffic, paceOf } from '../lib/traffic'
 
 /**
  * Driving times from the free OpenStreetMap routing service run by FOSSGIS.
@@ -43,7 +43,7 @@ const fromSpot = ([lat, lng]: Known, p: Point) => distance({ lat, lng }, p)
 
 export function knownDrive(from: Point, to: Point, within = SHOW_WITHIN): Drive | undefined {
   const k = drives.get(exact(to))
-  return k && fromSpot(k, from) < within ? { seconds: inTraffic(k[2]), clear: k[2], metres: k[3] } : undefined
+  return k && fromSpot(k, from) < within ? { seconds: inTraffic(k[2], undefined, paceOf(from, to)), clear: k[2], metres: k[3] } : undefined
 }
 
 function remember(from: Point, to: Point, d: { seconds: number; metres: number }) {

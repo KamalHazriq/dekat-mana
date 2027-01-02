@@ -9,7 +9,7 @@ import { openAt, sayTime } from '../lib/hours'
 import { tripUrl } from '../lib/maps'
 import { hasLocation, type Place } from '../lib/places'
 import { tell } from '../lib/tell'
-import { inTraffic } from '../lib/traffic'
+import { inTraffic, paceOf } from '../lib/traffic'
 import { dayKey, sayDay, soon, there } from '../lib/visits'
 import { Chooser, type Item } from './Chooser'
 import { DayButton } from './VisitSheet'
@@ -69,9 +69,10 @@ export function DayOutSheet({ items, start, origin, onSave, onSay, onOpen, onClo
     let off = false
     const points = [origin, ...places]
     void fetchTable(points).then(({ minutes, guessed }) => {
+      const paces = points.map((a) => points.map((b) => paceOf(a, b)))
       const ride: Ride = (i, j, when) => {
         const d = distance(points[i], points[j])
-        const drive = inTraffic(minutes[i][j] * 60, when) / 60
+        const drive = inTraffic(minutes[i][j] * 60, when, paces[i][j]) / 60
         // Around the corner is a walk, whatever the one-way streets say.
         return walks(d, false) ? Math.min(drive + 5, walkMinutes(d)) : drive
       }
