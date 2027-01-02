@@ -18,7 +18,11 @@ export interface Option {
   place: Place
   away: Away
   minutes: number
+  /** No road goes there, so the minutes are only for putting it in order. */
+  cut: boolean
 }
+/** Whether somebody gets there in that many minutes. An island close by is not in reach of a car. */
+export const inReachOf = (o: Option, reach: string) => reach === 'any' || (!o.cut && o.minutes <= Number(reach))
 
 type Reach = '10' | '20' | '40' | 'any'
 const REACH: { value: Reach; label: string }[] = [
@@ -70,7 +74,7 @@ export function DecideSheet({ options: every, rated, kind: asked, onAhead, onOpe
   const [passed, setPassed] = useState<string[]>(() => (today().day === dayKey() ? today().ids : []))
   const [reach, setReach] = useState<Reach>(() => {
     const kept = load<Reach>('reach', '20')
-    const near = (r: Reach) => options.filter((o) => r === 'any' || o.minutes <= Number(r)).length
+    const near = (r: Reach) => options.filter((o) => inReachOf(o, r)).length
     // Starting on an empty pile helps nobody, so it opens as wide as it has to.
     return REACH.map((r) => r.value).find((r) => (r === 'any' || kept === 'any' ? r === 'any' : Number(r) >= Number(kept)) && near(r) >= 3) ?? 'any'
   })
@@ -79,7 +83,7 @@ export function DecideSheet({ options: every, rated, kind: asked, onAhead, onOpe
   const sent = useRef(new Set<string>())
   const [chosen, setChosen] = useState<Option | null>(null)
 
-  const within = pile.map((o) => fresh.get(o.place.ids[0]) ?? o).filter((o) => isKind(o.place, kind) && (reach === 'any' || o.minutes <= Number(reach) || shown.current === o.place.ids[0]))
+  const within = pile.map((o) => fresh.get(o.place.ids[0]) ?? o).filter((o) => isKind(o.place, kind) && (inReachOf(o, reach) || shown.current === o.place.ids[0]))
   const left = within.filter((o) => !passed.includes(o.place.ids[0]))
   const top = left[0]?.place.ids[0] ?? ''
   useEffect(() => {
