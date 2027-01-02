@@ -24,7 +24,7 @@ const builds = process.argv.slice(2)
 
 // ---------------------------------------------------------------- a short try
 
-const SCREENS = ['A list from a friend', 'Area', 'Nearby', 'Food', 'Discover', 'Insights', 'Been', 'Place page', 'Settings', 'Settings by its title', 'Behind a pulled form', 'Add', 'Pick for me', 'Send places', 'Day out', 'Nearby after sheets', 'From your links', 'Share steps']
+const SCREENS = ['A list from a friend', 'Area', 'Nearby', 'Food', 'Discover', 'Insights', 'Been', 'Place page', 'Settings', 'Settings by its title', 'Behind a pulled form', 'Add', 'Pick for me', 'Send places', 'Day out', 'Nearby after sheets', 'From your links', 'Share steps', 'Discover away']
 /** These follow from what was open before them, so they cannot be opened again by themselves. */
 const ONCE = ['A list from a friend', 'Settings by its title', 'Behind a pulled form']
 /** The screens asked for, or null for all of them, which is the check. */
@@ -606,6 +606,7 @@ async function run(build) {
   await screen('Nearby after sheets', async () => { await reset(); await lift() }, [['a place', '.sheet-body [data-place]']])
 
   if (wants('From your links') || wants('Share steps')) await links().catch((e) => rows.push({ screen: 'From your links', on: 'opening the page', ok: false, note: String(e).slice(0, 200) }))
+  if (wants('Discover away')) await away().catch((e) => rows.push({ screen: 'Discover away', on: 'opening the page', ok: false, note: String(e).slice(0, 200) }))
   if (only) return report(build)
   // Whether the page's own rules stood in the way of the page.
   const rules = await js(function () { return { set: !!document.querySelector('meta[http-equiv="Content-Security-Policy" i]'), refused: window.__refused } })
@@ -631,8 +632,8 @@ async function run(build) {
 
   return report(build)
 }
-/** Links only wait for somebody with a sheet, so the page is opened once more as such a phone. What it had kept is put back afterwards. */
-async function links() {
+/** Opens the page once more as another phone: `change` says what that one has kept, and `tries` goes over its screens. What this one had kept is put back afterwards. */
+async function asAnother(change, tries) {
   /** Another page in the same tab. It is left a moment later, or the answer to this very question would be lost. */
   const go = async (path) => {
     still.push(...(await js(function () { return window.__still })))
@@ -650,13 +651,24 @@ async function links() {
   await go('/warm')
   const kept = await js(function () { return { ...localStorage } })
   try {
-    await js(function (all) {
-      localStorage.removeItem('dekat.list')
-      localStorage.setItem('dekat.connection', JSON.stringify({ url: `${location.origin}/sheet`, key: 'x'.repeat(64) }))
-      localStorage.setItem('dekat.links', JSON.stringify({ of: `${location.origin}/sheet`, all }))
-      return true
-    }, LINKS)
+    await change()
     await app()
+    await tries()
+  } finally {
+    await go('/warm')
+    await js(function (kept) { localStorage.clear(); for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v); return true }, kept)
+    await app()
+  }
+}
+/** Links only wait for somebody with a sheet. */
+const links = () => asAnother(
+  () => js(function (all) {
+    localStorage.removeItem('dekat.list')
+    localStorage.setItem('dekat.connection', JSON.stringify({ url: `${location.origin}/sheet`, key: 'x'.repeat(64) }))
+    localStorage.setItem('dekat.links', JSON.stringify({ of: `${location.origin}/sheet`, all }))
+    return true
+  }, LINKS),
+  async () => {
     /** The old version, which is only there to compare with, knows nothing of links. In the one that has to pass, a form that does not open is a fault. */
     const opens = async (title) => {
       await wait(900)
@@ -668,12 +680,26 @@ async function links() {
     await screen('Share steps', async () => { await reset(); await wait(500); await button('Settings'); await wait(700); await button('Share from other apps'); await opens('Share straight to Dekat') }, [
       ['a step', 'dialog[open] li'], ['the copy button', 'dialog[open] li button'], ['back down', 'dialog[open] li', false],
     ])
-  } finally {
-    await go('/warm')
-    await js(function (kept) { localStorage.clear(); for (const [k, v] of Object.entries(kept)) localStorage.setItem(k, v); return true }, kept)
-    await app()
-  }
-}
+  },
+)
+/** Far from the Klang Valley, Discover shows what the directory has around a town. The simulator tells a page no place, so the town is picked, as in Area. */
+const away = () => asAnother(
+  () => js(function () {
+    localStorage.setItem('dekat.area', JSON.stringify({ name: 'George Town', lat: 5.4141, lng: 100.3288 }))
+    localStorage.setItem('dekat.tab', '"near"')
+    return true
+  }),
+  () => screen('Discover away', async () => {
+    await reset()
+    await wait(500)
+    await button('Discover')
+    // Its part of the directory is fetched and read first. The old version, which is only there to compare with, has none.
+    const there = () => js(function () { const e = [...document.querySelectorAll('.sheet-scroll')].findLast((x) => !x.inert); return { rows: e.querySelectorAll('.sheet-body li button').length, town: /George Town/.test(e.innerText) } })
+    let now = await there()
+    for (let i = 0; i < 60 && !(now.rows > 2 && now.town); i++) { await wait(1000); now = await there() }
+    if (root === builds[0] && !(now.rows > 2 && now.town)) throw new Error(`${now.rows} places${now.town ? '' : ', and not a word of the town'}`)
+  }, [['the red header', '.board-head h1'], ['a place', '.sheet-body li button'], ['back down', '.sheet-body li button', false]]),
+)
 async function report(build) {
   // A page that did not answer was either busy or not running, and this tells which, and whether the Mac was.
   const since = (l) => l.map((x) => `at ${Math.round((x.from - opened) / 1000)} s ${x.hidden ?? `for ${Math.round((x.to - x.from) / 1000)} s`}`).join(', ') || 'never'
