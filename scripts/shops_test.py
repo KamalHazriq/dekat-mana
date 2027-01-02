@@ -2,7 +2,7 @@
 
 The shop bot against made-up websites. Nothing here goes online.
 """
-import io, os, random, sys, unittest, urllib.error
+import io, os, random, sys, tempfile, unittest, urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
@@ -91,10 +91,21 @@ class Bot(unittest.TestCase):
         for bad in ('javascript:alert(1)', 'data:image/png;base64,xx', 'ftp://a.example/x', 'http://localhost/x', 'http://me:pw@a.example/x', 'http://a.example:8080/x', 'http://[', '/' + 'a' * 500):
             self.assertEqual(shops.tidy(bad, HOME), '', bad)
 
+    def test_the_whole_directory_is_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.mkdir(os.path.join(d, 'my'))
+            for name, text in (('klang-valley.txt', 'Town\nKedai Satu\t10gq\tvsk\tf\t\t1\tJalan Contoh'), ('my/1-103.txt', 'Town\x1fOther\nKedai Dua\t-2dlr\t5f2h\tc'),
+                               ('my/5-100.txt', 'Town\nKedai Tiga\t613k\t-1w0g\ta\t\t0'), ('my/notes', 'not one of them')):
+                with open(os.path.join(d, name), 'w', encoding='utf-8') as f:
+                    f.write(text)
+            got = list(shops.directory(d))
+        self.assertEqual([row for row, *_ in got], [['Kedai Satu', '10gq', 'vsk', 'f'], ['Kedai Dua', '-2dlr', '5f2h', 'c'], ['Kedai Tiga', '613k', '-1w0g', 'a']])
+        self.assertEqual([(round(lat, 3), round(lng, 3)) for _, lat, lng in got], [(3.073, 101.612), (1.491, 103.728), (5.414, 100.319)])
+
     def test_sites_that_are_not_the_shops_own(self):
-        for h in ('www.facebook.com', 'm.facebook.com', 'g.page', 'share.google', 'maps.app.goo.gl', 'wa.link', 'food.grab.com', 'grab.onelink.me', 'www.tiktok.com', 'linktr.ee', 'instagram.com'):
+        for h in ('www.facebook.com', 'm.facebook.com', 'g.page', 'share.google', 'maps.app.goo.gl', 'wa.link', 'food.grab.com', 'grab.onelink.me', 'www.tiktok.com', 'linktr.ee', 'instagram.com', 'foodpanda.page.link', 'www.wassap.my', 'm.me', 'forms.gle', 'xhslink.com', 'wasep.me', 'my.shp.ee', 'ms.wikipedia.org', 'bio.link'):
             self.assertTrue(shops.NOT_OWN.search(h), h)
-        for h in ('kedai.example', 'kfc.com.my', 'max.com.my', 'nando.com', 'pizzahut.com.my'):
+        for h in ('kedai.example', 'kfc.com.my', 'max.com.my', 'tm.com.my', 'mybio.com.my', 'nando.com', 'pizzahut.com.my'):
             self.assertFalse(shops.NOT_OWN.search(h), h)
         b, _ = bot({HOME: ('https://www.facebook.com/kedai', PAGE)})
         self.assertEqual(b.shop(HOME), ('', ''))

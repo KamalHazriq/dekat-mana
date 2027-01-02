@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { foodOf, foodsIn } from '../src/lib/foods'
-import { hoursIn, readBook } from '../src/data/hours'
+import { readdirSync, readFileSync } from 'node:fs'
+import { hourFiles, hoursIn, readBook } from '../src/data/hours'
+import { HOUR_SQUARES } from '../src/data/hourSquares'
 import { hoursSaid } from '../src/lib/caption'
 import { doorAt, keptHours, readHours, sayWeek, signOf, tidyHours, typedHours } from '../src/lib/hours'
 import { parseSheet, type Category } from '../src/lib/places'
@@ -117,5 +119,23 @@ describe('hours from a post, and from the free map', () => {
     // A shop is not open when its mall is.
     expect(hoursIn(book, spot('Ramen, Sunway Pyramid', 3.0733, 101.6067))).toBe('')
     expect(hoursIn(book, spot('Sunway Pyramid', 3.0733, 101.6067))).toBe('10:00-22:00')
+  })
+  it('fetches only the files that a place is in, and both where it stands on an edge', () => {
+    expect(hourFiles([])).toEqual([])
+    expect(hourFiles([spot('A', 3.1, 101.6), spot('B', 5.41, 100.33), spot('C', 5.42, 100.34)])).toEqual(['5-100', 'hours'])
+    expect(hourFiles([spot('A', 4.999, 100.5)])).toEqual(['4-100', '5-100'])
+    expect(hourFiles([spot('A', 3.501, 101.6)])).toEqual(['3-101', 'hours'])
+    // Out at sea there is no file to ask for.
+    expect(hourFiles([spot('A', 4.5, 107.5)])).toEqual([])
+  })
+  it('has every file it names, and reads south and west of the corner', () => {
+    expect(readdirSync('public/places/hours').map((f) => f.replace('.txt', '')).sort()).toEqual([...HOUR_SQUARES].sort())
+    expect(hoursIn(readBook(line('Blue Spoon', 1.5, 100.3, '11:00-22:00')), spot('Blue Spoon', 1.5, 100.3))).toBe('11:00-22:00')
+    for (const f of HOUR_SQUARES) {
+      const [lat, lng] = f.split('-').map(Number)
+      const all = [...readBook(readFileSync(`public/places/hours/${f}.txt`, 'utf8')).values()].flat()
+      expect(all.every((k) => Math.floor(k.lat + 1e-5) === lat || Math.floor(k.lat - 1e-5) === lat)).toBe(true)
+      expect(all.every((k) => Math.floor(k.lng + 1e-5) === lng || Math.floor(k.lng - 1e-5) === lng)).toBe(true)
+    }
   })
 })

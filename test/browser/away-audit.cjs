@@ -52,11 +52,11 @@ const order = async (p) => p.locator('.sheet-body li [data-place]').evaluateAll(
 const FAR = /\b\d{3,} min/
 
 const parts = {
-  async home(p, ok, soon) {
+  async home(p, ok) {
     p = await open(KL)
     ok('in Kuala Lumpur the list begins there', await p.says(/Near Bangsar/) && await p.until(async () => (await order(p))[0] === 'fo-00000000'))
     await p.waitForTimeout(7000)
-    soon('a list with places far away does not fetch the directory of those states by itself', p.files.every((f) => /^[23]-10[12]$/.test(f)), `${p.files.length} files: ${p.files.join(' ')}`)
+    ok('a list with places far away does not fetch the directory of those states by itself', p.files.every((f) => /^[23]-10[12]$/.test(f)), `${p.files.length} files: ${p.files.join(' ')}`)
     return p
   },
   async penang(p, ok, soon) {
