@@ -5,7 +5,7 @@ import type { Backend } from '../src/data/backend'
 import { findPlaces, loadDirectory, pointsSaid, searchWithArea } from '../src/data/directory'
 import { venuesFor } from '../src/data/ideas'
 import { readLink } from '../src/data/posts'
-import { areasIn, whichArea } from '../src/lib/areas'
+import { areasIn, townsKnown, whichArea } from '../src/lib/areas'
 import { distance, type Point } from '../src/lib/geo'
 
 /** Everything here is about a person who is not in the Klang Valley, or who looks beyond it. All posts are made up. */
@@ -34,6 +34,23 @@ describe('which area a text means', () => {
     expect(pointsSaid('makan di Ipoh, Perak', KL)).toHaveLength(1)
     for (const t of ['makan di Cheras', 'Bangkok street food', 'Taman Desa']) expect(pointsSaid(t, KL), t).toEqual([])
     expect(pointsSaid('Penang Ipoh Melaka Kuching Miri Kuantan', KL)).toHaveLength(3)
+  })
+})
+
+describe('the towns to choose from', () => {
+  const names = (q: string) => townsKnown(q).map((t) => `${t.name}, ${t.state}`)
+  it('begin with what was typed, by any of their names, and say which state', () => {
+    expect(names('bukit indah').sort()).toEqual(['Bukit Indah, Johor', 'Bukit Indah, Selangor'])
+    expect(names('jb')).toEqual(['Johor Bahru, Johor'])
+    expect(names('ipoh')[0]).toBe('Ipoh, Perak')
+    expect(names('kota b')).toEqual(expect.arrayContaining(['Kota Bharu, Kelantan', 'Kota Belud, Sabah']))
+    expect(names('perak')).toEqual(['Ipoh, Perak', 'Taiping, Perak'])
+    expect(names('seremban')[0]).toBe('Seremban, Negeri Sembilan')
+    for (const q of ['', 'x', 'zzqx', 'bangkok', 'gurney plaza']) expect(names(q), q).toEqual([])
+  })
+  it('have a point, and are in the state they say', () => {
+    const [t] = townsKnown('kuching')
+    expect(distance(t, KUCHING)).toBeLessThan(5_000)
   })
 })
 

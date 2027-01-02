@@ -6,6 +6,8 @@ export interface Area extends Point {
   name: string
   /** How far it reaches, in km. 0 for somewhere the directory does not cover. */
   reach: number
+  /** The state, or "Klang Valley". '' for another country. */
+  state?: string
   /** Outside the Klang Valley and what lies around it. */
   far?: boolean
   /** Other areas with the same name: Bukit Indah is in Johor Bahru and in Ampang. */
@@ -30,7 +32,7 @@ Publika:3.171,101.666,0.7;Lalaport=LaLaport BBCC:3.14,101.708,0.6;Sunway Velocit
 Empire Subang:3.082,101.583,0.6;Subang Parade:3.082,101.586,0.6;Central i-City=i-City:3.063,101.482,0.9;MyTown=MyTOWN Cheras:3.134,101.723,0.7;Eko Cheras:3.094,101.739,0.7;KL East Mall:3.225,101.73,0.7;Avenue K:3.159,101.714,0.6;Tropicana Gardens:3.149,101.595,0.7;KLIA:2.755,101.697,8;Bandar Puteri=Bandar Puteri Puchong:3.024,101.616,2;Jinjang:3.212,101.659,1.6
 Dang Wangi:3.156,101.7,0.8;Masjid India:3.152,101.697,0.9;Imbi:3.144,101.714,1;Elmina:3.181,101.51,4;Bandar Botanic:2.99,101.445,2.5;Taman Paramount:3.107,101.623,1.2;Seapark=Sea Park:3.111,101.622,1;Jalan Gasing:3.1,101.65,1.8;Seksyen 7 Shah Alam:3.07,101.488,2`
 
-/** The rest of Malaysia, made in the same way. A name that stands here twice, or above as well, is in two places. Words that mean something else as well, such as kuah, damai and pekan, are left out. */
+/** The rest of Malaysia, made in the same way, each state before its towns. A name that stands here twice, or above as well, is in two places. Words that mean something else as well, such as kuah, damai and pekan, are left out. */
 const REST = `Penang=Pulau Pinang=Pinang:5.36,100.4,30;George Town=Georgetown:5.417,100.325,4;Butterworth:5.43,100.384,5;Bayan Lepas:5.327,100.284,4;Batu Ferringhi=Batu Feringghi=Batu Feringgi=Batu Ferringi:5.475,100.251,2;Tanjung Bungah=Tanjong Bungah:5.464,100.289,2;Tanjung Tokong=Tanjong Tokong:5.453,100.306,1.5;Gurney Drive=Gurney=Persiaran Gurney:5.437,100.31,1.2
 Gurney Plaza:5.438,100.31,0.6;Pulau Tikus:5.431,100.312,1.2;Air Itam=Ayer Itam=Air Hitam:5.398,100.284,2;Jelutong:5.397,100.313,1.7;Gelugor:5.366,100.305,2;Bayan Baru:5.326,100.286,1.5;Balik Pulau:5.352,100.218,5;Teluk Bahang=Telok Bahang:5.458,100.214,2;Seberang Jaya:5.397,100.4,1.5;Bukit Mertajam:5.347,100.461,6;Perai=Prai:5.384,100.398,4
 Simpang Ampat=Simpang Empat:5.273,100.469,5;Nibong Tebal:5.167,100.48,5;Kepala Batas:5.517,100.439,4.5;Batu Kawan:5.25,100.437,5;Sungai Ara:5.326,100.271,1.5;Relau:5.333,100.279,2;Queensbay=Queensbay Mall:5.334,100.307,0.7;Sungai Nibong:5.337,100.298,1.5;Bukit Jambul:5.336,100.29,1.2;Batu Maung:5.285,100.281,2;Permatang Pauh:5.392,100.418,3.5;Raja Uda:5.424,100.383,2
@@ -45,8 +47,8 @@ Bidor:4.112,101.287,4;Gopeng:4.474,101.16,5;Sungai Siput:4.82,101.086,4;Gerik:5.
 Gunung Rapat:4.573,101.117,1.3;Kamunting:4.891,100.73,3;Bagan Serai:5.013,100.534,5;Slim River:3.834,101.402,5;Lenggong:5.111,100.969,6;Concubine Lane:4.596,101.079,0.5;Sunway City Ipoh=Sunway:4.624,101.151,1.2;Silibin:4.611,101.058,1.5;Kuala Sepetang:4.838,100.635,4;Seri Iskandar=Bandar Seri Iskandar:4.356,100.97,3;Ipoh Parade:4.596,101.09,0.6;Klebang:4.684,101.121,2.3
 Melaka=Malacca:2.23,102.25,16;Ayer Keroh=Air Keroh:2.267,102.291,4;Jonker Street=Jonker=Jonker Walk:2.197,102.247,0.7;Batu Berendam:2.252,102.244,3;Klebang:2.213,102.2,3;Bukit Beruang:2.246,102.276,1.5;Melaka Raya=Taman Melaka Raya:2.186,102.259,1;Alor Gajah:2.384,102.214,9;Jasin:2.305,102.427,5;Masjid Tanah:2.352,102.109,4;Merlimau:2.15,102.428,4;Tanjung Kling=Tanjong Kling=Tanjung Keling:2.229,102.157,3
 Kota Laksamana:2.195,102.242,1;Bukit Baru:2.24,102.275,2.5;Durian Tunggal:2.31,102.28,5;Ujong Pasir:2.188,102.27,1;Dataran Pahlawan:2.19,102.251,0.6;Mahkota Parade:2.189,102.25,0.6;Portuguese Settlement:2.183,102.267,0.6
-Kedah:5.95,100.55,75;Alor Setar=Alor Star:6.123,100.366,6;Sungai Petani:5.649,100.501,6;Kulim:5.372,100.553,4;Jitra:6.263,100.42,4;Langkawi=Pulau Langkawi:6.34,99.79,17;Pantai Cenang=Cenang:6.293,99.727,1.8;Pantai Tengah:6.281,99.733,1.5;Changlun:6.435,100.43,5;Baling:5.675,100.917,5;Kuala Kedah:6.105,100.292,3;Pendang:5.99,100.49,8;Sintok:6.45,100.5,5;Lunas:5.429,100.538,3.5
-Padang Serai:5.513,100.545,3;Perlis:6.5,100.22,25;Kangar:6.44,100.194,5;Arau:6.43,100.273,4;Padang Besar:6.66,100.319,5;Kuala Perlis:6.398,100.136,3;Serdang:5.21,100.612,3
+Kedah:5.95,100.55,75;Alor Setar=Alor Star:6.123,100.366,6;Sungai Petani:5.649,100.501,6;Kulim:5.372,100.553,4;Jitra:6.263,100.42,4;Langkawi=Pulau Langkawi:6.34,99.79,17;Pantai Cenang=Cenang:6.293,99.727,1.8;Pantai Tengah:6.281,99.733,1.5;Changlun:6.435,100.43,5;Baling:5.675,100.917,5;Kuala Kedah:6.105,100.292,3;Pendang:5.99,100.49,8;Sintok:6.45,100.5,5;Lunas:5.429,100.538,3.5;Serdang:5.21,100.612,3
+Padang Serai:5.513,100.545,3;Perlis:6.5,100.22,25;Kangar:6.44,100.194,5;Arau:6.43,100.273,4;Padang Besar:6.66,100.319,5;Kuala Perlis:6.398,100.136,3
 Kelantan:5.5,102,95;Kota Bharu=Kota Baru=KB:6.125,102.242,5;Kubang Kerian:6.1,102.28,4;Wakaf Che Yeh:6.087,102.238,2;Pasir Mas:6.044,102.143,6;Tumpat:6.199,102.163,6;Bachok:6.056,102.398,8;Pasir Puteh:5.836,102.402,6;Machang:5.766,102.218,6;Tanah Merah:5.812,102.147,5;Kuala Krai:5.537,102.201,7;Gua Musang:4.873,101.963,7;Ketereh:5.931,102.246,4;Wakaf Baharu=Wakaf Bharu:6.12,102.209,3;Pengkalan Chepa:6.159,102.281,4.5
 Pantai Cahaya Bulan=PCB:6.19,102.272,2.5;Rantau Panjang:6.012,101.981,5;Terengganu=Ganu:5,103,100;Kuala Terengganu=KT:5.332,103.137,6;Kuala Nerus:5.367,103.098,5;Dungun=Kuala Dungun:4.759,103.418,6;Kemaman:4.237,103.421,10;Chukai=Cukai:4.23,103.421,3.5;Besut=Kuala Besut:5.79,102.55,9;Jerteh:5.736,102.495,5;Marang:5.207,103.199,9;Setiu:5.57,102.8,14;Kerteh=Kertih:4.503,103.443,6;Paka:4.627,103.438,4
 Redang=Pulau Redang:5.773,103.033,5;Perhentian=Pulau Perhentian:5.91,102.74,5;Batu Buruk=Batu Burok:5.316,103.154,1.8;Gong Badak:5.39,103.084,3.5;Kuala Berang:5.073,103.012,5;Seberang Takir:5.362,103.122,2;Kijal:4.35,103.464,5;Tasik Kenyir=Kenyir:5.1,102.8,25
@@ -72,12 +74,19 @@ export const isHome = (p: Point) => distance(p, KLANG_VALLEY) < 75_000
 
 const plain = (s: string) => fold(s).replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 const squash = (s: string) => plain(s).replace(/ /g, '')
+/** Towns of the first list that are in another state. */
+const BEYOND: Record<string, string> = { Seremban: 'Negeri Sembilan', Nilai: 'Negeri Sembilan', 'Port Dickson': 'Negeri Sembilan', 'Genting Highlands': 'Pahang', Bentong: 'Pahang', 'Janda Baik': 'Pahang' }
 const byName = new Map<string, Area>()
+/** Every one once, for looking through. */
+const EVERY: { area: Area; names: string[] }[] = []
+let state = ''
 for (const [list, rest] of [[KNOWN, false], [REST, true]] as const) for (const one of list.split(/[;\n]/)) {
   const [names, at] = one.split(':')
   const [lat, lng, reach] = at.split(',').map(Number)
   const all = names.split('=')
-  const area: Area = { name: all[0], lat, lng, reach, ...(rest && !isHome({ lat, lng }) ? { far: true } : {}) }
+  if (rest && (reach >= WIDE || all[0] === 'Melaka')) state = all[0]
+  const area: Area = { name: all[0], lat, lng, reach, state: rest ? state : (BEYOND[all[0]] ?? 'Klang Valley'), ...(rest && !isHome({ lat, lng }) ? { far: true } : {}) }
+  EVERY.push({ area, names: all.map(plain) })
   for (const n of all) {
     const there = byName.get(plain(n))
     byName.set(plain(n), there ? { ...there, also: [...(there.also ?? []), area] } : area)
@@ -162,6 +171,25 @@ export function whichArea(a: Area, all: Area[], near: Point | null): Area | null
 /** Where to have the directory for, to look in an area. A state is too big for all of it, so its towns with the most places stand for it. */
 const TOWNS: Record<string, string[]> = {
   Penang: ['George Town'], Johor: ['Johor Bahru', 'Batu Pahat'], Perak: ['Ipoh', 'Taiping'], Kedah: ['Alor Setar', 'Sungai Petani'], Perlis: ['Kangar'], Kelantan: ['Kota Bharu'], Terengganu: ['Kuala Terengganu', 'Dungun'],
-  Pahang: ['Kuantan', 'Temerloh'], 'Negeri Sembilan': ['Seremban'], Sabah: ['Kota Kinabalu'], Sarawak: ['Kuching'], Selangor: [],
+  Pahang: ['Kuantan', 'Temerloh'], 'Negeri Sembilan': ['Seremban'], Sabah: ['Kota Kinabalu'], Sarawak: ['Kuching'], Selangor: ['Shah Alam', 'Petaling Jaya', 'Klang'],
 }
 export const looksIn = (a: Area): Point[] => (isAway(a) ? [] : (TOWNS[a.name]?.map((n) => byName.get(plain(n))!) ?? [a]))
+
+export interface Town extends Point {
+  name: string
+  /** To tell two of one name apart: a state, or "Klang Valley". */
+  state: string
+}
+/** Towns and parts of town that begin with what was typed, the bigger ones first. A state gives its biggest towns. Nothing is asked of anybody. */
+export function townsKnown(query: string, limit = 6): Town[] {
+  const q = plain(query)
+  if (q.length < 2) return []
+  const hits = EVERY.flatMap(({ area, names }) => {
+    const exact = names.includes(q)
+    // A mall is not a town. "baharu" finds no town by its second word until it is long enough to mean something.
+    if (area.reach < 1 || !(exact || names.some((n) => n.startsWith(q) || (q.length > 3 && n.includes(` ${q}`))))) return []
+    const score = (exact ? 0 : names[0].startsWith(q) ? 100 : 200) - Math.min(area.reach, 20)
+    return (isWide(area) ? (TOWNS[area.name] ?? []).map((n) => byName.get(plain(n))!) : [area]).map((a, i) => ({ a, score: score + i * 0.1 }))
+  }).sort((x, y) => x.score - y.score).map((h) => h.a)
+  return [...new Map(hits.map((a) => [`${a.name} ${a.lat}`, a])).values()].slice(0, limit).map((a) => ({ name: a.name, state: a.state ?? '', lat: a.lat, lng: a.lng }))
+}

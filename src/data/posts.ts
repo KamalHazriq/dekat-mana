@@ -49,15 +49,15 @@ async function readMaps(link: string, backend: Backend, near: Point | null): Pro
   const { name, spot, pinned } = await readMapsLink(backend, link, near)
   if (!name && !spot) return null
   // The directory knows what kind of place it is, which the link does not say.
+  const d = name ? await loadDirectory(near, spot).catch(() => null) : null
   const around = spot && name ? (await searchDirectory(name, spot).catch(() => [])).find((c) => distance(c, spot) < 300) : undefined
   const category = guessCategory(name) ?? around?.category ?? null
   // A place that was looked up by its name has to have that name, and be the only one with it.
   const sure = Boolean(name && spot?.exact && sameName(spot.name.split(',')[0], name))
-  const d = sure && !pinned ? await loadDirectory(near, spot).catch(() => null) : null
-  if (d) await indexGently(d)
+  if (d && sure && !pinned) await indexGently(d)
   // Without its own pin the link may only say where the map stood. The directory has to agree, and then its spot is the better one.
-  const known = d && placeOf(d, name, null, near)
-  const agreed = known?.how === 'only' && known.spot && spot && distance(known.spot, spot) < 300 ? known.spot : null
+  const known = sure && !pinned && d && placeOf(d, name, null, near)
+  const agreed = known && known.how === 'only' && known.spot && spot && distance(known.spot, spot) < 300 ? known.spot : null
   const clear = sure && (pinned || Boolean(agreed))
   return {
     name, others: [], hint: '', category, cuisine: category === 'activity' ? '' : cuisineIn(name), price: '', notes: '', hours: '', several: [], sure, clear,

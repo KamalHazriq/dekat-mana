@@ -51,14 +51,12 @@ function townsOf(d: Awaited<ReturnType<typeof loadDirectory>>): Map<string, Poin
 
 /** Real places where an idea can be done, the nearest first. */
 export async function venuesFor(name: string, near: Point, limit = 5): Promise<Candidate[]> {
-  const known = KNOWN.find(([re]) => re.test(fold(name)))?.[1]
-  if (known) {
-    // One of a kind is worth a long way. Of beaches there is one in every state.
-    const all = known.filter(([, lat, lng]) => sameSide(near, { lat, lng }))
-    const close = all.filter(([, lat, lng]) => distance(near, { lat, lng }) < OUTING)
-    return (close.length ? close : all).map(([n, lat, lng, city]) => ({ name: n, lat, lng, city, address: city, area: '', placeId: '', exact: true, category: 'activity' as const }))
-      .sort((a, b) => distance(near, a) - distance(near, b)).slice(0, limit)
-  }
+  const known = (KNOWN.find(([re]) => re.test(fold(name)))?.[1] ?? [])
+    .map(([n, lat, lng, city]) => ({ name: n, lat, lng, city, address: city, area: '', placeId: '', exact: true, category: 'activity' as const }))
+    .filter((c) => sameSide(near, c)).sort((a, b) => distance(near, a) - distance(near, b)).slice(0, limit)
+  const close = known.filter((c) => distance(near, c) < OUTING)
+  // One of a kind is worth a long way. Of beaches there is one in every state, and where none of these is near the directory may have it.
+  if (close.length || known.length === 1) return close.length ? close : known
   const d = await loadDirectory(near)
   const towns = [...townsOf(d)]
   const { words, thing } = wordsFor(name)
@@ -79,5 +77,5 @@ export async function venuesFor(name: string, near: Point, limit = 5): Promise<C
     const twin = (k: { c: Candidate }) => distance(k.c, o.c) < 60 || (distance(k.c, o.c) < 3_000 && (sameName(k.c.name, o.c.name) || fold(o.c.name).includes(fold(k.c.name)))) || (/\S \S/.test(k.c.name) && distance(k.c, o.c) < 15_000 && fold(o.c.name).startsWith(`${fold(k.c.name)} `))
     if (!kept.some(twin)) kept.push(o)
   }
-  return kept.sort((a, b) => a.m - b.m).slice(0, limit).map((o) => o.c)
+  return kept.length ? kept.sort((a, b) => a.m - b.m).slice(0, limit).map((o) => o.c) : known
 }

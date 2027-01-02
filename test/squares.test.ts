@@ -16,7 +16,10 @@ beforeEach(() => {
     return new Response(readFileSync(`public/${url.slice(2)}`, 'utf8'))
   })
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 const directory = () => import('../src/data/directory')
 const KL = { lat: 3.14, lng: 101.69 }
 const PENANG = { lat: 5.42, lng: 100.33 }
@@ -57,6 +60,8 @@ expect([...squaresBy(KL)].sort()).toEqual(['2-101', '3-101'])
     down.add('./places/my/5-100.txt')
     expect((await searchDirectory('village park', PENANG)).length).toBeGreaterThan(0)
     down.clear()
+    // It is left alone for a moment first.
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 31_000)
     const got = await searchDirectory('nasi kandar', PENANG)
     expect(got.every((c) => c.lat > 5)).toBe(true)
   })

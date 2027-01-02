@@ -40,21 +40,40 @@ const square = (lat: number, lng: number) => Math.floor(lat / SIDE) * 100_000 + 
 /** Base 36 numbers longer than 10 digits do not fit in a plain number. */
 const big36 = (s: string) => [...s].reduce((t, c) => t * 36n + BigInt(parseInt(c, 36)), 0n).toString()
 
-/** The book with the Klang Valley, and with what there is around each of these points. */
-export async function loadDirectory(...around: (Point | null | undefined)[]): Promise<Directory> {
-  loading ??= fetch(FILE)
-    .then((r) => {
-      if (!r.ok) throw new Error(`directory ${r.status}`)
-      return r.text()
-    })
+/** How long to wait for a square, in ms. Somebody who types gets what there is. A list or a post has nothing to say without it. */
+const WHILE_TYPING = 1_200
+const AT_MOST = 8_000
+/** The book with the Klang Valley, and with what there is around each of these points. A square that is slow goes into it later. */
+export const loadDirectory = (...around: (Point | null | undefined)[]) => loadWithin(AT_MOST, ...around)
+async function loadWithin(ms: number, ...around: (Point | null | undefined)[]): Promise<Directory> {
+  loading ??= fileText(FILE)
     .then((t) => readGently(t))
     .catch((e) => {
       loading = null
       throw e
     })
   const d = await loading
-  await Promise.all([...new Set(around.flatMap((p) => (p ? squaresBy(p) : [])))].map((k) => addSquare(d, k)))
+  const squares = [...new Set(around.flatMap((p) => (p ? squaresBy(p) : [])))].map((k) => addSquare(d, k)).filter((s) => !s.done)
+  // One that was slow for the last letter is not waited for again with the next.
+  const left = Math.max(0, ...squares.map((s) => s.since + ms - Date.now()))
+  if (left) {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([Promise.all(squares.map((s) => s.ready)), new Promise((ok) => (timer = setTimeout(ok, left)))])
+    clearTimeout(timer)
+  }
   return d
+}
+
+class NotThere extends Error {}
+/** The text of a directory file. A page that some wifi shows before it lets anybody in is none. */
+async function fileText(url: string): Promise<string> {
+  const r = await fetch(url, { signal: AbortSignal.timeout(60_000) })
+  if (r.status === 404) throw new NotThere()
+  if (!r.ok) throw new Error(`directory ${r.status}`)
+  const text = await r.text()
+  const second = text.slice(text.indexOf('\n') + 1).split('\n', 1)[0]
+  if (!/^[^\t]+\t-?[0-9a-z]+\t-?[0-9a-z]+\t[fca](?:\t|$)/.test(second)) throw new Error('not the directory')
+  return text
 }
 
 /** How far around a point the directory has to reach, in degrees: about 33 km. */
@@ -66,23 +85,34 @@ export function squaresBy(p: Point): string[] {
   return [...out].filter((k) => SQUARES.has(k))
 }
 const fileOf = (k: string) => `./places/my/${k}.txt`
-const added = new WeakMap<Directory, Map<string, Promise<void>>>()
-/** Without a signal a square is left out, and asked for again the next time. What is there already still answers. */
-function addSquare(d: Directory, k: string): Promise<void> {
-  const have = added.get(d) ?? new Map<string, Promise<void>>()
+interface Square {
+  ready: Promise<void>
+  since: number
+  done: boolean
+  /** When to ask for it once more, after it did not come. */
+  again: number
+}
+const added = new WeakMap<Directory, Map<string, Square>>()
+/** How long one that did not come is left alone, in ms. */
+const REST = 30_000
+/** Without a signal a square is left out, and asked for again a little later. What is there already still answers. */
+function addSquare(d: Directory, k: string): Square {
+  const have = added.get(d) ?? new Map<string, Square>()
   added.set(d, have)
   const there = have.get(k)
-  if (there) return there
-  const one = fetch(fileOf(k))
-    .then((r) => {
-      if (!r.ok) throw new Error(`directory ${r.status}`)
-      return r.text()
-    })
+  if (there && Date.now() < there.again) return there
+  const one: Square = { ready: Promise.resolve(), since: Date.now(), done: false, again: Infinity }
+  one.ready = fileText(fileOf(k))
     .then(async (text) => void (await readGently(text, d)))
-    .catch(() => void have.delete(k))
+    .catch((e) => {
+      // One that is not on the site will not be there with the next letter either.
+      if (!(e instanceof NotThere)) one.again = Date.now() + REST
+    })
+    .then(() => void (one.done = true))
   have.set(k, one)
   return one
 }
+if (typeof window !== 'undefined') window.addEventListener('online', () => loading?.then((d) => added.get(d)?.forEach((s) => { if (s.again < Infinity) s.again = 0 }), () => {}))
 
 const plainOf = (name: string) => ` ${fold(name).replace(/[^\p{L}\p{N}]+/gu, ' ')}`
 
@@ -337,10 +367,10 @@ export async function townNear(p: Point): Promise<string> {
   return best && best[1] >= 5 ? best[0] : ''
 }
 
-export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadDirectory(near), query, near)
+export const searchDirectory = async (query: string, near: Point | null) => findIn(await loadWithin(WHILE_TYPING, near), query, near)
 export const searchWithArea = async (query: string, near: Point | null) => {
   const there = areaSaid(wordsOf(query), near)
-  return findIn(await loadDirectory(near, ...(there ? looksIn(there.area).slice(0, 3) : [])), query, near, 6, true)
+  return findIn(await loadWithin(WHILE_TYPING, near, ...(there ? looksIn(there.area).slice(0, 3) : [])), query, near, 6, true)
 }
 /** What a person typed: sure answers first, then those that fit the name and the area. */
 export const withArea = async (sure: Candidate[], query: string, near: Point | null) => {
