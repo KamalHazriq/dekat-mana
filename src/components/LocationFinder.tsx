@@ -90,7 +90,7 @@ export function LocationFinder({
               if (query) void find()
             }
           }}
-          placeholder={backend.lookup ? suggested || 'Name and area, or a Maps link' : 'Google Maps link or 3.1579, 101.7116'}
+          placeholder={backend.lookup ? suggested || 'Name and area, or a Maps link' : 'Google Maps link or 4.2105, 101.9758'}
           autoComplete="off"
           enterKeyHint="search"
         />

@@ -37,6 +37,8 @@ export interface MapProps {
   costOf: (p: Place) => Price | null
   /** Shows all the places at once, not only the nearest few. */
   wide: boolean
+  /** They look at another part of the country: what is there is shown, and not where they are. */
+  trip: boolean
   /** Where distances are measured from. */
   me: (Point & { accuracy: number }) | null
   /** An old position, or an area chosen by hand. */
@@ -163,8 +165,9 @@ export default memo(function MapView(props: MapProps) {
       m = new MapLibre({
         container: box.current!,
         style: mapStyle(inksOf(latest.current)),
-        center: latest.current.me ? [latest.current.me.lng, latest.current.me.lat] : [101.66, 3.09],
-        zoom: latest.current.me ? 12.5 : 9.5,
+        center: latest.current.me ? [latest.current.me.lng, latest.current.me.lat] : [109.4, 4.1],
+        // Nobody knows where they are, so it is all of Malaysia.
+        zoom: latest.current.me ? 12.5 : 4.3,
         minZoom: 4,
         maxZoom: 19,
         attributionControl: false,
@@ -421,6 +424,16 @@ export default memo(function MapView(props: MapProps) {
     const m = map.current
     const { me, places, picked } = latest.current
     if (!m || picked) return
+    if (props.trip) {
+      const at = places.filter(hasLocation)
+      if (framed.current === `trip ${props.frame}` || !at.length) return
+      framed.current = `trip ${props.frame}`
+      const b = new LngLatBounds([at[0].lng, at[0].lat], [at[0].lng, at[0].lat])
+      for (const p of at) b.extend([p.lng, p.lat])
+      // It may be a thousand kilometres away, and nobody has to watch the way there.
+      m.fitBounds(b, { padding: pad(m, latest.current.covered(), 40, 74), maxZoom: 13, duration: 0 })
+      return
+    }
     if (!me) {
       // With no starting point, show where most of the places are.
       const at = places.filter(hasLocation)
@@ -439,7 +452,7 @@ export default memo(function MapView(props: MapProps) {
     const b = new LngLatBounds([me.lng, me.lat], [me.lng, me.lat])
     for (const p of near) if (distance(me, p) < (props.wide ? 60_000 : 15_000)) b.extend([p.lng, p.lat])
     m.fitBounds(b, { padding: pad(m, latest.current.covered(), 40, 74), maxZoom: 15.2, duration: first ? 0 : 700 })
-  }, [props.frame, props.me, props.places, props.picked])
+  }, [props.frame, props.me, props.places, props.picked, props.trip])
 
   // A chosen place is framed together with the way there.
   useEffect(() => {

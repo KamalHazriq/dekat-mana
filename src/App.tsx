@@ -48,9 +48,10 @@ import { BESIDE, useBeside } from './hooks/useBeside'
 import { useCompass } from './hooks/useCompass'
 import { Hours, useClock } from './hooks/useHours'
 import { useLocation } from './hooks/useLocation'
-import { useTrending } from './hooks/useTrending'
+import { useAround, useTrending } from './hooks/useTrending'
 import { ago, keepStorage, load, save } from './lib/device'
 import { BANDS, bandOf, bearing, distance, formatDistance, walkMinutes, walks, type Point } from './lib/geo'
+import { sameName } from './lib/match'
 import { foodOf, foodsIn, type Food } from './lib/foods'
 import { placeless } from './lib/ideas'
 import type { Sort } from './lib/kinds'
@@ -256,12 +257,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const searching = query.trim() !== ''
   useEffect(() => { if (!searching) setExtra([]) }, [searching])
   /** The town around them, from the directory, for where their own list has no area. Reading the directory is work, so only Discover asks. */
-  const [town, setTown] = useState('')
+  const [town, setTown] = useState<{ name: string; at: Point } | null>(null)
   const spotKey = origin ? `${origin.lat.toFixed(2)},${origin.lng.toFixed(2)}` : ''
   useEffect(() => {
     if (!origin || tab !== 'new') return
     let off = false
-    void townNear(origin).then((name) => off || setTown(name), () => {})
+    void townNear(origin).then((name) => off || setTown({ name, at: { lat: origin.lat, lng: origin.lng } }), () => {})
     return () => {
       off = true
     }
@@ -273,21 +274,26 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     return () => clearTimeout(t)
   }, [spotKey])
   const areaNow = useMemo(() => {
-    if (area) return area.name
-    const spot = here ?? last
+    // A spot typed in as numbers has no name, so it is called after what is around it.
+    if (area?.rough) return area.name
+    const spot = origin
     const by = spot && areas.map((a) => ({ a, m: distance(spot, a) })).sort((x, y) => x.m - y.m)[0]
-    return by && by.m < 15_000 ? by.a.name : town
-  }, [area, here?.lat.toFixed(2), here?.lng.toFixed(2), last?.lat, areas, town])
+    return by && by.m < 15_000 ? by.a.name : spot && town && distance(spot, town.at) < 15_000 ? town.name : ''
+  }, [area, spotKey, areas, town])
   const said = useCallback((t: Topic, n: number) => setToast({ text: `Found ${n} ${NOUN[t][n === 1 ? 0 : 1]}` }), [])
-  const trend = useTrending(backend, origin, tab === 'new', said)
+  const trend = useTrending({ backend, near: origin, finding: !origin && gps && loc.status === 'finding', area: areaNow, open: tab === 'new', onDone: said })
   const { finds } = trend.shelf[topic]
   const newFinds = useMemo(() => finds.filter((f) => !trend.passed.includes(f.ids[0])), [finds, trend.passed])
+  /** What else there is around them, which nobody picked. Not while they look at another area. */
+  const around = useAround(topic, trend.there ? null : origin, tab === 'new')
+  const others = useMemo(() => around.finds.filter((f) => !finds.some((x) => sameName(x.name, f.name) && hasLocation(x) && hasLocation(f) && distance(x, f) < 500)), [around.finds, finds])
+  const newOthers = useMemo(() => others.filter((f) => !trend.passed.includes(f.ids[0])), [others, trend.passed])
   /** Places to eat can be narrowed to one kind of food. */
   const eating = tab === 'near' && !searching && (filter === 'food' || filter === 'cafe')
   const isFood = (p: Place) => !food || !eating || (foodOf(p) || 'other') === food
   const shown = useMemo<Place[]>(
-    () => (searching ? snap.places.filter((p) => matches(p, query)) : tab === 'new' ? newFinds : tab === 'been' ? snap.places.filter((p) => p.visited) : tab === 'insights' ? snap.places.filter(PASS.all) : snap.places.filter((p) => PASS[filter](p) && isFood(p))),
-    [snap.places, newFinds, tab, filter, query, searching, food],
+    () => (searching ? snap.places.filter((p) => matches(p, query)) : tab === 'new' ? [...newFinds, ...newOthers] : tab === 'been' ? snap.places.filter((p) => p.visited) : tab === 'insights' ? snap.places.filter(PASS.all) : snap.places.filter((p) => PASS[filter](p) && isFood(p))),
+    [snap.places, newFinds, newOthers, tab, filter, query, searching, food],
   )
   // By length of trip, then by the minutes shown beside each place.
   const near = useMemo(() => {
@@ -317,7 +323,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     document.addEventListener('touchmove', drag, { passive: true })
     return () => document.removeEventListener('touchmove', drag)
   }, [])
-  const picked = pickedId ? (snap.places.find((p) => p.ids.includes(pickedId)) ?? [...finds, ...extra].find((f) => f.ids[0] === pickedId) ?? null) : null
+  const picked = pickedId ? (snap.places.find((p) => p.ids.includes(pickedId)) ?? [...finds, ...around.finds, ...extra].find((f) => f.ids[0] === pickedId) ?? null) : null
   const byId = (id: string | null) => (id ? snap.places.find((p) => p.ids.includes(id)) : undefined)
 
   // Names typed into the sheet by hand. A short list of plainly new ones is taken in without a word.
@@ -353,11 +359,12 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   const visible: { place: Place & Point }[] = [...extra.flatMap((f) => (hasLocation(f) ? [{ place: f as Find & Point }] : [])), ...near.slice(0, tab === 'insights' && !searching ? ASKED : count)]
   const askFor = visible.map((n) => n.place.ids[0]).join()
   useEffect(() => {
-    if (!origin || mode === 'preview' || !visible.some(({ place }) => wantsDrive(origin, place))) return
+    const reach = (n: { place: Place & Point }) => !origin || distance(origin, n.place) < TOO_FAR
+    if (!origin || mode === 'preview' || !visible.some((n) => reach(n) && wantsDrive(origin, n.place))) return
     // Once it has to be asked, the question is filled up with those that come next. A drive that is longer than its guess moves
     // down and lets another up, and that one would need a question of its own.
     // The answer counts even if the list has moved on by then: it will not be asked for twice.
-    const t = setTimeout(() => void fetchDrives(origin, [...visible, ...near].map((n) => n.place)).then(() => setTimes((n) => n + 1), () => {}), 250)
+    const t = setTimeout(() => void fetchDrives(origin, [...visible, ...near].filter(reach).map((n) => n.place)).then(() => setTimes((n) => n + 1), () => {}), 250)
     return () => clearTimeout(t)
   }, [askFor, origin?.lat.toFixed(3), origin?.lng.toFixed(3)])
 
@@ -504,7 +511,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     )
   }
 
-  const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, ...(origin && { drive: knownDrive(origin, p), bearing: bearing(origin, p) }) })
+  const away = (p: Place & Point, metres: number): Away => ({ metres, rough: rough && metres < 500, ...(origin && { drive: metres < TOO_FAR ? knownDrive(origin, p) : undefined, bearing: bearing(origin, p) }) })
   const awayOf = (p: Place): Away | null => (origin && hasLocation(p) ? away(p, distance(origin, p)) : null)
   const options = (): Option[] => (origin ? nearestFirst(snap.places.filter(PASS.all), origin) : []).flatMap(({ place, metres }) => {
     const a = away(place, metres)
@@ -580,6 +587,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   }, [])
 
   function locate() {
+    trend.go('')
     if (compass.supported && !compass.on) void compass.start()
     if (area) setArea(null)
     if (loc.status !== 'found') retry()
@@ -610,12 +618,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               onSeen={onSeen}
               costOf={costOf}
               wide={diaryMap}
+              trip={tab === 'new' && !searching && trend.there !== undefined}
               me={origin}
               rough={rough}
               compass={compass.on}
               picked={picked}
               route={route && picked && route.id === picked.ids[0] ? route.route.line : null}
-              frame={`${recentre}|${tab}|${tab === 'new' ? `${topic}${newFinds.length > 0}` : filter + food}|${settled}|${searching ? (near[0]?.place ?? extra[0])?.ids[0] ?? '' : ''}`}
+              frame={`${recentre}|${tab}|${tab === 'new' ? `${topic}${newFinds.length > 0}${newOthers.length > 0}${trend.there?.name ?? ''}` : filter + food}|${settled}|${searching ? (near[0]?.place ?? extra[0])?.ids[0] ?? '' : ''}`}
               covered={covered}
               onPick={openId}
               onFail={dropMap}
@@ -712,7 +721,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
               onSave={() => saveFind(picked)}
               onVisit={() => setTold(picked)}
               onSay={(text) => setToast({ text })}
-              onPass={picked.source ? () => { trend.pass([picked.ids[0]]); closePlace() } : undefined}
+              onPass={picked.source || around.finds.includes(picked) ? () => { trend.pass([picked.ids[0]]); closePlace() } : undefined}
               onClose={closePlace}
             />
           ) : <PlacePanel
@@ -748,7 +757,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       )}
       {form === 'swipe' && (
         <SwipeSheet
-          finds={shownFinds().filter((f) => !onList(f))}
+          finds={[...shownFinds(newFinds), ...shownFinds(newOthers)].filter((f) => !onList(f))}
           noun={NOUN[topic][1]}
           awayOf={awayOf}
           onSave={saveFind}
@@ -874,11 +883,13 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
           canUseGps={gps}
           onGps={() => {
             setArea(null)
+            trend.go('')
             if (loc.status !== 'found') retry()
             closeForm()
           }}
           onPick={(a) => {
             setArea(a)
+            trend.go('')
             closeForm()
           }}
           onClose={closeForm}
@@ -1000,8 +1011,15 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
   function whereText(): string {
     if (tab === 'been') return !shown.length ? 'Nowhere yet' : `Been to ${shown.length} ${shown.length === 1 ? 'place' : 'places'}`
     if (tab === 'new') {
-      const look = trend.shelf[topic].look
-      return (look && trendedIn(look.at)) || (look && trend.shelf[topic].mine ? `Trending near ${look.area}` : 'Trending now')
+      const { look, mine } = trend.shelf[topic]
+      const name = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+      if (trend.there) return name(trend.there.area)
+      if (look && origin) return trendedIn(look.at) || (mine ? `Trending near ${look.area}` : 'Trending now')
+      if (gps && !origin && loc.status === 'finding') return 'Finding you…'
+      // Without a position a list can only be for its own area, and says so.
+      if (look) return name(look.area)
+      if (!origin) return 'Where are you?'
+      return areaNow ? `Near ${areaNow}` : area ? `Near ${area.name}` : 'Near you'
     }
     const from = tab === 'insights'
     if (area) return `${from ? 'From' : 'Near'} ${area.name}`
@@ -1034,9 +1052,18 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       const { look, mine } = trend.shelf[topic]
       const n = `${newFinds.length} ${NOUN[topic][newFinds.length === 1 ? 0 : 1]}`
       const fresh = newFinds.filter((f) => !f.before).length
+      // Without a list, or without a position, it matters more how sure it is where they are.
+      if ((!look || !origin) && !trend.there && whereWrong()) return whereWrong()
+      if (!look) {
+        if (trend.there) return 'No list for this yet'
+        if (!origin) return gps && loc.status === 'finding' ? 'Allow location when your phone asks' : 'Tap to choose an area'
+        return newOthers.length ? `${newOthers.length} ${NOUN[topic][newOthers.length === 1 ? 0 : 1].replace('ideas for', 'places for').replace('idea for', 'place for')} nearby` : around.state === 'loading' ? 'Looking around' : 'Tap to choose an area'
+      }
       if (fresh < newFinds.length) return `${fresh} new, ${newFinds.length - fresh} from before`
-      if (!look || !newFinds.length) return ''
+      if (!newFinds.length) return ''
       const past = trendedIn(look.at)
+      // The name of the area stands above, so the month goes here.
+      if (trend.there || !origin) return `${n}, ${past ? past.replace('T', 't') : 'trending now'}`
       return mine ? (past ? `${n} near ${look.area}` : n) : past ? n : `${n}, found ${sayDay(dayKey(new Date(look.at)))}`
     }
     if (tab === 'insights' && origin) {
@@ -1059,7 +1086,7 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     if (searching) return null
     if (tab === 'insights') return near.length > 1 && <button type="button" className={look} onClick={() => { setOuting(null); setForm('dayout') }}><RouteIcon className="size-5.5" aria-hidden="true" /> <span>Plan<span className="max-[359px]:sr-only"> a day</span></span></button>
     if (tab === 'near') return near.length > 2 && <button type="button" className={look} onClick={() => setForm('decide')}><Dices className="size-5.5" aria-hidden="true" /> <span>Pick<span className="max-[359px]:sr-only"> for me</span></span></button>
-    if (tab === 'new') return newFinds.some((f) => !onList(f)) && <button type="button" className={look} onClick={() => setForm('swipe')}><Layers className="size-5.5" aria-hidden="true" /> Swipe</button>
+    if (tab === 'new') return [...newFinds, ...newOthers].some((f) => !onList(f)) && <button type="button" className={look} onClick={() => setForm('swipe')}><Layers className="size-5.5" aria-hidden="true" /> Swipe</button>
     const unrated = shown.filter((p) => !p.stars).length
     return unrated > 0 && <button type="button" className={look} onClick={() => setForm('rate')}><Star className="size-5.5" aria-hidden="true" /> Rate {unrated}</button>
   }
@@ -1166,8 +1193,9 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
     )
   }
 
-  function shownFinds(): Find[] {
-    const all = [...near.map((n) => n.place), ...loose].filter(isFind)
+  /** Some of what is on Discover, in the order of the list. */
+  function shownFinds(of: Find[]): Find[] {
+    const all = [...near.map((n) => n.place), ...loose].filter(isFind).filter((f) => of.includes(f))
     return [...all.filter((f) => !f.before), ...all.filter((f) => f.before)]
   }
 
@@ -1176,8 +1204,15 @@ export function App({ mode, backend, store, onConnect, onDisconnect, onImport, o
       <Discover
         topic={topic}
         trend={trend}
-        finds={shownFinds()}
-        area={areaNow || 'Kuala Lumpur'}
+        finds={shownFinds(newFinds)}
+        around={around}
+        others={shownFinds(newOthers)}
+        gone={[...finds, ...others].filter((f) => trend.passed.includes(f.ids[0]))}
+        area={trend.there?.name ?? areaNow}
+        nearWhat={area ? area.name : here ? 'you' : 'where you last were'}
+        place={origin ? 'known' : gps && loc.status === 'finding' ? 'finding' : 'unknown'}
+        onArea={() => setForm('area')}
+        onRetry={gps ? retry : undefined}
         connected={mode === 'sheet'}
         guest={guestOf !== null}
         awayOf={awayOf}
