@@ -11,7 +11,7 @@ import { startTrip } from '../lib/trips'
 import { dayKey, there } from '../lib/visits'
 import { Deck } from './Deck'
 import { DeckCard } from './DeckCard'
-import type { Away } from './PlaceCard'
+import { priceOf, type Away } from './PlaceCard'
 import { Button, LinkButton, Pill, Sheet } from './ui'
 
 export interface Option {
@@ -126,7 +126,7 @@ export function DecideSheet({ options: every, rated, kind: asked, onAhead, onOpe
           <Deck
             items={left}
             keyOf={(o) => o.place.ids[0]}
-            nameOf={(o) => `${o.place.name}, ${o.minutes} minutes`}
+            nameOf={(o) => `${o.place.name}, ${priceOf(o.away).spoken}`}
             left="Not today"
             right="Let’s go"
             draw={(o) => <DeckCard place={o.place} away={o.away} because={because(o, within, rated)} />}
