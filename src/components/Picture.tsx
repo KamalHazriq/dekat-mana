@@ -3,11 +3,11 @@ import { lookForPicture, pictureGone, usePicture, type Picture as Pic } from '..
 import { exampleOf } from '../lib/examples'
 import type { Place } from '../lib/places'
 
-/** The place's picture if there is one, looking for it the first time it is on screen. */
-export function useSeen(place: Place): Pic | null {
+/** The place's picture if there is one, looking for it the first time it is on screen. `opened`: this is the page of the place, not a line in a list. */
+export function useSeen(place: Place, opened = false): Pic | null {
   const pic = usePicture(place)
   useEffect(() => {
-    if (!pic || pic.fit === 'logo') lookForPicture(place)
+    if (!pic || pic.fit === 'logo') lookForPicture(place, opened)
   }, [pic, place.ids[0]])
   useEffect(() => {
     // One kept on the phone is always there, and does not have to be opened twice.
@@ -23,8 +23,8 @@ export function useSeen(place: Place): Pic | null {
 }
 
 /** The place's own picture, or else an example of what it is, which says so wherever it is shown. */
-export function useLook(place: Place): Pic {
-  const pic = useSeen(place)
+export function useLook(place: Place, opened = false): Pic {
+  const pic = useSeen(place, opened)
   return pic ?? exampleOf(place)
 }
 

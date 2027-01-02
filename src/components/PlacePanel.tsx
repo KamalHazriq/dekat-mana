@@ -44,7 +44,7 @@ export function PlacePanel({
   onClose: () => void
   onSay: (text: string) => void
 }) {
-  const pic = useLook(place)
+  const pic = useLook(place, true)
   const [fixing, setFixing] = useState(false)
   const [editing, setEditing] = useState(false)
   const file = useRef<HTMLInputElement>(null)
