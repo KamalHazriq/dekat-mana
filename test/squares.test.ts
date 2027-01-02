@@ -45,10 +45,10 @@ expect([...squaresBy(KL)].sort()).toEqual(['2-101', '3-101'])
     expect(squaresBy({ lat: -33.9, lng: 151.2 })).toEqual([])
   })
   it('puts every line where it is, with its own town, after the book has grown', async () => {
-    const { loadDirectory, findIn, placesAround } = await directory()
+    const { loadDirectory, findIn, linesAround, lineAt } = await directory()
     const d = await loadDirectory(null, PENANG, KUCHING)
     for (const [p, town] of [[PENANG, /george ?town|penang|pinang/i], [KUCHING, /kuching/i], [KL, /kuala lumpur/i]] as const) {
-      const all = placesAround(d, p, 3_000)
+      const all = (await linesAround(d, p, 3_000)).map(({ i }) => lineAt(d, i))
       expect(all.length).toBeGreaterThan(200)
       expect(all.filter((c) => town.test(c.city)).length / all.length).toBeGreaterThan(0.6)
     }
