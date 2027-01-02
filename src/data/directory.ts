@@ -118,9 +118,8 @@ function part(d: Directory, k: string): Part {
   one.ready = fileText(fileOf(k))
     .then(async (text) => void (await readGently(text, d, k === HOME)))
     .catch((e) => {
-      // A square that is not on the site will not be there with the next letter either. Without the Klang Valley there is little to say, so it is tried each time.
-      if (k === HOME) one.again = 0
-      else if (!(e instanceof NotThere)) one.again = Date.now() + REST
+      // A square that is not on the site will not be there with the next letter either.
+      if (!(e instanceof NotThere) || k === HOME) one.again = Date.now() + REST
     })
     .then(() => void (one.done = true))
   parts.set(k, one)
