@@ -1,7 +1,7 @@
 import { ArrowRight, Check, ChevronRight, Star } from 'lucide-react'
 import { memo, useContext, useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { guessMinutes, knownDrive } from '../data/routes'
+import { formatDrive, guessMinutes, hasNoRoad, knownDrive } from '../data/routes'
 import { Hours } from '../hooks/useHours'
 import { foodOf, type Food } from '../lib/foods'
 import { formatDistance, type Point } from '../lib/geo'
@@ -77,7 +77,9 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
   const when = useMemo(() => (live ? now : momentOf(date, minute)), [live, now, date, minute])
 
   const spots = useMemo(
-    () => (origin ? spotsFrom(places.filter((p) => !p.visited), origin, rough, (p) => knownDrive(origin, p), (m) => (guessMinutes(m) * 60) / 1.5) : []),
+    () => (origin ? spotsFrom(places.filter((p) => !p.visited), origin, rough, (p) => knownDrive(origin, p), (m) => (guessMinutes(m) * 60) / 1.5)
+      // No road goes to an island, however near it is, so no drive is short enough.
+      .map((s) => (s.guessed && hasNoRoad(origin, s.place) ? { ...s, clear: Infinity, guessed: false } : s)) : []),
     [places, origin, rough, drives],
   )
   const shown = useMemo(() => (only ? spots.filter((s) => sortOf(s.place) === only) : spots), [spots, only])
@@ -85,9 +87,11 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
   const minutes = useMemo(() => (only ? minutesAt(shown, when) : every), [only, shown, every, when])
   const shut = useMemo(() => new Set(shown.flatMap((s, i) => {
     const hours = of(s.place)
-    return hours && openAt(hours, plus(when, minutes[i])) === false ? [s.place.ids[0]] : []
+    return hours && Number.isFinite(minutes[i]) && openAt(hours, plus(when, minutes[i])) === false ? [s.place.ids[0]] : []
   })), [shown, minutes, when, of])
   const curve = useMemo(() => dayCurve(shown, limit, date, from), [shown, limit, date, from])
+  /** The circle glides its marks along, which it cannot do from nowhere. */
+  const drawn = useMemo(() => minutes.map((m) => Math.min(m, 9_999)), [minutes])
   const n = minutes.filter((m) => m <= limit).length
   const each = useMemo(() => {
     const out: Record<Sort, number> = { food: 0, cafe: 0, activity: 0, date: 0 }
@@ -107,8 +111,8 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
 
   const title = (() => {
     if (n === 0 && advice.say !== 'wait') {
-      const i = minutes.reduce((best, m, j) => (best < 0 || m < minutes[best] ? j : best), -1)
-      if (i >= 0) return `The nearest is ${shown[i].place.name}, ${minutes[i]} min away.`
+      const i = minutes.reduce((best, m, j) => (best < 0 || m < minutes[best] || (m === minutes[best] && shown[j].metres < shown[best].metres) ? j : best), -1)
+      if (i >= 0) return `The nearest is ${shown[i].place.name}, ${Number.isFinite(minutes[i]) ? `${formatDrive({ seconds: minutes[i] * 60 })} away` : `${formatDistance(shown[i].metres)} away, and no road goes there`}.`
       return only ? `There are no ${NOUN[only][1]} left to go to.` : 'Nothing to go to has a pin yet.'
     }
     if (!live && isToday) {
@@ -150,7 +154,7 @@ export default function Insights({ places, origin, rough, limit, drives, look, s
       <h2 className={`px-1 ${heading}`}>{side ? `Mostly to the ${side}` : 'All around you'}</h2>
       <div className="mx-auto w-full max-w-[32rem]">
         <Radar
-          spots={shown} minutes={minutes} shut={shut} limit={limit} look={look} chosen={chosen}
+          spots={shown} minutes={drawn} shut={shut} limit={limit} look={look} chosen={chosen}
           label={`${n} ${n === 1 ? 'place' : 'places'} within ${limit} minutes${side ? `, mostly to the ${side}` : ''}. They are in the list too.`}
           onOpen={(id) => { const s = shown.find((x) => x.place.ids[0] === id); if (s) onOpen(s.place) }}
           onPick={setChosen}
@@ -234,7 +238,7 @@ function Chosen({ id, spots, minutes, shut, onOpen, children }: { id: string; sp
   const { place, road, metres } = spots[i]
   return (
     <button type="button" onClick={() => onOpen(place)} className="mt-1 flex min-h-15 w-full items-center gap-3 rounded-ui bg-panel px-3 text-left hover:bg-press active:bg-press">
-      <b className="figure shrink-0 text-[2.125rem] leading-none">{minutes[i]}</b>
+      {Number.isFinite(minutes[i]) && <b className="figure shrink-0 text-[2.125rem] leading-none">{minutes[i]}</b>}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-1 leading-tight font-bold">{place.name}</span>
         <span className="line-clamp-1 text-[0.9375rem] leading-snug text-muted"><Mark place={place} className="mr-1.5" />{shut.has(place.ids[0]) ? 'Closed by then' : describe(place)}, {formatDistance(road ?? metres)}</span>
@@ -398,7 +402,7 @@ function Around({ cluster: { places, area, walk, minutes }, onOpen, onDayOut }: 
         </svg>
         <div className="min-w-0 flex-1">
           <h3 className="text-[1.1875rem] leading-[1.15] font-extrabold text-balance">{area ? `${places.length} in ${area}` : `${places.length} close together`}</h3>
-          <p className="mt-1 text-[0.9375rem] leading-snug text-muted">{minutes} min away, then at most {walk} min on foot</p>
+          <p className="mt-1 text-[0.9375rem] leading-snug text-muted">{formatDrive({ seconds: minutes * 60 })} away, then at most {walk} min on foot</p>
           <p className="mt-0.5 text-[0.9375rem] leading-snug">{sayMix(places)}</p>
         </div>
       </div>
