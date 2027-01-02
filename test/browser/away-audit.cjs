@@ -52,11 +52,11 @@ const order = async (p) => p.locator('.sheet-body li [data-place]').evaluateAll(
 const FAR = /\b\d{3,} min/
 
 const parts = {
-  async home(p, ok, soon) {
+  async home(p, ok) {
     p = await open(KL)
     ok('in Kuala Lumpur the list begins there', await p.says(/Near Bangsar/) && await p.until(async () => (await order(p))[0] === 'fo-00000000'))
     await p.waitForTimeout(7000)
-    soon('a list with places far away does not fetch the directory of those states by itself', p.files.every((f) => /^[23]-10[12]$/.test(f)), `${p.files.length} files: ${p.files.join(' ')}`)
+    ok('a list with places far away does not fetch the directory of those states by itself', p.files.every((f) => /^[23]-10[12]$/.test(f)), `${p.files.length} files: ${p.files.join(' ')}`)
     return p
   },
   async penang(p, ok, soon) {
@@ -89,10 +89,24 @@ const parts = {
   },
   /** Near, and still out of reach. */
   async island(p, ok) {
-    p = await open(PENANG, { list: (i) => i === ISLET })
+    p = await open(PENANG, { list: (i) => i === ISLET || i === 2 || i === 3 })
     ok('an island has its distance in the list', await p.says(/2\.\d km\. \| Pulau Kecil/))
     await p.go('Insights')
-    ok('and is not in reach of a car', await p.says(/The nearest is Pulau Kecil Contoh, 2\.\d km away, and no road goes there\./), (await p.text()).match(/\d+ \| places? within[^|]*\|[^|]*\|[^|]*/)?.[0])
+    ok('and is not in reach of a car', await p.says(/\| 2 \| places within/), (await p.text()).match(/\d+ \| places? within[^|]*/)?.[0])
+    await p.getByRole('button', { name: 'Plan a day' }).waitFor()
+    await p.go('Nearby')
+    await p.getByRole('button', { name: 'Plan and share' }).click()
+    await p.getByRole('button', { name: /^Choose together/ }).click()
+    const d = p.locator('dialog[open]')
+    await d.getByLabel('How far').selectOption('20')
+    ok('nor dealt among the cards that are', await d.getByRole('button', { name: 'Deal 2 cards' }).isVisible(), (await d.innerText()).match(/Deal \d+ cards/)?.[0])
+    await d.getByLabel('How far').selectOption('any')
+    ok('but it is at any distance', await d.getByRole('button', { name: 'Deal 3 cards' }).isVisible())
+    await p.context().close()
+    p = await open(PENANG, { list: (i) => i === ISLET })
+    await p.says(/2\.\d km\. \| Pulau Kecil/)
+    await p.go('Insights')
+    ok('alone on the list, Insights says why', await p.says(/The nearest is Pulau Kecil Contoh, 2\.\d km away, and no road goes there\./))
     return p
   },
   async move(p, ok) {
@@ -162,7 +176,7 @@ const parts = {
     ok('with no signal it says so, and from when the position is', await p.says(/No GPS signal, last seen 2 h/), (await p.text()).slice(0, 200))
     return p
   },
-  async day(p, ok, soon) {
+  async day(p, ok) {
     p = await open(KUCHING)
     await p.says(/Near Padungan/)
     await p.getByRole('button', { name: 'Plan and share' }).click()
@@ -174,11 +188,13 @@ const parts = {
     await d.getByRole('button', { name: 'Put 2 in order' }).click()
     await p.says(/Done around/)
     const t = (await d.innerText()).replace(/\s*\n+\s*/g, ' | ')
-    soon('a day out has no drive over the sea', !/Kedai Lembah/.test(t) || !/\d{3,} min drive/.test(t), t.match(/\d{3,} min drive/)?.[0])
+    ok('a day out has no drive over the sea', /\d{3} km, no road \| Kedai Lembah/.test(t) && !/\d{3,} min|\d h( \d+ min)? drive/.test(t), t.match(/[^|]*Kedai Lembah/)?.[0])
+    ok('and says why there is no time', /No road goes from Mee Kuching Contoh to Kedai Lembah/.test(t) && !/Done around|guesses/.test(t))
+    if (OUT) await p.screenshot({ path: `${OUT}/away-day-plan.png` })
     return p
   },
   /** Long drives on dry land, where the minutes are right and hard to read. */
-  async longday(p, ok, soon) {
+  async longday(p, ok) {
     p = await open(PENANG)
     await p.says(/Near George Town/)
     await p.getByRole('button', { name: 'Plan and share' }).click()
@@ -188,7 +204,7 @@ const parts = {
     await d.getByRole('button', { name: 'Put 2 in order' }).click()
     await p.says(/Done around/)
     const t = await d.innerText()
-    soon('a day out says hours when it is hours', !/\d{3,} min/.test(t), t.match(/\d{3,} min[^\n]*/)?.[0])
+    ok('a day out says hours when it is hours', !/\d{3,} min/.test(t), t.match(/\d{3,} min[^\n]*/)?.[0])
     return p
   },
   async together(p, ok) {

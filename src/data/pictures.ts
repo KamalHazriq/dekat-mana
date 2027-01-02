@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { distance } from '../lib/geo'
+import { distance, type Point } from '../lib/geo'
 import { keepStorage, load, save } from '../lib/device'
 import { hasLocation, kindOf, type Place } from '../lib/places'
 import type { TikTokInfo } from './backend'
@@ -280,19 +280,49 @@ if (typeof window !== 'undefined') {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) tryAgain() })
 }
 
-export function lookForPicture(p: Place) {
+/** Where the person is. A list can lie all over the country, and the directory of every town on it is a lot to fetch for a few small logos. */
+let here: Point | null = null
+const CLOSE = 50_000
+/** Places whose logo was not looked for, because they are far away. They are not marked as tried. */
+const far = new Map<string, Place>()
+/** Opened since the app was: one that somebody looked at may cost a little. */
+const looked = new Set<string>()
+/** Looked up already, and there is none. */
+const noArticle = new Set<string>()
+const savesData = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true
+/** Says where the person is now, and looks for what was too far away before. */
+export function picturesAround(p: Point | null) {
+  here = p
+  for (const q of [...far.values()]) if (isClose(q)) lookForPicture(q)
+}
+const isClose = (p: Place) => here !== null && hasLocation(p) && distance(here, p) < CLOSE
+
+/** `opened`: this very place is being looked at, and not a list that it is in. */
+export function lookForPicture(p: Place, opened = false) {
   const id = p.ids[0]
+  if (opened) looked.add(id)
   lookForShop(p)
   if (!find(p) || find(p)?.fit === 'logo') lookForCover(p)
   if (find(p)) return
   // Sample places come with theirs.
   if (tried.has(id) || !hasLocation(p) || !navigator.onLine || id.includes('-5a0000')) return
+  const mayAsk = () => !savesData() && (looked.has(id) || isClose(p))
+  const article = kindOf(p) === 'activity' && p.confidence !== 'low' && !noArticle.has(id)
+  if (!mayAsk()) {
+    far.set(id, p)
+    if (!article) return
+  }
   tried.add(id)
   line = line.then(async () => {
     try {
       // An article is looked for around the pin, so a doubtful pin would bring the sight next door. A business has to carry the place's own name.
-      const got = (kindOf(p) === 'activity' && p.confidence !== 'low' ? await fromWikipedia(p) : null) ?? (await fromFacebook(p))
+      const sight = article ? await fromWikipedia(p) : null
+      if (article && !sight) noArticle.add(id)
+      // Not marked as tried: it is looked for when they come near, or open it.
+      if (!sight && !mayAsk()) return void tried.delete(id)
+      const got = sight ?? (await fromFacebook(p))
       if (got?.blob.type.startsWith('image/')) await putPictures([got])
+      far.delete(id)
       markTried([id])
     } catch {
       // No signal, or a site that is busy: ask again the next time the app opens.

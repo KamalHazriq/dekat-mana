@@ -70,8 +70,10 @@ describe('driving times', () => {
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ durations: [[0, 600], [null, 0]] })))
     const some = await fetchTable([home, cafe])
     expect([some.minutes[0][1], some.guessed[0][1], some.guessed[1][0]]).toEqual([10, false, true])
+    expect([some.cut[0][1], some.cut[1][0], some.cut[0][0]]).toEqual([false, true, false])
     vi.stubGlobal('fetch', async () => { throw new Error('no signal') })
-    expect((await fetchTable([home, cafe])).guessed[0][1]).toBe(true)
+    const none = await fetchTable([home, cafe])
+    expect([none.guessed[0][1], none.cut[0][1]]).toEqual([true, false])
   })
   it('guesses more minutes for a longer trip, always', async () => {
     const { guessMinutes } = await fresh()
